@@ -1,5 +1,8 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import gdn.stieglitz.lanistasync.R
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -48,7 +51,7 @@ fun DebugScreen(vm: MainViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column {
         PrimaryTabRow(selectedTabIndex = tab) {
-            listOf("Protokoll", "Zustand", "Aktionen").forEachIndexed { i, t ->
+            listOf(stringResource(R.string.debug_log), stringResource(R.string.debug_state), stringResource(R.string.debug_actions)).forEachIndexed { i, t ->
                 Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) })
             }
         }
@@ -72,13 +75,13 @@ private fun LogTab(vm: MainViewModel) {
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            FilterChip(selected = errorsOnly, onClick = { errorsOnly = !errorsOnly }, label = { Text("Nur Fehler") })
+            FilterChip(selected = errorsOnly, onClick = { errorsOnly = !errorsOnly }, label = { Text(stringResource(R.string.errors_only)) })
             DebugCategory.entries.forEach { c ->
                 FilterChip(selected = active[c] == true, onClick = { active[c] = active[c] != true }, label = { Text(c.name) })
             }
         }
         LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (shown.isEmpty()) item { Text("Keine Einträge. Starte einen Sync oder die Vorschau.", style = MaterialTheme.typography.bodyMedium) }
+            if (shown.isEmpty()) item { Text(stringResource(R.string.no_entries), style = MaterialTheme.typography.bodyMedium) }
             items(shown, key = { "${it.atMs}-${it.hashCode()}" }) { LogRow(it) }
         }
     }
@@ -128,20 +131,29 @@ private fun StateTab(vm: MainViewModel) {
     }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item { SectionTitle("Anmeldung (Token geschwärzt)") }
-        item { KeyValue("Token", if (tokenLength > 0) "vorhanden, $tokenLength Zeichen, verschlüsselt" else "keins") }
+        item { SectionTitle(stringResource(R.string.login_section)) }
+        item { KeyValue("Token", if (tokenLength > 0) stringResource(R.string.token_present, pluralStringResource(R.plurals.chars_count, tokenLength, tokenLength)) else stringResource(R.string.none)) }
         items(claims.entries.toList()) { (k, v) ->
             val pretty = if (k == "exp" || k == "iat") v.toLongOrNull()?.let { "$v (${Instant.ofEpochSecond(it)})" } ?: v else v
             KeyValue(k, pretty, mono = true)
         }
         item { SectionTitle("Sync") }
         item { KeyValue("Endpoint", LanistaApi.ENDPOINT, mono = true) }
-        item { KeyValue("Fenster", "$windowDays Tage") }
-        item { KeyValue("Nächster Lauf", next?.let { Fmt.dateTime(it) } ?: "nicht geplant") }
-        item { KeyValue("Health Connect", "$availability, Rechte ${if (permissionsOk) "ok" else "fehlen"}") }
-        item { KeyValue("Letzter Bericht", report?.let { "${Fmt.dateTime(it.finishedAtEpochMs)}, ok=${it.ok}, ${it.requests} Requests: ${it.message}" } ?: "keiner") }
-        item { KeyValue("Ledger", "${ledger.days.size} Tage, ${ledger.weights.size} Gewichtswerte") }
-        item { SectionTitle("SyncState (roh)") }
+        item { KeyValue(stringResource(R.string.window), daysText(windowDays)) }
+        item { KeyValue(stringResource(R.string.next_run_label), next?.let { Fmt.dateTime(it) } ?: stringResource(R.string.not_scheduled)) }
+        item { KeyValue("Health Connect", stringResource(R.string.hc_state, availability.toString(),
+            stringResource(if (permissionsOk) R.string.perms_ok else R.string.perms_missing))) }
+        item {
+            KeyValue(stringResource(R.string.last_report), report?.let {
+                "${Fmt.dateTime(it.finishedAtEpochMs)}, ${it.outcome}, " +
+                    pluralStringResource(R.plurals.requests_count, it.requests, it.requests) + ": " + reportText(it) +
+                    (it.detail?.let { d -> "\n$d" } ?: "")
+            } ?: stringResource(R.string.none))
+        }
+        item { KeyValue("Ledger", "v${ledger.version}, " +
+            pluralStringResource(R.plurals.days_count, ledger.days.size, ledger.days.size) + ", " +
+            pluralStringResource(R.plurals.weight_values_count, ledger.weights.size, ledger.weights.size)) }
+        item { SectionTitle(stringResource(R.string.raw_state)) }
         item {
             SelectionContainer {
                 Text(rawState, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace))
@@ -155,18 +167,20 @@ private fun ActionsTab(vm: MainViewModel) {
     val ctx = LocalContext.current
     val running by vm.syncRunning.collectAsStateWithLifecycle()
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Alle Aktionen betreffen nur dieses Gerät. Die Vorschau sendet nur Lese-Anfragen an Lanista.",
+        Text(stringResource(R.string.actions_hint),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = { vm.runPreview() }, modifier = Modifier.fillMaxWidth()) { Text("Vorschau (Dry Run) ausführen") }
-        OutlinedButton(onClick = { vm.syncNow() }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text("Sync jetzt (inkrementell)") }
-        OutlinedButton(onClick = { vm.syncNow(force = true) }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text("Sync erzwingen (alles neu schreiben)") }
-        OutlinedButton(onClick = { vm.resetSyncState() }, modifier = Modifier.fillMaxWidth()) { Text("Eigene Daten aus Health Connect entfernen und zurücksetzen") }
+        OutlinedButton(onClick = { vm.runPreview() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_preview)) }
+        OutlinedButton(onClick = { vm.syncNow() }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_sync)) }
+        OutlinedButton(onClick = { vm.syncNow(force = true) }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_force)) }
+        OutlinedButton(onClick = { vm.resetSyncState() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_reset)) }
+        val subject = stringResource(R.string.share_subject)
+        val chooser = stringResource(R.string.share_chooser)
         OutlinedButton(onClick = {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Lanista Sync Debug-Protokoll")
+                .putExtra(Intent.EXTRA_SUBJECT, subject)
                 .putExtra(Intent.EXTRA_TEXT, vm.exportDebugLog())
-            ctx.startActivity(Intent.createChooser(send, "Protokoll teilen"))
-        }, modifier = Modifier.fillMaxWidth()) { Text("Protokoll teilen (geschwärzt)") }
-        OutlinedButton(onClick = { vm.clearDebugLog() }, modifier = Modifier.fillMaxWidth()) { Text("Protokoll leeren") }
+            ctx.startActivity(Intent.createChooser(send, chooser))
+        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_share)) }
+        OutlinedButton(onClick = { vm.clearDebugLog() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_clear)) }
     }
 }

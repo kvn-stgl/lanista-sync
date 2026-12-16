@@ -6,7 +6,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      # Zusammengehoerige Bibliotheken in einem PR
+      # Related libraries in one PR
       androidx:
         patterns: ['androidx.*']
       kotlin-ktor:

@@ -4,11 +4,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Health Connect: nur Schreibrechte, die App liest keine Gesundheitsdaten -->
+    <!-- Health Connect: write access by default; reads only what is listed below -->
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
-    <!-- Nur bei eingeschalteter Kalorienschaetzung angefragt -->
+    <!-- Requested only for the weight tile and the optional calorie estimate -->
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
@@ -33,7 +33,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Datenschutzhinweis fuer Health Connect bis Android 13 -->
+        <!-- Privacy notice for Health Connect up to Android 13 -->
         <activity
             android:name=".ui.PermissionsRationaleActivity"
             android:exported="true">
@@ -42,7 +42,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Datenschutzhinweis fuer Health Connect ab Android 14 -->
+        <!-- Privacy notice for Health Connect on Android 14 and later -->
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             android:exported="true"

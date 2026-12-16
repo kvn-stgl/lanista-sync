@@ -1,5 +1,6 @@
 package gdn.stieglitz.lanistasync.sync
 
+import java.util.Locale
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import gdn.stieglitz.lanistasync.data.Protocoll
@@ -15,7 +16,7 @@ import java.time.ZoneId
 class MapperTest {
     private val zone = ZoneId.of("Europe/Berlin")
 
-    // 2026-12-15 17:30 "UTC" im execution_date = Oeffnen des Satz-Dialogs
+    // 2026-12-15 17:30 "UTC" in execution_date = when the set dialog was opened
     private val exec = "1797355800000"
     private fun ms(iso: String) = Instant.parse(iso).toEpochMilli().toString()
 
@@ -32,35 +33,38 @@ class MapperTest {
 
     @Test fun `set time falls back to execution_date as wall clock when saved later`() {
         val p = set("1", "a", ms("2026-12-20T10:00:00Z"))
-        // 17:30 Wanduhr in Berlin (UTC+1) = 16:30Z
+        // 17:30 wall clock in Berlin (UTC+1) = 16:30Z
         assertEquals(Instant.parse("2026-12-15T16:30:00Z"), Mapper.setTime(p, zone))
     }
 
     @Test fun `strength day becomes one session with non overlapping segments and load in notes`() {
         val sets = listOf(
             set("1", "a", ms("2026-12-15T16:32:00Z"), kg = 60.0),
-            set("2", "a", ms("2026-12-15T16:32:10Z"), kg = 62.5), // nur 10 s spaeter gespeichert
+            set("2", "a", ms("2026-12-15T16:32:10Z"), kg = 62.5), // saved only 10 s later
             set("3", "b", null, kg = 20.0),
         )
         val names = mapOf("a" to "Bankdrücken Langhantel", "b" to "Rudern am Kabel")
-        val r = Mapper.mapDay("2026-12-15", sets, names, zone, version = 7)!!
+        val r = Mapper.mapDay("2026-12-15", sets, names, zone, version = 7, locale = Locale.GERMANY)!!
         val s = r.session
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, s.exerciseType)
         assertEquals("lanista-day-2026-12-15", s.metadata.clientRecordId)
         assertEquals(7L, s.metadata.clientRecordVersion)
         assertEquals(3, s.segments.size)
         s.segments.zipWithNext().forEach { (a, b) -> assertTrue(a.endTime <= b.startTime) }
-        // Satz 3 ohne last_change faellt auf execution_date (16:30Z) zurueck und steht daher vorn
+        // set 3 has no last_change, falls back to execution_date (16:30Z) and therefore comes first
         assertEquals(ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING, s.segments[0].segmentType)
         assertEquals(ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS, s.segments[1].segmentType)
-        assertEquals(Instant.parse("2026-12-15T16:32:45Z"), s.segments[2].startTime) // verschoben, keine Ueberlappung
+        assertEquals(Instant.parse("2026-12-15T16:32:45Z"), s.segments[2].startTime) // shifted, no overlap
         assertTrue(s.segments.all { it.repetitions == 12 })
         assertTrue(s.notes!!, s.notes!!.contains("Bankdrücken Langhantel: 12 × 60 kg, 12 × 62,5 kg"))
         assertTrue(r.distances.isEmpty())
+        // notes follow the device language
+        val en = Mapper.mapDay("2026-12-15", sets, names, zone, version = 7, locale = Locale.US)!!.session.notes!!
+        assertTrue(en, en.contains("12 × 62.5 kg"))
     }
 
     @Test fun `every mapped segment type is accepted in a strength session`() {
-        // Health Connect prueft die Kompatibilitaet im Konstruktor und wirft sonst
+        // Health Connect checks compatibility in the constructor and throws otherwise
         val t0 = Instant.parse("2026-12-15T16:00:00Z")
         Mapper.allSegmentTypes.forEachIndexed { i, type ->
             ExerciseSessionRecord(
@@ -68,7 +72,7 @@ class MapperTest {
                 metadata = androidx.health.connect.client.records.metadata.Metadata.manualEntry(),
                 exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
                 segments = listOf(ExerciseSegment(t0, t0.plusSeconds(45), type, 10)),
-            ).also { assertEquals("Typ #$i", type, it.segments.single().segmentType) }
+            ).also { assertEquals("type #$i", type, it.segments.single().segmentType) }
         }
     }
 

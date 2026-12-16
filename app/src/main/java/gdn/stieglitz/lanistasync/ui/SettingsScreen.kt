@@ -1,5 +1,8 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import gdn.stieglitz.lanistasync.R
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,18 +59,18 @@ fun SettingsScreen(vm: MainViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionTitle("Zeitraum")
+        SectionTitle(stringResource(R.string.section_period))
         OutlinedCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Wie weit zurück synchronisiert wird (automatisch alle 6 Stunden).",
+                Text(stringResource(R.string.period_hint),
                     style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(7, 30, 90, 365).forEach { d ->
                         FilterChip(selected = windowDays == d, onClick = { vm.setWindow(d) },
-                            label = { Text(if (d == 365) "1 Jahr" else "$d Tage") })
+                            label = { Text(daysText(d)) })
                     }
                 }
-                Text("Ältere Tage in Health Connect bleiben unverändert.",
+                Text(stringResource(R.string.older_days_untouched),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -76,50 +79,49 @@ fun SettingsScreen(vm: MainViewModel) {
         OutlinedCard {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 ListItem(
-                    content = { Text("Status") },
+                    content = { Text(stringResource(R.string.hc_status)) },
                     supportingContent = {
-                        Text(when {
-                            availability != HealthConnectGateway.Availability.AVAILABLE -> "Nicht verfügbar oder Update nötig"
-                            permissionsOk -> "Bereit: Schreibrechte für Training, Gewicht, Distanz"
-                            else -> "Berechtigungen fehlen (siehe Übersicht)"
-                        })
+                        Text(stringResource(when {
+                            availability != HealthConnectGateway.Availability.AVAILABLE -> R.string.hc_status_unavailable
+                            permissionsOk -> R.string.hc_status_ready
+                            else -> R.string.hc_status_missing
+                        }))
                     },
                 )
                 if (availability == HealthConnectGateway.Availability.AVAILABLE) {
-                    ClickableRow("Health Connect öffnen", "Daten ansehen, Berechtigungen verwalten", Icons.Filled.Favorite) {
+                    ClickableRow(stringResource(R.string.open_hc), stringResource(R.string.open_hc_sub), Icons.Filled.Favorite) {
                         ctx.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
                     }
                 }
-                ClickableRow("Zeitraum komplett neu schreiben", "Hilft, wenn in Health Connect etwas fehlt", Icons.Filled.Refresh) {
+                ClickableRow(stringResource(R.string.rewrite), stringResource(R.string.rewrite_sub), Icons.Filled.Refresh) {
                     confirmRewrite = true
                 }
             }
         }
 
-        SectionTitle("Kalorien")
+        SectionTitle(stringResource(R.string.section_calories))
         CaloriesCard(vm)
 
-        SectionTitle("Konto")
+        SectionTitle(stringResource(R.string.section_account))
         OutlinedCard {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                ClickableRow("Von Lanista abmelden", "Bereits übertragene Daten bleiben in Health Connect",
+                ClickableRow(stringResource(R.string.logout_row), stringResource(R.string.logout_sub),
                     Icons.AutoMirrored.Filled.ExitToApp) { confirmLogout = true }
             }
         }
 
-        SectionTitle("Entwickler")
+        SectionTitle(stringResource(R.string.section_developer))
         OutlinedCard {
             ListItem(
-                content = { Text("Entwicklermodus") },
-                supportingContent = { Text("Zeigt den Debug-Tab mit Anfragen, Antworten, Sync-Entscheidungen und Rohdaten.") },
+                content = { Text(stringResource(R.string.dev_mode)) },
+                supportingContent = { Text(stringResource(R.string.dev_mode_sub)) },
                 trailingContent = { Switch(checked = debugMode, onCheckedChange = vm::setDebugMode) },
             )
         }
 
-        SectionTitle("Über")
+        SectionTitle(stringResource(R.string.section_about))
         Text(
-            "Lanista Sync nutzt die inoffizielle Schnittstelle der Lanista-App für dein eigenes Konto. " +
-                "Ändert Lanista die App, kann der Sync ohne Vorwarnung ausfallen.",
+            stringResource(R.string.about_text),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(24.dp).fillMaxWidth())
@@ -127,17 +129,17 @@ fun SettingsScreen(vm: MainViewModel) {
 
     if (confirmRewrite) AlertDialog(
         onDismissRequest = { confirmRewrite = false },
-        title = { Text("Zeitraum neu schreiben?") },
-        text = { Text("Alle Trainingstage der letzten $windowDays Tage werden erneut aus Lanista gelesen und in Health Connect ersetzt. Das braucht mehr Anfragen als ein normaler Sync.") },
-        confirmButton = { TextButton(enabled = !running, onClick = { vm.syncNow(force = true); confirmRewrite = false }) { Text("Neu schreiben") } },
-        dismissButton = { TextButton(onClick = { confirmRewrite = false }) { Text("Abbrechen") } },
+        title = { Text(stringResource(R.string.rewrite_confirm_title)) },
+        text = { Text(stringResource(R.string.rewrite_confirm_text, daysText(windowDays))) },
+        confirmButton = { TextButton(enabled = !running, onClick = { vm.syncNow(force = true); confirmRewrite = false }) { Text(stringResource(R.string.rewrite_confirm)) } },
+        dismissButton = { TextButton(onClick = { confirmRewrite = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (confirmLogout) AlertDialog(
         onDismissRequest = { confirmLogout = false },
-        title = { Text("Abmelden?") },
-        text = { Text("Der automatische Sync stoppt, bis du dich wieder anmeldest.") },
-        confirmButton = { TextButton(onClick = { vm.logout(); confirmLogout = false }) { Text("Abmelden") } },
-        dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Abbrechen") } },
+        title = { Text(stringResource(R.string.logout_title)) },
+        text = { Text(stringResource(R.string.logout_text)) },
+        confirmButton = { TextButton(onClick = { vm.logout(); confirmLogout = false }) { Text(stringResource(R.string.logout)) } },
+        dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -161,8 +163,8 @@ private fun CaloriesCard(vm: MainViewModel) {
     OutlinedCard {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
             ListItem(
-                content = { Text("Kalorien schätzen") },
-                supportingContent = { Text("Schreibt geschätzte Aktivkalorien pro Trainingstag nach Health Connect.") },
+                content = { Text(stringResource(R.string.estimate_calories)) },
+                supportingContent = { Text(stringResource(R.string.estimate_calories_sub)) },
                 trailingContent = {
                     Switch(
                         checked = enabled,
@@ -177,43 +179,40 @@ private fun CaloriesCard(vm: MainViewModel) {
             )
             if (enabled) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Körpergewicht aus Health Connect", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.weight_from_hc_title), style = MaterialTheme.typography.titleSmall)
                     when {
                         !granted -> {
-                            Text("Die Berechtigung zum Lesen des Gewichts fehlt.", color = MaterialTheme.colorScheme.error,
+                            Text(stringResource(R.string.weight_permission_missing), color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = ::requestPermissions) { Text("Berechtigung erteilen") }
+                            TextButton(onClick = ::requestPermissions) { Text(stringResource(R.string.grant_permission)) }
                         }
                         else -> when (val w = weight) {
-                            WeightState.Unknown, WeightState.Loading -> Text("Lese …", style = MaterialTheme.typography.bodyMedium)
+                            WeightState.Unknown, WeightState.Loading -> Text(stringResource(R.string.reading), style = MaterialTheme.typography.bodyMedium)
                             WeightState.None -> Text(
-                                "Kein Gewicht gefunden. Health Connect gibt nur Werte bis 30 Tage vor der Freigabe heraus. " +
-                                    "Ohne Gewicht werden keine Kalorien geschätzt.",
+                                stringResource(R.string.weight_none_hint),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
                             )
-                            is WeightState.Error -> Text("Lesen fehlgeschlagen: ${w.message}",
+                            is WeightState.Error -> Text(stringResource(R.string.weight_read_failed, errorText(w.error)),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                             is WeightState.Found -> {
                                 Text("${Fmt.num(w.reading.kg)} kg", style = MaterialTheme.typography.headlineSmall)
-                                KeyValue("Gemessen", Fmt.dateTime(w.reading.measuredAtMs))
-                                KeyValue("Quelle", sourceLabel(ctx, w.reading.source))
+                                KeyValue(stringResource(R.string.measured), Fmt.dateTime(w.reading.measuredAtMs))
+                                KeyValue(stringResource(R.string.source), sourceLabel(ctx, w.reading.source, stringResource(R.string.source_self)))
                             }
                         }
                     }
                     if (granted && weight !is WeightState.Found && cached != null) {
-                        Text("Zuletzt verwendet: ${Fmt.num(cached!!.kg)} kg (gelesen ${Fmt.dateTime(cached!!.readAtMs)})",
+                        Text(stringResource(R.string.last_used, Fmt.num(cached!!.kg), Fmt.dateTime(cached!!.readAtMs)),
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    if (granted) TextButton(onClick = { vm.refreshWeight() }) { Text("Gewicht neu lesen") }
+                    if (granted) TextButton(onClick = { vm.refreshWeight() }) { Text(stringResource(R.string.reread_weight)) }
                     Text(
-                        "Konservative Schätzung: (MET - 1) × Gewicht × aktive Zeit, abgerundet. " +
-                            "MET ${Fmt.num(Mapper.MET_STRENGTH)} für Krafttraining, ${Fmt.num(Mapper.MET_ENDURANCE)} für Ausdauer. " +
-                            "Aktive Zeit = Sätze plus höchstens ${Mapper.MAX_COUNTED_REST_SECONDS / 60} Minuten Pause je Satz. " +
-                            "Im Hintergrund wird der zuletzt hier gelesene Wert verwendet, falls Health Connect das Lesen dort nicht erlaubt.",
+                        stringResource(R.string.calorie_formula_hint, Fmt.num(Mapper.MET_STRENGTH), Fmt.num(Mapper.MET_ENDURANCE),
+                            (Mapper.MAX_COUNTED_REST_SECONDS / 60).toInt().let { pluralStringResource(R.plurals.minutes_count, it, it) }),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "Trägst du beim Training eine Uhr, die selbst Kalorien schreibt, können sie doppelt gezählt werden.",
+                        stringResource(R.string.double_count_hint),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
                     )
                 }
@@ -222,9 +221,9 @@ private fun CaloriesCard(vm: MainViewModel) {
     }
 }
 
-/** App-Name zum Paket, sonst der Paketname (Android zeigt fremde Pakete nicht immer an). */
-private fun sourceLabel(ctx: android.content.Context, pkg: String): String {
-    if (pkg == ctx.packageName) return "Lanista Sync (aus Lanista übernommen)"
+/** App label for a package, else the package name (Android does not always expose other packages). */
+private fun sourceLabel(ctx: android.content.Context, pkg: String, self: String): String {
+    if (pkg == ctx.packageName) return self
     return runCatching {
         val pm = ctx.packageManager
         "${pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))} ($pkg)"

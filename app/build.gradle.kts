@@ -8,7 +8,7 @@ android {
     namespace = "gdn.stieglitz.lanistasync"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 2 // Compose 1.13 verlangt mindestens 37.1
+            minorApiLevel = 2 // Compose 1.13 requires at least 37.1
         }
     }
 
@@ -16,13 +16,13 @@ android {
         applicationId = "gdn.stieglitz.lanistasync"
         minSdk { version = release(28) }
         targetSdk { version = release(37) }
-        // In CI per -PversionCode/-PversionName gesetzt (Release aus Git-Tag)
+        // Set in CI via -PversionCode/-PversionName (release from a Git tag)
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = (project.findProperty("versionName") as String?) ?: "0.1.0"
     }
 
-    // Release-Signatur nur aus Umgebungsvariablen (CI-Secrets), nie aus dem Repo.
-    // Fehlen sie, entsteht ein unsigniertes Release-APK.
+    // Release signing only from environment variables (CI secrets), never from the repo.
+    // Without them the release APK is unsigned.
     val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
     signingConfigs {
         if (keystorePath != null) {
@@ -45,10 +45,10 @@ android {
     }
 
     lint {
-        // Pipeline soll auch bei neuen Warnungen rot werden
+        // The pipeline should fail on new warnings too
         warningsAsErrors = true
         abortOnError = true
-        // Neue Bibliotheksversionen meldet Dependabot, nicht Lint
+        // Dependabot reports new library versions, not lint
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 

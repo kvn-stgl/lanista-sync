@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-// Eigene Palette (gruen-petrol, "Fitness"), genutzt unter Android 12 oder ohne dynamische Farben
+// Own palette (teal, "fitness"), used below Android 12 or without dynamic colour
 private val Light = lightColorScheme(
     primary = Color(0xFF006A60),
     onPrimary = Color.White,

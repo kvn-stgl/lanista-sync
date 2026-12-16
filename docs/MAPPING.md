@@ -1,75 +1,75 @@
 # Mapping Lanista → Health Connect
 
-Umgesetzt in `app/src/main/java/gdn/stieglitz/lanistasync/sync/Mapper.kt` (reine Funktionen, getestet in `MapperTest` und `SyncEngineTest`). Datenmodell der Quelle: [API.md](API.md).
+Implemented in `app/src/main/java/gdn/stieglitz/lanistasync/sync/Mapper.kt` (pure functions, tested in `MapperTest` and `SyncEngineTest`). Source data model: [API.md](API.md).
 
-## Idempotenz
+## Idempotency
 
-Jeder Record trägt `metadata.clientRecordId` und als `clientRecordVersion` den Zeitpunkt des Sync-Laufs. Health Connect ersetzt damit vorhandene Records, statt Duplikate anzulegen.
+Every record carries `metadata.clientRecordId` and, as `clientRecordVersion`, the time of the sync run. Health Connect then replaces existing records instead of creating duplicates.
 
 | Record | `clientRecordId` |
 |---|---|
-| Trainingseinheit | `lanista-day-<YYYY-MM-DD>` |
-| Distanz | `lanista-dist-<Satz-ID>` |
-| Körpergewicht | `lanista-weight-<Lanista-ID>` |
-| Aktivkalorien (optional) | `lanista-kcal-<YYYY-MM-DD>` |
+| Exercise session | `lanista-day-<YYYY-MM-DD>` |
+| Distance | `lanista-dist-<set ID>` |
+| Body weight | `lanista-weight-<Lanista ID>` |
+| Active calories (optional) | `lanista-kcal-<YYYY-MM-DD>` |
 
-## Abgebildete Felder
+## Mapped fields
 
-| Lanista | Health Connect | Regel |
+| Lanista | Health Connect | Rule |
 |---|---|---|
-| alle Sätze eines Tages | `ExerciseSessionRecord`, 1 pro Tag, Titel „Lanista“ | `EXERCISE_TYPE_STRENGTH_TRAINING`. Sind alle Sätze Ausdauer: `EXERCISE_TYPE_OTHER_WORKOUT` ohne Segmente |
-| Satzzeit | `segments[].startTime` | `last_change`, falls am selben Tag, sonst `execution_date` als Ortszeit (U2). Segmente überlappen nie |
-| Satzdauer | `segments[].endTime` | `training_unit` 1/2/3: Menge in s/min/h. Bei Wiederholungen **45 s angenommen**, weil Lanista keine Dauer speichert |
-| `repetitions` bei `training_unit = 0` | `segments[].repetitions` | 1:1 |
-| Übungsname | `segments[].segmentType` | Schlüsselwörter DE/EN (z. B. „Bankdrücken“ → `BENCH_PRESS`, „Kniebeuge“ → `SQUAT`), sonst `WEIGHTLIFTING`. „Rudern“ bleibt bewusst `WEIGHTLIFTING`, weil `ROWING_MACHINE` ein Ergometer ist |
-| `weight` bei `intensity_unit = 2` (km) | `DistanceRecord` | km × 1000 → m, Zeitraum des Satzes |
-| `Measurements.weights[]` | `WeightRecord` | kg 1:1, um 08:00 Ortszeit (Uhrzeit unbekannt), nur 0 bis 1000 kg |
+| all sets of a day | `ExerciseSessionRecord`, 1 per day, title "Lanista" | `EXERCISE_TYPE_STRENGTH_TRAINING`. If all sets are endurance: `EXERCISE_TYPE_OTHER_WORKOUT` without segments |
+| set time | `segments[].startTime` | `last_change` if on the same day, else `execution_date` as local time (U2). Segments never overlap |
+| set duration | `segments[].endTime` | `training_unit` 1/2/3: amount in s/min/h. For repetitions **45 s assumed**, because Lanista stores no duration |
+| `repetitions` with `training_unit = 0` | `segments[].repetitions` | 1:1 |
+| exercise name | `segments[].segmentType` | German/English keywords (e.g. "Bankdrücken" → `BENCH_PRESS`, "Kniebeuge" → `SQUAT`), else `WEIGHTLIFTING`. "Rudern" (rows) deliberately stays `WEIGHTLIFTING`, because `ROWING_MACHINE` is an ergometer |
+| `weight` with `intensity_unit = 2` (km) | `DistanceRecord` | km × 1000 → m, time range of the set |
+| `Measurements.weights[]` | `WeightRecord` | kg 1:1, at 08:00 local time (time unknown), only 0 to 1000 kg |
 
-## Nicht abbildbar
+## Not representable
 
-| Lanista | Grund | Umgang |
+| Lanista | Reason | Handling |
 |---|---|---|
-| Last pro Satz (kg) | `ExerciseSegment` hat kein Gewichtsfeld | als Text in den Session-Notizen (max. 1000 Zeichen) |
-| Puls, Watt, km/h pro Satz | ein einzelner Wert pro Satz, keine Messreihe | in den Notizen |
-| `muscle`, `muscles` | Health Connect kennt keine Muskelgruppen | entfällt |
-| `round` | Bedeutung unklar (U11) | entfällt |
+| load per set (kg) | `ExerciseSegment` has no weight field | as text in the session notes (max. 1000 characters) |
+| heart rate, watts, km/h per set | a single value per set, not a series | in the notes |
+| `muscle`, `muscles` | Health Connect has no muscle groups | dropped |
+| `round` | meaning unclear (U11) | dropped |
 
-Die App zeigt diese Punkte pro Tag in der Detailansicht unter „Nicht in Health Connect abbildbar“.
+The app lists these per day in the detail view under "Not representable in Health Connect".
 
-## Änderungen und Löschungen
+## Edits and deletions
 
-- Geändert wird anhand eines Fingerabdrucks pro Tag aus der Tagesübersicht (`sets|weight|cardio|cardioSeconds|workouts`). Nur für geänderte Tage werden die Sätze abgefragt.
-- Verschwindet ein Tag im gewählten Zeitraum aus Lanista, löscht die App ihre Records dieses Tages. Tage außerhalb des Zeitraums bleiben unangetastet.
-- Die App löscht ausschließlich Records mit eigener `clientRecordId`.
-- „Zeitraum neu schreiben“ schreibt alle Tage im Zeitraum neu, behält aber den Zustand. So werden auch dabei in Lanista gelöschte Tage entfernt.
-- „Eigene Daten entfernen und zurücksetzen“ (Debug-Tab) löscht zuerst alle Records, die die App geschrieben hat, und leert erst dann Zustand und Protokoll.
-- Sync-Läufe (automatisch, „Jetzt synchronisieren“, Vorschau) laufen nie gleichzeitig.
+- Changes are detected with a per-day fingerprint from the daily overview (`sets|weight|cardio|cardioSeconds|workouts`). Sets are requested only for changed days.
+- If a day within the selected period disappears from Lanista, the app deletes its records for that day. Days outside the period stay untouched.
+- The app only ever deletes records with its own `clientRecordId`.
+- "Rewrite whole period" rewrites every day in the period but keeps the state, so days deleted in Lanista are still removed.
+- "Remove own data from Health Connect and reset" (Debug tab) first deletes every record the app wrote, and only then clears state and log.
+- Sync runs (automatic, "Sync now", preview) never run at the same time.
 
-## Unplausible Werte
+## Implausible values
 
-Ein fehlerhafter Satz stoppt nie den ganzen Sync. Betroffene Werte werden ausgelassen oder begrenzt und in der Detailansicht des Tages sowie im Debug-Protokoll genannt:
+A broken set never stops the whole sync. Affected values are skipped or capped and listed in the day's detail view and in the debug log:
 
-| Fall | Umgang |
+| Case | Handling |
 |---|---|
-| Distanz über 1000 km (Grenze von Health Connect) | Distanz wird nicht übertragen, der Satz bleibt in der Einheit |
-| Satzdauer über 6 h (vermutlich Tippfehler) | auf 6 h begrenzt |
-| Satz ganz ohne Datum | Tag aus der Übersicht, 12:00 Uhr |
-| Tag lässt sich trotzdem nicht abbilden | Tag wird übersprungen und beim nächsten Lauf erneut versucht, alle anderen Tage werden übertragen |
+| distance above 1000 km (Health Connect's limit) | distance not transferred, the set stays in the session |
+| set duration above 6 h (probably a typo) | capped at 6 h |
+| set without any date | day from the overview, 12:00 |
+| day still cannot be mapped | day is skipped and retried on the next run; all other days are transferred |
 
-## Kalorien (optional, Standard: aus)
+## Calories (optional, off by default)
 
-Lanista liefert keinen Energiewert. Auf Wunsch schreibt die App eine **Schätzung** (Einstellungen, „Kalorien schätzen“).
+Lanista provides no energy value. On request the app writes an **estimate** (Settings, "Estimate calories").
 
-| Ziel | Quelle | Regel |
+| Target | Source | Rule |
 |---|---|---|
-| `ActiveCaloriesBurnedRecord`, Zeitraum = Trainingseinheit | Körpergewicht: neuester `WeightRecord` in Health Connect (beliebige App); Dauer aus den Satzzeiten | kcal = (MET - 1) × kg × aktive Stunden, abgerundet |
+| `ActiveCaloriesBurnedRecord`, time range = exercise session | body weight: latest `WeightRecord` in Health Connect (any app); duration from the set times | kcal = (MET - 1) × kg × active hours, rounded down |
 
-Bewusst konservativ (Annahmen, keine Messung):
-- MET 3,0 für Krafttraining, 5,0 für reine Ausdauertage. Das Compendium of Physical Activities nennt für Krafttraining mit mehreren Übungen 3,5.
-- „- 1“ zieht den Ruheumsatz ab, weil der Record nur den Mehrverbrauch enthält.
-- Aktive Zeit = Satzdauern plus höchstens 180 s Pause je Satz.
-- Ohne Gewicht keine Schätzung: Records unveränderter Tage bleiben, ein Record eines in Lanista geänderten Tages wird gelöscht, weil sein Zeitraum nicht mehr stimmt.
-- Schalter aus: alle `lanista-kcal-*` werden gelöscht. Fehlt dafür das Schreibrecht, merkt sich die App die Records und löscht sie, sobald das Recht wieder da ist; der übrige Sync läuft normal.
-- Lesen im Hintergrund braucht `READ_HEALTH_DATA_IN_BACKGROUND`. Fehlt sie, nutzt der Hintergrund-Sync das zuletzt im Vordergrund gelesene Gewicht.
-- Health Connect gibt nur Daten bis 30 Tage vor der ersten Freigabe heraus.
-- Schreibt eine Uhr für denselben Zeitraum selbst Kalorien, können sie doppelt gezählt werden.
+Deliberately conservative (assumptions, not measurements):
+- MET 3.0 for strength training, 5.0 for pure endurance days. The Compendium of Physical Activities lists 3.5 for resistance training with multiple exercises.
+- "- 1" subtracts the resting metabolic rate, because the record only holds energy above rest.
+- Active time = set durations plus at most 180 s of rest per set.
+- No weight, no estimate: records of unchanged days stay; the record of a day changed in Lanista is deleted, because its time range no longer fits.
+- Switch off: all `lanista-kcal-*` records are deleted. If write permission is missing, the app remembers the records and deletes them once the permission is back; the rest of the sync runs normally.
+- Reading in the background needs `READ_HEALTH_DATA_IN_BACKGROUND`. Without it, the background sync uses the weight last read in the foreground.
+- Health Connect only returns data up to 30 days before permission was first granted.
+- If a watch writes its own calories for the same time range, they may be counted twice.

@@ -30,7 +30,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val cachedWeight = c.store.cachedWeight.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _weight = MutableStateFlow<WeightState>(WeightState.Unknown)
-    /** Was Health Connect gerade als Koerpergewicht liefert (nur bei erteilter Leseberechtigung) */
+    /** What Health Connect currently returns as body weight (only with read permission) */
     val weight = _weight.asStateFlow()
     private val _weightReadGranted = MutableStateFlow(false)
     val weightReadGranted = _weightReadGranted.asStateFlow()
@@ -59,7 +59,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         refreshHealth()
-        // Prueft das gespeicherte Token; ist es unbrauchbar, wird es entfernt und der Login erscheint
+        // Checks the stored token; if unusable it is removed and the login screen appears
         viewModelScope.launch { c.store.token() }
     }
 
@@ -70,7 +70,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val granted = runCatching { c.health.granted() }.getOrDefault(emptySet())
                 _permissionsOk.value = granted.containsAll(HealthConnectGateway.PERMISSIONS)
                 _calorieGranted.value = granted.containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)
-                // Gewicht anzeigen, sobald Lesen erlaubt ist, auch ohne Kalorienschaetzung
+                // Show the weight as soon as reading is allowed, even without the calorie estimate
                 _weightReadGranted.value = HealthConnectGateway.READ_WEIGHT in granted
                 if (_weightReadGranted.value) refreshWeight()
             }
@@ -84,7 +84,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 c.store.saveToken(c.api.login(email.trim(), password, bu))
                 LoginState.Idle
             } catch (e: Exception) {
-                LoginState.Error(e.message ?: e.javaClass.simpleName)
+                LoginState.Error(e)
             }
         }
     }
@@ -92,7 +92,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun logout() = viewModelScope.launch { c.store.clearToken() }
     fun setWindow(days: Int) = viewModelScope.launch { c.store.setWindowDays(days) }
     fun setDebugMode(on: Boolean) = viewModelScope.launch { c.store.setDebugMode(on) }
-    /** Liest das Gewicht im Vordergrund und merkt es sich fuer Laeufe im Hintergrund. */
+    /** Reads the weight in the foreground and caches it for background runs. */
     fun refreshWeight() = viewModelScope.launch {
         _weight.value = WeightState.Loading
         _weight.value = try {
@@ -100,11 +100,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             c.store.saveCachedWeight(w)
             if (w == null) WeightState.None else WeightState.Found(w)
         } catch (e: Exception) {
-            WeightState.Error(e.message ?: e.javaClass.simpleName)
+            WeightState.Error(e)
         }
     }
 
-    /** Nach dem Umschalten einmal synchronisieren, damit Kalorien geschrieben bzw. entfernt werden. */
+    /** Sync once after toggling so calories get written or removed. */
     fun setEstimateCalories(on: Boolean) = viewModelScope.launch {
         c.store.setEstimateCalories(on)
         if (on) refreshWeight()
@@ -118,7 +118,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun syncNow(force: Boolean = false) = SyncScheduler.syncNow(getApplication(), force)
 
-    /** Liest Lanista und zeigt, was geschrieben wuerde. Schreibt nichts nach Health Connect. */
+    /** Reads Lanista and shows what would be written. Writes nothing to Health Connect. */
     fun runPreview() {
         _preview.value = PreviewState.Loading
         viewModelScope.launch {
@@ -126,23 +126,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val r = c.engine().run(windowDays.value, dryRun = true, calories = calorieMode())
                 PreviewState.Ready(r.preview ?: Ledger(), r.requests)
             } catch (e: Exception) {
-                PreviewState.Error(e.message ?: e.javaClass.simpleName)
+                PreviewState.Error(e)
             }
         }
     }
 
     fun clearPreview() { _preview.value = PreviewState.None }
 
-    // ---- Entwicklermodus ----
+    // ---- Developer mode ----
     suspend fun tokenClaims(): Map<String, String> = c.store.token()?.let(LanistaApi::jwtClaims).orEmpty()
     suspend fun tokenLength(): Int = c.store.token()?.length ?: 0
     suspend fun rawSyncState(): String = c.store.rawState()
     fun clearDebugLog() = c.debugLog.clear()
     fun exportDebugLog(): String = c.debugLog.export()
-    /** Entfernt alle eigenen Records aus Health Connect und leert Zustand und Ledger. */
+    /** Removes all own records from Health Connect and clears state and ledger. */
     fun resetSyncState() = viewModelScope.launch {
         runCatching { c.engine().purge() }.onFailure {
-            c.debugLog.log(gdn.stieglitz.lanistasync.data.DebugCategory.HEALTH, "Zurücksetzen fehlgeschlagen: ${it.javaClass.simpleName}", it.message, error = true)
+            c.debugLog.log(gdn.stieglitz.lanistasync.data.DebugCategory.HEALTH, "Reset failed: ${it.javaClass.simpleName}", it.message, error = true)
         }
     }
 }
@@ -150,7 +150,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 sealed interface LoginState {
     data object Idle : LoginState
     data object Running : LoginState
-    data class Error(val message: String) : LoginState
+    data class Error(val error: Throwable) : LoginState
 }
 
 sealed interface WeightState {
@@ -158,12 +158,12 @@ sealed interface WeightState {
     data object Loading : WeightState
     data object None : WeightState
     data class Found(val reading: WeightReading) : WeightState
-    data class Error(val message: String) : WeightState
+    data class Error(val error: Throwable) : WeightState
 }
 
 sealed interface PreviewState {
     data object None : PreviewState
     data object Loading : PreviewState
     data class Ready(val ledger: Ledger, val requests: Int) : PreviewState
-    data class Error(val message: String) : PreviewState
+    data class Error(val error: Throwable) : PreviewState
 }

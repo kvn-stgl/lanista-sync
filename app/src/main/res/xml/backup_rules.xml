@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 9 bis 11: dieselbe Regel wie data_extraction_rules.xml, nichts sichern. -->
+<!-- Android 9 to 11: same rule as data_extraction_rules.xml, back up nothing. -->
 <full-backup-content>
     <exclude domain="root" path="." />
     <exclude domain="file" path="." />

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import java.io.File
 
-/** Protokoll fuer den Entwicklermodus. Enthaelt nie Token oder Passwort. */
+/** Log for developer mode. Never contains the token or the password. */
 interface DebugSink {
     fun log(category: DebugCategory, message: String, detail: String? = null, error: Boolean = false)
 }
@@ -28,7 +28,7 @@ object NoDebug : DebugSink {
     override fun log(category: DebugCategory, message: String, detail: String?, error: Boolean) = Unit
 }
 
-/** Ringpuffer (letzte [MAX] Eintraege) im Speicher plus JSON-Lines-Datei. */
+/** In-memory ring buffer (last [MAX] entries) plus a JSON Lines file. */
 class DebugLog(context: Context) : DebugSink {
     private val file = File(context.filesDir, "debug.jsonl")
     private val _entries = MutableStateFlow(load())
@@ -48,7 +48,7 @@ class DebugLog(context: Context) : DebugSink {
             if (file.length() > MAX_FILE_BYTES) file.writeText(next.joinToString("\n", postfix = "\n") { LanistaApi.json.encodeToString(it) })
             else file.appendText(LanistaApi.json.encodeToString(e) + "\n")
         } catch (_: java.io.IOException) {
-            // Protokoll ist Nebensache: Schreibfehler duerfen den Sync nicht stoeren
+            // Logging is secondary: write errors must not disturb the sync
         }
     }
 
@@ -66,11 +66,11 @@ class DebugLog(context: Context) : DebugSink {
     }
 }
 
-/** Schwaerzt JWTs, Bearer-Header und Passwort-Felder in Logtexten. */
+/** Redacts JWTs, bearer headers and password/token fields in log text. */
 object Redact {
     private val jwt = Regex("""eyJ[\w-]+\.[\w-]+\.[\w-]+""")
     private val bearer = Regex("""(?i)bearer\s+[\w.-]+""")
-    // JSON-String inklusive Escapes (\" und \\), sonst endet die Schwaerzung am ersten \" im Passwort
+    // Whole JSON string including escapes (\" and \\); otherwise redaction would stop at the first \" in a password
     private val secretField = Regex(""""(password|token)"\s*:\s*"(?:[^"\\]|\\.)*"""")
 
     fun text(s: String): String = s

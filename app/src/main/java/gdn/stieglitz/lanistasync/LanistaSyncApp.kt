@@ -10,7 +10,7 @@ import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
 import gdn.stieglitz.lanistasync.sync.SyncEngine
 import gdn.stieglitz.lanistasync.sync.SyncScheduler
 
-/** Manuelle Abhaengigkeiten, bewusst ohne DI-Framework. */
+/** Hand-wired dependencies, deliberately without a DI framework. */
 class AppContainer(context: Context) {
     val debugLog = DebugLog(context)
     val ledgerStore = LedgerStore(context)

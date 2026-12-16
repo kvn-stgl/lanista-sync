@@ -1,4 +1,4 @@
-"""Schreibt eine Tabelle der JUnit-Ergebnisse in die Zusammenfassung des Workflow-Laufs."""
+"""Writes a table of JUnit results to the workflow run summary."""
 import glob
 import os
 import xml.etree.ElementTree as ET
@@ -11,7 +11,7 @@ for path in sorted(glob.glob("app/build/test-results/**/*.xml", recursive=True))
     total, failed = total + n, failed + bad
     rows.append(f"| {'❌' if bad else '✅'} | `{s.get('name', '').split('.')[-1]}` | {n} | {bad} | {float(s.get('time', 0)):.1f} s |")
 
-out = ["## Unit-Tests", "", f"**{total - failed} von {total} bestanden**", "",
-       "| | Klasse | Tests | Fehler | Dauer |", "|---|---|---|---|---|", *rows]
+out = ["## Unit-Tests", "", f"**{total - failed} of {total} passed**", "",
+       "| | Class | Tests | Failures | Time |", "|---|---|---|---|---|", *rows]
 with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/stdout"), "a", encoding="utf-8") as fh:
     fh.write("\n".join(out) + "\n")

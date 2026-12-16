@@ -1,5 +1,8 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import gdn.stieglitz.lanistasync.R
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -58,11 +61,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Tab(val title: String, val icon: ImageVector) {
-    OVERVIEW("Übersicht", Icons.Filled.Home),
-    TRAININGS("Trainings", Icons.Filled.DateRange),
-    SETTINGS("Einstellungen", Icons.Filled.Settings),
-    DEBUG("Debug", Icons.Filled.Build),
+enum class Tab(@StringRes val title: Int, val icon: ImageVector) {
+    OVERVIEW(R.string.tab_overview, Icons.Filled.Home),
+    TRAININGS(R.string.tab_trainings, Icons.Filled.DateRange),
+    SETTINGS(R.string.tab_settings, Icons.Filled.Settings),
+    DEBUG(R.string.tab_debug, Icons.Filled.Build),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,7 +81,7 @@ private fun AppRoot(vm: MainViewModel) {
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                title = { Text(if (tab == Tab.OVERVIEW) "Lanista Sync" else tab.title) },
+                title = { Text(stringResource(if (tab == Tab.OVERVIEW) R.string.app_name else tab.title)) },
                 scrollBehavior = scroll,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
@@ -90,7 +93,7 @@ private fun AppRoot(vm: MainViewModel) {
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(t.title) },
+                        label = { Text(stringResource(t.title)) },
                     )
                 }
             }

@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Neuer Push auf denselben Branch bricht den alten Lauf ab
+# A new push to the same branch cancels the previous run
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build:
-    name: Lint, Tests, Debug-APK
+    name: Lint, tests, debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -24,14 +24,14 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Lint, Unit-Tests, Debug-APK
+      - name: Lint, unit tests, debug APK
         run: ./gradlew --continue lintDebug testDebugUnitTest assembleDebug
 
-      - name: Testergebnisse zusammenfassen
+      - name: Summarize test results
         if: always()
         run: python3 .github/scripts/test_summary.py
 
-      - name: Berichte hochladen
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -41,7 +41,7 @@ jobs:
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
 
-      - name: Debug-APK hochladen
+      - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           name: app-debug

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nichts sichern oder uebertragen: Das Token ist mit einem Keystore-Schluessel dieses Geraets
-     verschluesselt und waere woanders unbrauchbar; Trainingsdaten liegen ohnehin in Lanista. -->
+<!-- Back up and transfer nothing: the token is encrypted with a Keystore key of this device
+     and would be useless elsewhere; training data lives in Lanista anyway. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

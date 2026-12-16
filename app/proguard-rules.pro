@@ -1,2 +1,2 @@
-# kotlinx.serialization: Regeln liefert die Bibliothek mit.
+# kotlinx.serialization: the library ships its own rules.
 -dontwarn org.slf4j.**

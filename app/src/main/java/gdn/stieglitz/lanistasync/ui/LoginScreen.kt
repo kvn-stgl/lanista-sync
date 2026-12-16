@@ -1,5 +1,6 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,44 +63,44 @@ fun LoginScreen(vm: MainViewModel) {
             contentAlignment = Alignment.BottomStart,
         ) {
             Column(Modifier.statusBarsPadding().padding(24.dp)) {
-                // Vordergrund des App-Icons; der Inhalt liegt im inneren Drittel, daher gross skaliert
+                // App icon foreground; its content sits in the inner third, hence the large size
                 Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
                     modifier = Modifier.size(96.dp).offset(x = (-20).dp, y = 8.dp))
-                Text("Lanista Sync", style = MaterialTheme.typography.displaySmall, color = scheme.onPrimary,
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = scheme.onPrimary,
                     fontWeight = FontWeight.SemiBold)
-                Text("Dein Trainingstagebuch in Health Connect", style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(R.string.login_tagline), style = MaterialTheme.typography.titleMedium,
                     color = scheme.onPrimary.copy(alpha = 0.9f))
             }
         }
 
         ElevatedCard(Modifier.padding(16.dp).fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Mit deinem Lanista-Konto anmelden", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.login_title), style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     state = email,
-                    label = { Text("E-Mail") },
+                    label = { Text(stringResource(R.string.email)) },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedSecureTextField(
                     state = password,
-                    label = { Text("Passwort") },
+                    label = { Text(stringResource(R.string.password)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (showBu) {
                     OutlinedTextField(
                         state = bu,
-                        label = { Text("Studio-ID (z. B. 95 für basefit)") },
+                        label = { Text(stringResource(R.string.studio_id)) },
                         lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    TextButton(onClick = { showBu = true }) { Text("Studio-ID angeben (nur für manche Studios)") }
+                    TextButton(onClick = { showBu = true }) { Text(stringResource(R.string.studio_id_show)) }
                 }
                 (state as? LoginState.Error)?.let {
-                    Text(it.message, color = scheme.error, style = MaterialTheme.typography.bodyMedium)
+                    Text(errorText(it.error), color = scheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
                 Button(
                     onClick = {
@@ -110,7 +111,7 @@ fun LoginScreen(vm: MainViewModel) {
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     if (state is LoginState.Running) CircularProgressIndicator(Modifier.size(22.dp), color = scheme.onPrimary, strokeWidth = 2.dp)
-                    else Text("Anmelden")
+                    else Text(stringResource(R.string.login))
                 }
             }
         }
@@ -118,9 +119,7 @@ fun LoginScreen(vm: MainViewModel) {
         Column(Modifier.padding(horizontal = 28.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Filled.Lock, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             Text(
-                "Dein Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Die App behält ein " +
-                    "Anmelde-Token, verschlüsselt im Android Keystore. Daten fließen nur zwischen Lanista und " +
-                    "Health Connect auf diesem Gerät.",
+                stringResource(R.string.login_privacy),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )

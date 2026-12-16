@@ -1,5 +1,8 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import gdn.stieglitz.lanistasync.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,9 +68,9 @@ fun RowScope.StatTile(value: String, label: String, sub: String? = null, onClick
 @Composable
 fun StatusPill(status: LedgerStatus) {
     val (text, bg, fg) = when (status) {
-        LedgerStatus.SYNCED -> Triple("In Health Connect", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-        LedgerStatus.PREVIEW -> Triple("Vorschau", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-        LedgerStatus.DELETED -> Triple("Gelöscht", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+        LedgerStatus.SYNCED -> Triple(stringResource(R.string.status_in_hc), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        LedgerStatus.PREVIEW -> Triple(stringResource(R.string.mode_preview), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+        LedgerStatus.DELETED -> Triple(stringResource(R.string.status_deleted), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
     }
     Pill(text, bg, fg)
 }
@@ -97,15 +100,19 @@ fun DayCard(day: LedgerDay, onClick: () -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(Fmt.dayShort(day.day), style = MaterialTheme.typography.titleMedium)
-                val time = day.hc?.let { "${Fmt.time(it.start)} bis ${Fmt.time(it.end)}" }
+                val time = day.hc?.let { stringResource(R.string.time_range, Fmt.time(it.start), Fmt.time(it.end)) }
                 Text(
-                    listOfNotNull(time, "${day.exercises.size} Übungen", "${day.setCount} Sätze").joinToString(" · "),
+                    listOfNotNull(
+                        time,
+                        pluralStringResource(R.plurals.exercises_count, day.exercises.size, day.exercises.size),
+                        pluralStringResource(R.plurals.sets_count, day.setCount, day.setCount),
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(day.status)
-                    if (day.volumeKg > 0) Text("${Fmt.num(day.volumeKg)} kg bewegt",
+                    if (day.volumeKg > 0) Text(stringResource(R.string.volume_moved, Fmt.num(day.volumeKg)),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     day.calories?.let { Text("≈ ${Fmt.num(it.kcal)} kcal",
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
@@ -124,7 +131,7 @@ private fun DateBadge(day: String) {
             Text(d?.dayOfMonth?.toString() ?: "?", style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
             Text(
-                d?.month?.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.GERMANY)?.uppercase() ?: "",
+                d?.month?.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())?.uppercase() ?: "",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }

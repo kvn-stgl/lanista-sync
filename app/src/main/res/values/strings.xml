@@ -1,4 +1,268 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- English UI text, the default. German lives in values-de/strings.xml; lint fails if a key is missing there. -->
 <resources>
-    <string name="app_name">Lanista Sync</string>
+    <string name="app_name" translatable="false">Lanista Sync</string>
+
+    <!-- Tabs -->
+    <string name="tab_overview">Overview</string>
+    <string name="tab_trainings">Trainings</string>
+    <string name="tab_settings">Settings</string>
+    <string name="tab_debug">Debug</string>
+
+    <!-- Common -->
+    <string name="cancel">Cancel</string>
+    <string name="time_range">%1$s to %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="training_days_count">
+        <item quantity="one">%d training day</item>
+        <item quantity="other">%d training days</item>
+    </plurals>
+    <plurals name="weight_values_count">
+        <item quantity="one">%d weight value</item>
+        <item quantity="other">%d weight values</item>
+    </plurals>
+    <plurals name="requests_count">
+        <item quantity="one">%d request</item>
+        <item quantity="other">%d requests</item>
+    </plurals>
+    <plurals name="exercises_count">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
+    <plurals name="minutes_short">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="chars_count">
+        <item quantity="one">%d character</item>
+        <item quantity="other">%d characters</item>
+    </plurals>
+    <plurals name="sets_count">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+
+    <!-- Overview -->
+    <string name="status_syncing">Syncing…</string>
+    <string name="status_never">Not synced yet</string>
+    <string name="status_ok">All in sync</string>
+    <string name="status_failed">Last run failed</string>
+    <string name="next_run">Next automatic run %1$s (period: %2$s)</string>
+    <string name="sync_now">Sync now</string>
+    <string name="stats_title">Last 30 days in Health Connect</string>
+    <string name="stat_training_days">Training days</string>
+    <string name="stat_sets">Sets</string>
+    <string name="stat_volume">Volume</string>
+    <string name="stat_body_weight">Body weight</string>
+    <string name="weight_from_hc">Health Connect, %1$s</string>
+    <string name="weight_from_lanista">from Lanista, %1$s</string>
+    <string name="weight_show">Show</string>
+    <string name="weight_tap_to_read">Tap to read from Health Connect</string>
+    <string name="weight_error">Error</string>
+    <string name="weight_none">none</string>
+    <string name="weight_not_found">not found in Health Connect</string>
+    <string name="recent_title">Recently transferred</string>
+    <string name="show_all">Show all</string>
+    <string name="nothing_transferred">Nothing transferred yet. Under “Trainings” you can preview what would be transferred.</string>
+    <string name="hc_setup_title">Set up Health Connect</string>
+    <string name="hc_unavailable">Health Connect is not available on this device.</string>
+    <string name="hc_update_required">Health Connect needs to be installed or updated.</string>
+    <string name="open_play_store">Open in Play Store</string>
+    <string name="hc_grant_hint">Allow the app to write exercise, body weight and distance. Reading is optional.</string>
+    <string name="grant_permissions">Grant permissions</string>
+
+    <!-- Sync report -->
+    <plurals name="report_days_written">
+        <item quantity="one">%d training day written</item>
+        <item quantity="other">%d training days written</item>
+    </plurals>
+    <plurals name="report_days_deleted">
+        <item quantity="one">%d deleted</item>
+        <item quantity="other">%d deleted</item>
+    </plurals>
+    <plurals name="report_days_unchanged">
+        <item quantity="one">%d unchanged</item>
+        <item quantity="other">%d unchanged</item>
+    </plurals>
+    <plurals name="report_weights_changed">
+        <item quantity="one">%d weight value new or changed</item>
+        <item quantity="other">%d weight values new or changed</item>
+    </plurals>
+    <plurals name="report_weights_deleted">
+        <item quantity="one">%d weight value deleted</item>
+        <item quantity="other">%d weight values deleted</item>
+    </plurals>
+    <plurals name="report_days_skipped">
+        <item quantity="one">%d day skipped (see debug log)</item>
+        <item quantity="other">%d days skipped (see debug log)</item>
+    </plurals>
+    <string name="report_no_weight">calories: no body weight available</string>
+    <string name="report_hc_unavailable">Health Connect is not available</string>
+    <string name="report_permissions_missing">Health Connect permissions are missing</string>
+    <string name="report_not_logged_in">Not logged in</string>
+    <string name="report_auth_expired">Lanista login expired, please log in again</string>
+    <string name="report_network">Network error, will retry: %1$s</string>
+    <string name="report_error">Error: %1$s</string>
+    <string name="error_network">No connection to Lanista: %1$s</string>
+    <string name="error_lanista">Lanista says: %1$s</string>
+
+    <!-- Trainings -->
+    <string name="mode_transferred">Transferred</string>
+    <string name="mode_preview">Preview</string>
+    <string name="empty_trainings">No trainings transferred yet. Start a sync in the overview or look at the preview.</string>
+    <string name="preview_title">What would be transferred?</string>
+    <string name="preview_text">The preview reads your entries from Lanista and shows how they would arrive in Health Connect. Nothing is written.</string>
+    <string name="preview_loading">Reading Lanista…</string>
+    <string name="preview_result">Found %1$s and %2$s (%3$s to Lanista).</string>
+    <string name="preview_reload">Reload</string>
+    <string name="preview_load">Load preview</string>
+    <string name="preview_discard">Discard</string>
+    <string name="volume_moved">%1$s kg moved</string>
+    <string name="from_lanista">From Lanista</string>
+    <string name="exercise_fallback">Exercise %1$s</string>
+    <string name="to_hc">→ Health Connect: %1$s</string>
+    <string name="set_n">Set %1$d</string>
+    <string name="in_hc_title">As stored in Health Connect</string>
+    <string name="session_line">%1$s, %2$s (%3$s)</string>
+    <plurals name="segments_with_reps">
+        <item quantity="one">%d segment with repetitions</item>
+        <item quantity="other">%d segments with repetitions</item>
+    </plurals>
+    <string name="distance_km">distance %1$s km</string>
+    <string name="notes">Notes</string>
+    <string name="records_dev">Records (developer)</string>
+    <string name="distance_records">Distance records</string>
+    <string name="none">none</string>
+    <plurals name="reps_count">
+        <item quantity="one">%d rep</item>
+        <item quantity="other">%d reps</item>
+    </plurals>
+    <string name="calories_title">Estimated calories</string>
+    <string name="kcal_active">%1$s kcal active</string>
+    <string name="kcal_formula">(%1$s MET - 1) × %2$s kg × %3$s active time, rounded down. Weight from Health Connect, measured %4$s.</string>
+    <string name="not_representable">Not representable in Health Connect</string>
+    <string name="transferred_at">Transferred %1$s</string>
+    <string name="status_in_hc">In Health Connect</string>
+    <string name="status_deleted">Deleted</string>
+
+    <!-- Not representable: one line per issue -->
+    <string name="issue_load_in_notes">Load per set (kg): stored as text in the notes</string>
+    <string name="issue_intensity_in_notes">Heart rate, watts or pace: only in the notes</string>
+    <string name="issue_muscle_group">Muscle group</string>
+    <string name="issue_round_field">Field “round” (probably a planned value)</string>
+    <string name="issue_duration_assumed">Actual set duration (Lanista stores none; %1$s assumed)</string>
+    <string name="issue_duration_capped">Set %1$s: duration capped at %2$s (Lanista: %3$s)</string>
+    <string name="issue_distance_implausible">Set %1$s: distance %2$s km implausible, not transferred</string>
+
+    <!-- Health Connect types -->
+    <string name="type_strength">Strength training</string>
+    <string name="type_other">Other workout</string>
+    <string name="type_n">Type %1$d</string>
+    <string name="seg_bench_press">Bench press</string>
+    <string name="seg_squat">Squat</string>
+    <string name="seg_deadlift">Deadlift</string>
+    <string name="seg_lat_pull_down">Lat pull-down</string>
+    <string name="seg_shoulder_press">Shoulder press</string>
+    <string name="seg_leg_press">Leg press</string>
+    <string name="seg_leg_curl">Leg curl</string>
+    <string name="seg_leg_extension">Leg extension</string>
+    <string name="seg_lunge">Lunge</string>
+    <string name="seg_crunch">Crunch</string>
+    <string name="seg_plank">Plank</string>
+    <string name="seg_back_extension">Back extension</string>
+    <string name="seg_hip_thrust">Hip thrust</string>
+    <string name="seg_pull_up">Pull-up</string>
+    <string name="seg_lateral_raise">Lateral raise</string>
+    <string name="seg_weightlifting">Weightlifting (general)</string>
+
+    <!-- Settings -->
+    <string name="section_period">Period</string>
+    <string name="period_hint">How far back to sync (automatically every 6 hours).</string>
+    <string name="one_year">1 year</string>
+    <string name="older_days_untouched">Older days in Health Connect stay untouched.</string>
+    <string name="hc_status">Status</string>
+    <string name="hc_status_unavailable">Not available or update needed</string>
+    <string name="hc_status_ready">Ready: write access for exercise, weight, distance</string>
+    <string name="hc_status_missing">Permissions missing (see overview)</string>
+    <string name="open_hc">Open Health Connect</string>
+    <string name="open_hc_sub">View data, manage permissions</string>
+    <string name="rewrite">Rewrite whole period</string>
+    <string name="rewrite_sub">Helps if something is missing in Health Connect</string>
+    <string name="section_calories">Calories</string>
+    <string name="section_account">Account</string>
+    <string name="logout_row">Log out of Lanista</string>
+    <string name="logout_sub">Data already transferred stays in Health Connect</string>
+    <string name="section_developer">Developer</string>
+    <string name="dev_mode">Developer mode</string>
+    <string name="dev_mode_sub">Shows the Debug tab with requests, responses, sync decisions and raw data.</string>
+    <string name="section_about">About</string>
+    <string name="about_text">Lanista Sync uses the unofficial interface of the Lanista app for your own account. If Lanista changes its app, the sync may break without warning.</string>
+    <string name="rewrite_confirm_title">Rewrite period?</string>
+    <string name="rewrite_confirm_text">All training days of the last %1$s are read from Lanista again and replaced in Health Connect. This takes more requests than a normal sync.</string>
+    <string name="rewrite_confirm">Rewrite</string>
+    <string name="logout_title">Log out?</string>
+    <string name="logout_text">Automatic sync stops until you log in again.</string>
+    <string name="logout">Log out</string>
+    <string name="estimate_calories">Estimate calories</string>
+    <string name="estimate_calories_sub">Writes estimated active calories per training day to Health Connect.</string>
+    <string name="weight_from_hc_title">Body weight from Health Connect</string>
+    <string name="weight_permission_missing">Permission to read body weight is missing.</string>
+    <string name="grant_permission">Grant permission</string>
+    <string name="reading">Reading…</string>
+    <string name="weight_none_hint">No weight found. Health Connect only returns values up to 30 days before access was granted. Without a weight, no calories are estimated.</string>
+    <string name="weight_read_failed">Reading failed: %1$s</string>
+    <string name="measured">Measured</string>
+    <string name="source">Source</string>
+    <string name="last_used">Last used: %1$s kg (read %2$s)</string>
+    <string name="reread_weight">Read weight again</string>
+    <string name="calorie_formula_hint">Conservative estimate: (MET - 1) × weight × active time, rounded down. MET %1$s for strength training, %2$s for endurance. Active time = sets plus at most %3$s of rest per set. In the background, the value last read here is used if Health Connect does not allow reading there.</string>
+    <string name="double_count_hint">If you wear a watch that writes its own calories during training, they may be counted twice.</string>
+    <string name="source_self">Lanista Sync (taken from Lanista)</string>
+
+    <!-- Debug -->
+    <string name="debug_log">Log</string>
+    <string name="debug_state">State</string>
+    <string name="debug_actions">Actions</string>
+    <string name="errors_only">Errors only</string>
+    <string name="no_entries">No entries. Start a sync or the preview.</string>
+    <string name="login_section">Login (token redacted)</string>
+    <string name="token_present">present, %1$s, encrypted</string>
+    <string name="window">Window</string>
+    <string name="next_run_label">Next run</string>
+    <string name="not_scheduled">not scheduled</string>
+    <string name="hc_state">%1$s, permissions %2$s</string>
+    <string name="perms_ok">OK</string>
+    <string name="perms_missing">missing</string>
+    <string name="last_report">Last report</string>
+    <string name="raw_state">SyncState (raw)</string>
+    <string name="actions_hint">All actions only affect this device. The preview only sends read requests to Lanista.</string>
+    <string name="action_preview">Run preview (dry run)</string>
+    <string name="action_sync">Sync now (incremental)</string>
+    <string name="action_force">Force sync (rewrite everything)</string>
+    <string name="action_reset">Remove own data from Health Connect and reset</string>
+    <string name="share_subject">Lanista Sync debug log</string>
+    <string name="share_chooser">Share log</string>
+    <string name="action_share">Share log (redacted)</string>
+    <string name="action_clear">Clear log</string>
+
+    <!-- Login -->
+    <string name="login_tagline">Your training diary in Health Connect</string>
+    <string name="login_title">Log in with your Lanista account</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="studio_id">Studio ID (e.g. 95 for basefit)</string>
+    <string name="studio_id_show">Enter studio ID (only some studios)</string>
+    <string name="login">Log in</string>
+    <string name="login_privacy">Your password is only used to log in and is never stored. The app keeps a login token, encrypted in the Android Keystore. Data only flows between Lanista and Health Connect on this device.</string>
+
+    <!-- Privacy notice shown by Health Connect -->
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_text">Lanista Sync copies your own training entries and weight values from your Lanista account to Health Connect. From Health Connect it reads only your body weight, to show it and, if you turn it on, to estimate calories. No data is sent to third parties; the only remote party is the Lanista server (mobile.lanista-training.com), where you log in yourself.</string>
 </resources>

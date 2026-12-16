@@ -1,5 +1,5 @@
-// AGP 9 bringt Kotlin eingebaut mit (Standard KGP 2.2.10 bei AGP 9.0 bis 9.5).
-// Fuer Kotlin 2.5 wird die KGP-Version hier explizit gesetzt.
+// AGP 9 ships built-in Kotlin (default KGP 2.2.10 for AGP 9.0 to 9.5).
+// The KGP version is pinned here explicitly to get Kotlin 2.5.
 buildscript {
     dependencies {
         classpath(libs.kotlin.gradle.plugin)

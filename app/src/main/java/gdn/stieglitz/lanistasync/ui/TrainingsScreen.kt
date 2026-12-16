@@ -1,5 +1,8 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import gdn.stieglitz.lanistasync.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -69,7 +72,7 @@ fun TrainingsScreen(vm: MainViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            listOf("Übertragen", "Vorschau").forEachIndexed { i, label ->
+            listOf(stringResource(R.string.mode_transferred), stringResource(R.string.mode_preview)).forEachIndexed { i, label ->
                 SegmentedButton(
                     selected = mode == i,
                     onClick = { mode = i },
@@ -85,7 +88,7 @@ fun TrainingsScreen(vm: MainViewModel) {
             if (mode == 1) item { PreviewHeader(vm, preview) }
             val days = shownLedger.days.values.sortedByDescending { it.day }
             if (mode == 0 && days.isEmpty()) item {
-                EmptyHint("Noch keine Trainings übertragen. Starte in der Übersicht einen Sync oder sieh dir die Vorschau an.")
+                EmptyHint(stringResource(R.string.empty_trainings))
             }
             days.groupBy { it.day.take(7) }.forEach { (_, monthDays) ->
                 item(key = "h-${mode}-${monthDays.first().day.take(7)}") { SectionTitle(Fmt.month(monthDays.first().day)) }
@@ -93,7 +96,7 @@ fun TrainingsScreen(vm: MainViewModel) {
             }
             val weights = shownLedger.weights.values.sortedByDescending { it.date }
             if (weights.isNotEmpty()) {
-                item { SectionTitle("Körpergewicht") }
+                item { SectionTitle(stringResource(R.string.stat_body_weight)) }
                 items(weights, key = { "w-$mode-${it.lanistaId}" }) { w ->
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         ListItem(
@@ -122,31 +125,34 @@ private fun PreviewHeader(vm: MainViewModel, preview: PreviewState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Search, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Was würde übertragen?", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.preview_title), style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                "Die Vorschau liest deine Einträge aus Lanista und zeigt, wie sie in Health Connect ankommen würden. " +
-                    "Es wird nichts geschrieben.",
+                stringResource(R.string.preview_text),
                 style = MaterialTheme.typography.bodyMedium,
             )
             when (preview) {
                 PreviewState.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.padding(end = 12.dp))
-                    Text("Lese Lanista …")
+                    Text(stringResource(R.string.preview_loading))
                 }
-                is PreviewState.Error -> Text(preview.message, color = MaterialTheme.colorScheme.error)
+                is PreviewState.Error -> Text(errorText(preview.error), color = MaterialTheme.colorScheme.error)
                 is PreviewState.Ready -> Text(
-                    "${preview.ledger.days.size} Trainingstage und ${preview.ledger.weights.size} Gewichtswerte gefunden " +
-                        "(${preview.requests} Anfragen an Lanista).",
+                    stringResource(
+                        R.string.preview_result,
+                        pluralStringResource(R.plurals.training_days_count, preview.ledger.days.size, preview.ledger.days.size),
+                        pluralStringResource(R.plurals.weight_values_count, preview.ledger.weights.size, preview.ledger.weights.size),
+                        pluralStringResource(R.plurals.requests_count, preview.requests, preview.requests),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 PreviewState.None -> Unit
             }
             Row {
                 Button(onClick = { vm.runPreview() }, enabled = preview != PreviewState.Loading) {
-                    Text(if (preview is PreviewState.Ready) "Neu laden" else "Vorschau laden")
+                    Text(stringResource(if (preview is PreviewState.Ready) R.string.preview_reload else R.string.preview_load))
                 }
-                if (preview is PreviewState.Ready) TextButton(onClick = { vm.clearPreview() }) { Text("Verwerfen") }
+                if (preview is PreviewState.Ready) TextButton(onClick = { vm.clearPreview() }) { Text(stringResource(R.string.preview_discard)) }
             }
         }
     }
@@ -171,26 +177,35 @@ private fun DayDetail(day: LedgerDay, debugMode: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(Fmt.dayLong(day.day), style = MaterialTheme.typography.headlineSmall)
-                Text("${day.exercises.size} Übungen · ${day.setCount} Sätze · ${Fmt.num(day.volumeKg)} kg",
+                Text(listOf(
+                        pluralStringResource(R.plurals.exercises_count, day.exercises.size, day.exercises.size),
+                        pluralStringResource(R.plurals.sets_count, day.setCount, day.setCount),
+                        "${Fmt.num(day.volumeKg)} kg",
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             StatusPill(day.status)
         }
 
-        // ---- Lanista-Seite ----
-        SectionTitle("Aus Lanista")
+        // ---- Lanista side ----
+        SectionTitle(stringResource(R.string.from_lanista))
         day.exercises.forEach { ex ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(ex.name ?: "Übung ${ex.exerciseId}", style = MaterialTheme.typography.titleMedium)
-                    ex.segmentType?.let {
-                        Text("→ Health Connect: $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(ex.name ?: stringResource(R.string.exercise_fallback, ex.exerciseId), style = MaterialTheme.typography.titleMedium)
+                    ex.segment?.let {
+                        Text(stringResource(R.string.to_hc, segmentLabel(it)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     ex.sets.forEachIndexed { i, s ->
                         Row {
-                            Text("Satz ${i + 1}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp),
+                            Text(stringResource(R.string.set_n, i + 1), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            val count = if (s.countUnit == "Wiederholungen") "${s.count} ×" else "${s.count} ${s.countUnit} ·"
+                            val count = when (s.trainingUnit) {
+                                1 -> "${s.count} s ·"
+                                2 -> "${s.count} min ·"
+                                3 -> "${s.count} h ·"
+                                else -> "${s.count} ×"
+                            }
                             Text("$count ${Fmt.num(s.value)} ${s.unit}", style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                             Text(Fmt.time(s.time), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -205,47 +220,55 @@ private fun DayDetail(day: LedgerDay, debugMode: Boolean) {
             }
         }
 
-        // ---- Health-Connect-Seite ----
+        // ---- Health Connect side ----
         day.hc?.let { hc ->
-            SectionTitle("So steht es in Health Connect")
+            SectionTitle(stringResource(R.string.in_hc_title))
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
                 Column(Modifier.padding(14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${hc.exerciseType}, ${Fmt.time(hc.start)} bis ${Fmt.time(hc.end)} (${Fmt.minutes(hc.start, hc.end)} Min.)",
+                    Text(stringResource(R.string.session_line, exerciseTypeLabel(hc.type),
+                            stringResource(R.string.time_range, Fmt.time(hc.start), Fmt.time(hc.end)),
+                            Fmt.minutes(hc.start, hc.end).toInt().let { pluralStringResource(R.plurals.minutes_short, it, it) }),
                         style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text("${hc.segments.size} Segmente mit Wiederholungen" +
-                        if (hc.distanceMeters > 0) ", Distanz ${Fmt.num(hc.distanceMeters / 1000)} km" else "",
+                    Text(listOfNotNull(
+                            pluralStringResource(R.plurals.segments_with_reps, hc.segments.size, hc.segments.size),
+                            if (hc.distanceMeters > 0) stringResource(R.string.distance_km, Fmt.num(hc.distanceMeters / 1000)) else null,
+                        ).joinToString(", "),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        hc.segments.groupingBy { it.type }.eachCount().forEach { (type, n) ->
-                            AssistChip(onClick = {}, label = { Text("$type × $n") })
+                        hc.segments.groupingBy { it.segmentType }.eachCount().forEach { (type, n) ->
+                            AssistChip(onClick = {}, label = { Text("${segmentLabel(type)} × $n") })
                         }
                     }
                     hc.notes?.let {
                         HorizontalDivider()
-                        Text("Notizen", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(stringResource(R.string.notes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             }
             if (debugMode) {
-                SectionTitle("Records (Entwickler)")
+                SectionTitle(stringResource(R.string.records_dev))
                 KeyValue("clientRecordId", hc.clientRecordId, mono = true)
                 KeyValue("clientRecordVersion", hc.clientRecordVersion.toString(), mono = true)
-                KeyValue("Distanz-Records", hc.distanceRecordIds.joinToString().ifEmpty { "keine" }, mono = true)
-                hc.segments.forEach { KeyValue(it.type, "${Fmt.time(it.start)} bis ${Fmt.time(it.end)}, ${it.repetitions} Wdh.", mono = true) }
+                KeyValue(stringResource(R.string.distance_records), hc.distanceRecordIds.joinToString().ifEmpty { stringResource(R.string.none) }, mono = true)
+                hc.segments.forEach {
+                    KeyValue(segmentLabel(it.segmentType), stringResource(R.string.time_range, Fmt.time(it.start), Fmt.time(it.end)) +
+                        ", " + pluralStringResource(R.plurals.reps_count, it.repetitions, it.repetitions), mono = true)
+                }
             }
         }
 
-        // ---- Kalorien ----
+        // ---- Calories ----
         day.calories?.let { c ->
-            SectionTitle("Geschätzte Kalorien")
+            SectionTitle(stringResource(R.string.calories_title))
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer) {
                 Column(Modifier.padding(14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${Fmt.num(c.kcal)} kcal aktiv", style = MaterialTheme.typography.titleMedium,
+                    Text(stringResource(R.string.kcal_active, Fmt.num(c.kcal)), style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer)
                     Text(
-                        "(${Fmt.num(c.met)} MET - 1) × ${Fmt.num(c.weight.kg)} kg × ${c.minutes} Min. aktive Zeit, abgerundet. " +
-                            "Gewicht aus Health Connect vom ${Fmt.dateTime(c.weight.measuredAtMs)}.",
+                        stringResource(R.string.kcal_formula, Fmt.num(c.met), Fmt.num(c.weight.kg),
+                            c.minutes.toInt().let { pluralStringResource(R.plurals.minutes_short, it, it) },
+                            Fmt.dateTime(c.weight.measuredAtMs)),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                     if (debugMode) Text("clientRecordId=${c.clientRecordId} source=${c.weight.source}",
@@ -255,15 +278,15 @@ private fun DayDetail(day: LedgerDay, debugMode: Boolean) {
             }
         }
 
-        // ---- Nicht uebertragbar ----
-        if (day.notTransferred.isNotEmpty()) {
-            SectionTitle("Nicht in Health Connect abbildbar")
-            day.notTransferred.forEach {
-                Row { Text("•  ", color = MaterialTheme.colorScheme.onSurfaceVariant); Text(it, style = MaterialTheme.typography.bodyMedium) }
+        // ---- Not transferable ----
+        if (day.issues.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.not_representable))
+            day.issues.forEach {
+                Row { Text("•  ", color = MaterialTheme.colorScheme.onSurfaceVariant); Text(issueText(it), style = MaterialTheme.typography.bodyMedium) }
             }
         }
         if (day.status == LedgerStatus.SYNCED) {
-            Text("Übertragen ${Fmt.dateTime(day.syncedAtMs)}", style = MaterialTheme.typography.labelSmall,
+            Text(stringResource(R.string.transferred_at, Fmt.dateTime(day.syncedAtMs)), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(24.dp))

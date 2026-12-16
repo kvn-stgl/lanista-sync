@@ -15,12 +15,12 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.WeightRecord
 import kotlin.reflect.KClass
 
-/** Schreibschnittstelle, im Test durch eine Attrappe ersetzbar. */
+/** Write interface, replaced by a fake in tests. */
 interface HealthWriter {
-    /** Legt an oder ersetzt (gleiche clientRecordId, hoehere clientRecordVersion). */
+    /** Inserts or replaces (same clientRecordId, higher clientRecordVersion). */
     suspend fun upsert(records: List<Record>)
     suspend fun delete(type: KClass<out Record>, clientRecordIds: List<String>)
-    /** Ob die Schreib- (und damit Loesch-)Berechtigung fuer diesen Typ erteilt ist */
+    /** Whether write (and therefore delete) permission is granted for this type */
     suspend fun canWrite(type: KClass<out Record>): Boolean
 }
 
@@ -43,14 +43,14 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
     override suspend fun canWrite(type: KClass<out Record>): Boolean =
         HealthPermission.getWritePermission(type) in granted()
 
-    /** Lesen im Hintergrund braucht eine Zusatzberechtigung, die nicht jedes Geraet anbietet. */
+    /** Background reads need an extra permission that not every device offers. */
     fun backgroundReadSupported(): Boolean =
         client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND) ==
             HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
 
     /**
-     * Neuester Gewichtswert aus Health Connect, egal welche App ihn geschrieben hat.
-     * Health Connect liefert nur Daten bis 30 Tage vor der ersten Freigabe.
+     * Latest weight in Health Connect, whichever app wrote it.
+     * Health Connect only returns data up to 30 days before permission was first granted.
      */
     suspend fun latestWeight(now: Instant = Instant.now()): WeightReading? {
         val res = client.readRecords(
@@ -83,10 +83,10 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
             HealthPermission.getWritePermission(DistanceRecord::class),
         )
 
-        /** Gewicht lesen: fuer die Anzeige in der Uebersicht und die Kalorienschaetzung */
+        /** Read weight: for the overview tile and the calorie estimate */
         val READ_WEIGHT = HealthPermission.getReadPermission(WeightRecord::class)
 
-        /** Nur noetig, wenn "Kalorien schaetzen" eingeschaltet ist */
+        /** Only needed when the calorie estimate is enabled */
         val CALORIE_PERMISSIONS = setOf(
             HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class),
             HealthPermission.getReadPermission(WeightRecord::class),

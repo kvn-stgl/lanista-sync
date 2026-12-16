@@ -1,56 +1,56 @@
-# Lanista-Schnittstelle (so wie die App sie nutzt)
+# Lanista interface (as the app uses it)
 
-Rekonstruiert aus der ausgelieferten Lanista-Android-App (Paket `com.lanista.LanistaPhone`, Version 3558.5.42) und am 2026-12-16 mit einem eigenen Konto nur lesend geprüft. Die Lanista-App ist eine Capacitor/React-App; die GraphQL-Dokumente in `LanistaApi.kt` (`Queries`) entsprechen wörtlich denen der App.
+Reconstructed from the shipped Lanista Android app (package `com.lanista.LanistaPhone`, version 3558.5.42) and checked read-only against a personal account on 2026-12-16. The Lanista app is a Capacitor/React app; the GraphQL documents in `LanistaApi.kt` (`Queries`) match the app's verbatim.
 
-Legende: **[B]** belegt (Code oder Live-Antwort), **[V]** Vermutung.
+Legend: **[E]** evidence (code or live response), **[A]** assumption.
 
 ## Transport
 
-- [B] Ein Endpunkt: `POST https://mobile.lanista-training.com/graphql`, Body `{operationName, query, variables}`, `Content-Type: application/json`.
-- [B] Außer `content-type` und `authorization` sind keine Header nötig.
+- [E] One endpoint: `POST https://mobile.lanista-training.com/graphql`, body `{operationName, query, variables}`, `Content-Type: application/json`.
+- [E] No headers are needed apart from `content-type` and `authorization`.
 
-## Anmeldung
+## Login
 
-- [B] `mutation Login($email, $password, $bu: Int) { login(email, password, bu) { token } }`, ohne Authorization-Header. `bu` ist nur für manche Studios gesetzt (z. B. `95`), sonst `null`.
-- [B] Alle weiteren Anfragen: Header `authorization: Bearer <token>` (Name kleingeschrieben).
-- [B] Das Token ist ein JWT mit den Claims `exp`, `iat`, `resourceId`, `userBu`, `userId` und einer Laufzeit von 600 Tagen.
-- [B] Es gibt keinen Refresh. Die Fehlermeldungen `invalid token`, `jwt expired` und `USER NOT FOUND` bedeuten: neu anmelden. Die App löscht dann das Token und zeigt den Login.
+- [E] `mutation Login($email, $password, $bu: Int) { login(email, password, bu) { token } }`, without an authorization header. `bu` is only set for some studios (e.g. `95`), otherwise `null`.
+- [E] All other requests: header `authorization: Bearer <token>` (lowercase name).
+- [E] The token is a JWT with the claims `exp`, `iat`, `resourceId`, `userBu`, `userId` and a lifetime of 600 days.
+- [E] There is no refresh. The error messages `invalid token`, `jwt expired` and `USER NOT FOUND` mean: log in again. The app then deletes the token and shows the login screen.
 
-## Genutzte Operationen (nur lesend)
+## Operations used (read-only)
 
-| Operation | Zweck |
+| Operation | Purpose |
 |---|---|
-| `ProtocollTimeline(group: DAY, limit, cursor)` | Tagesübersicht, absteigend sortiert, Paginierung über `nextCursor`/`hasMore` |
-| `ProtocollDayDetails(date: "YYYY-MM-DD")` | alle Sätze eines Tages |
-| `Exercise(exerciseId, language)` | Übungsname (`name`, `isCardio`) |
-| `Measurements` | Messwerte, davon wird `weights[]` genutzt |
+| `ProtocollTimeline(group: DAY, limit, cursor)` | daily overview, sorted descending, paginated via `nextCursor`/`hasMore` |
+| `ProtocollDayDetails(date: "YYYY-MM-DD")` | all sets of one day |
+| `Exercise(exerciseId, language)` | exercise name (`name`, `isCardio`) |
+| `Measurements` | measurements, of which `weights[]` is used |
 
-Die Lanista-App kennt außerdem `CreateProtocoll`, `CreateProtocollsForDay`, `CreateProtocolls`, `DeleteProtocoll`, `SaveWeight` und `DeleteWeight`. Eine Mutation zum Bearbeiten eines gespeicherten Satzes gibt es nicht. Diese App schreibt nie nach Lanista.
+The Lanista app also knows `CreateProtocoll`, `CreateProtocollsForDay`, `CreateProtocolls`, `DeleteProtocoll`, `SaveWeight` and `DeleteWeight`. There is no mutation to edit a saved set. This app never writes to Lanista.
 
-## Datenmodell
+## Data model
 
-**TimelineItem**: `key, day, startDate, endDate` (alle `YYYY-MM-DD`, bei `DAY` identisch), `sets, days, workouts, weight` ([V] Tagesvolumen, Summe Last × Wiederholungen), `cardio, cardioSeconds, muscles[]` (IDs 1 bis 14).
+**TimelineItem**: `key, day, startDate, endDate` (all `YYYY-MM-DD`, identical for `DAY`), `sets, days, workouts, weight` ([A] daily volume, sum of load × repetitions), `cardio, cardioSeconds, muscles[]` (IDs 1 to 14).
 
-**Protocoll** (ein Satz):
+**Protocoll** (one set):
 
-| Feld | Bedeutung |
+| Field | Meaning |
 |---|---|
 | `id` | ID |
-| `formated_date` | `YYYY-MM-DD`, Tag des Satzes |
-| `execution_date` | Epoch-ms als String. Zeitpunkt, zu dem der Satz-Dialog geöffnet wurde, bleibt über mehrere Übungen gleich. Zeitzone ungeklärt (U2) |
-| `last_change` | Epoch-ms als String, Speicherzeitpunkt. [V] echtes UTC |
-| `repetitions` + `training_unit` | Menge: `0` Wiederholungen, `1` Sekunden, `2` Minuten, `3` Stunden |
-| `weight` + `intensity_unit` | Intensität: `0` kg, `1` bpm, `2` km, `3` Watt, `4` km/h |
-| `exercise_id`, `isEndurance`, `muscle`, `round` | Metadaten |
+| `formated_date` | `YYYY-MM-DD`, day of the set |
+| `execution_date` | epoch ms as a string. Time the set dialog was opened; stays the same across several exercises. Time zone unresolved (U2) |
+| `last_change` | epoch ms as a string, time of saving. [A] true UTC |
+| `repetitions` + `training_unit` | amount: `0` repetitions, `1` seconds, `2` minutes, `3` hours |
+| `weight` + `intensity_unit` | intensity: `0` kg, `1` bpm, `2` km, `3` watts, `4` km/h |
+| `exercise_id`, `isEndurance`, `muscle`, `round` | metadata |
 
-**Messwerte**: `weights[] {id, value (kg), record_date}`.
+**Measurements**: `weights[] {id, value (kg), record_date}`.
 
-## Offene Fragen
+## Open questions
 
-| # | Frage | Stand |
+| # | Question | Status |
 |---|---|---|
-| U2 | Zeitzone von `execution_date` | Widersprüchlich: an einem Tag passt Ortszeit, an einem anderen echtes UTC (1 h Unterschied). Die App nimmt deshalb `last_change` als Satzzeit, falls es auf denselben Tag fällt, sonst `execution_date` als Ortszeit |
-| U5 | `cardio`, `cardioSeconds` | Noch nicht mit einem Ausdauertag geprüft |
-| U6 | Einheiten der übrigen Messwerte | Unbekannt, werden nicht übertragen |
-| U8 | Rate-Limits | Keine beobachtet. Die App wartet 500 ms zwischen Anfragen und fragt Details nur für geänderte Tage ab |
-| U11 | `round` | War bei allen Sätzen `12`, vermutlich ein Planwert. Wird nicht übertragen |
+| U2 | Time zone of `execution_date` | Contradictory: on one day local time fits, on another true UTC (1 h apart). The app therefore uses `last_change` as the set time if it falls on the same day, else `execution_date` as local time |
+| U5 | `cardio`, `cardioSeconds` | Not yet checked with an endurance day |
+| U6 | Units of the other measurements | Unknown, not transferred |
+| U8 | Rate limits | None observed. The app waits 500 ms between requests and requests details only for changed days |
+| U11 | `round` | Was `12` for every set, probably a planned value. Not transferred |

@@ -15,6 +15,7 @@ import androidx.work.workDataOf
 import gdn.stieglitz.lanistasync.container
 import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.DebugCategory
+import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.SyncReport
 import kotlinx.coroutines.flow.first
 import java.io.IOException
@@ -25,53 +26,56 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val c = applicationContext.container
         val force = inputData.getBoolean(KEY_FORCE, false)
-        fun report(ok: Boolean, msg: String, requests: Int = 0): SyncReport {
-            c.debugLog.log(DebugCategory.WORKER, "Lauf beendet (Versuch ${runAttemptCount + 1}): $msg", error = !ok)
-            return SyncReport(System.currentTimeMillis(), ok, msg, requests)
+        // The report stores codes and numbers; the UI turns them into text in the current language
+        suspend fun report(outcome: SyncOutcome, e: Exception? = null, r: SyncResult? = null, weightMissing: Boolean = false) {
+            val ok = outcome == SyncOutcome.SUCCESS
+            val detail = e?.let { "${it.javaClass.simpleName}: ${it.message}" }
+            c.debugLog.log(DebugCategory.WORKER, "Run finished (attempt ${runAttemptCount + 1}): $outcome" +
+                (r?.let { ", ${it.summary()}" } ?: "") + (detail?.let { ", $it" } ?: ""), error = !ok)
+            c.store.saveReport(SyncReport(System.currentTimeMillis(), ok, outcome, r?.counts(), weightMissing, detail, r?.requests ?: 0))
         }
-        c.debugLog.log(DebugCategory.WORKER, "Worker gestartet: force=$force, id=$id")
+        c.debugLog.log(DebugCategory.WORKER, "Worker started: force=$force, id=$id")
 
         if (c.health.availability() != HealthConnectGateway.Availability.AVAILABLE) {
-            c.store.saveReport(report(false, "Health Connect ist nicht verfügbar"))
+            report(SyncOutcome.HC_UNAVAILABLE)
             return Result.failure()
         }
         if (!c.health.hasAllPermissions()) {
-            c.store.saveReport(report(false, "Health-Connect-Berechtigungen fehlen"))
+            report(SyncOutcome.PERMISSIONS_MISSING)
             return Result.failure()
         }
         return try {
             val mode = calorieMode(c)
             val r = c.engine().run(c.store.windowDays.first(), force, calories = mode)
-            val note = if (mode is CalorieMode.On && mode.weight == null) " (Kalorien: kein Körpergewicht verfügbar)" else ""
-            c.store.saveReport(report(true, r.summary() + note, r.requests))
+            report(SyncOutcome.SUCCESS, r = r, weightMissing = mode is CalorieMode.On && mode.weight == null)
             Result.success()
         } catch (e: NotLoggedInException) {
-            c.store.saveReport(report(false, "Nicht angemeldet"))
+            report(SyncOutcome.NOT_LOGGED_IN, e)
             Result.failure()
         } catch (e: AuthExpiredException) {
-            c.store.saveReport(report(false, "Lanista-Anmeldung abgelaufen, bitte neu anmelden"))
+            report(SyncOutcome.AUTH_EXPIRED, e)
             Result.failure()
         } catch (e: IOException) {
-            c.store.saveReport(report(false, "Netzwerkfehler, neuer Versuch folgt: ${e.message}"))
+            report(SyncOutcome.NETWORK_ERROR, e)
             Result.retry()
         } catch (e: Exception) {
-            c.store.saveReport(report(false, "Fehler: ${e.javaClass.simpleName}: ${e.message}"))
+            report(SyncOutcome.ERROR, e)
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
     }
 
-    /** Gewicht frisch aus Health Connect, sonst der zuletzt im Vordergrund gelesene Wert. */
+    /** Fresh weight from Health Connect, else the value last read in the foreground. */
     private suspend fun calorieMode(c: gdn.stieglitz.lanistasync.AppContainer): CalorieMode {
         if (!c.store.estimateCalories.first()) return CalorieMode.Off
         if (!c.health.granted().containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)) {
-            c.debugLog.log(DebugCategory.WORKER, "Kalorien an, aber Berechtigungen fehlen", error = true)
+            c.debugLog.log(DebugCategory.WORKER, "Calories on, but permissions are missing", error = true)
             return CalorieMode.On(null)
         }
         val fresh = try {
             c.health.latestWeight()?.also { c.store.saveCachedWeight(it) }
         } catch (e: Exception) {
-            // ohne READ_HEALTH_DATA_IN_BACKGROUND verweigert Health Connect das Lesen im Hintergrund
-            c.debugLog.log(DebugCategory.HEALTH, "Gewicht nicht lesbar (${e.javaClass.simpleName}), nutze gespeicherten Wert", e.message)
+            // without READ_HEALTH_DATA_IN_BACKGROUND, Health Connect refuses reads in the background
+            c.debugLog.log(DebugCategory.HEALTH, "Weight not readable (${e.javaClass.simpleName}), using the cached value", e.message)
             null
         }
         return CalorieMode.On(fresh ?: c.store.cachedWeight.first())

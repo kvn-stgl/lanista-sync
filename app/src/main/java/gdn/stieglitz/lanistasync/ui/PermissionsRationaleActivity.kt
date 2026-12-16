@@ -1,5 +1,7 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.compose.ui.res.stringResource
+import gdn.stieglitz.lanistasync.R
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,7 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** Datenschutzhinweis, den Health Connect beim Antippen von "Datenschutzerklärung" anzeigt. */
+/** Privacy notice that Health Connect shows when the user taps "privacy policy". */
 class PermissionsRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,12 +22,9 @@ class PermissionsRationaleActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Column(Modifier.safeDrawingPadding().padding(20.dp)) {
-                    Text("Datenschutz", style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Lanista Sync überträgt deine eigenen Trainingseinträge und Gewichtswerte aus deinem " +
-                            "Lanista-Konto nach Health Connect. Die App schreibt nur, sie liest keine Gesundheitsdaten. " +
-                            "Es werden keine Daten an Dritte gesendet; die einzige Gegenstelle ist der Lanista-Server " +
-                            "(mobile.lanista-training.com), bei dem du dich selbst anmeldest.",
+                        stringResource(R.string.privacy_text),
                         modifier = Modifier.padding(top = 12.dp),
                     )
                 }

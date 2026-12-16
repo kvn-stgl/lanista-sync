@@ -9,6 +9,8 @@ import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.kilocalories
 import androidx.health.connect.client.units.kilograms
 import androidx.health.connect.client.units.meters
+import gdn.stieglitz.lanistasync.data.Issue
+import gdn.stieglitz.lanistasync.data.IssueKind
 import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerExercise
 import gdn.stieglitz.lanistasync.data.LedgerSegment
@@ -27,35 +29,35 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 
-/** Ergebnis fuer einen Trainingstag. */
+/** Result for one training day. */
 data class DayRecords(
     val day: String,
     val session: ExerciseSessionRecord,
     val distances: List<DistanceRecord>,
-    /** Satzdauern plus Pausen bis MAX_COUNTED_REST_SECONDS: Grundlage der Kalorienschaetzung */
+    /** Set durations plus rests up to MAX_COUNTED_REST_SECONDS: basis of the calorie estimate */
     val activeSeconds: Long,
     val endurance: Boolean,
-    /** Uebersprungene oder gekappte Werte, fuer Protokoll und Detailansicht */
-    val warnings: List<String> = emptyList(),
+    /** Skipped or capped values, for the log and the day detail view */
+    val warnings: List<Issue> = emptyList(),
 )
 
 /**
- * Lanista -> Health Connect. Mapping-Regeln: docs/MAPPING.md.
- * Reine Funktionen, keine Android-Dienste: als JVM-Unit-Test pruefbar.
+ * Lanista -> Health Connect. Mapping rules: docs/MAPPING.md.
+ * Pure functions without Android services, so they run as JVM unit tests.
  */
 object Mapper {
-    const val DEFAULT_SET_SECONDS = 45L // ANNAHME: Lanista speichert keine Satzdauer
+    const val DEFAULT_SET_SECONDS = 45L // ASSUMPTION: Lanista stores no set duration
     private const val NOTES_MAX = 1000
-    /** Health Connect lehnt DistanceRecord ueber 1000 km ab */
+    /** Health Connect rejects a DistanceRecord above 1000 km */
     const val MAX_DISTANCE_METERS = 1_000_000.0
-    /** Laengere Saetze sind fast sicher Tippfehler (z. B. Stunden statt Minuten) */
+    /** Longer sets are almost certainly typos (e.g. hours instead of minutes) */
     const val MAX_SET_SECONDS = 6 * 3600L
 
     fun sessionId(day: String) = "lanista-day-$day"
     fun distanceId(protocollId: String) = "lanista-dist-$protocollId"
     fun weightId(lanistaId: String) = "lanista-weight-$lanistaId"
 
-    /** Zeitpunkt eines Satzes: last_change (Speicherzeit), wenn am selben Tag, sonst execution_date. */
+    /** Time of a set: last_change (time of saving) if on the same day, else execution_date. */
     fun setTime(p: Protocoll, zone: ZoneId, fallbackDay: String? = null): Instant {
         val day = p.formated_date ?: fallbackDay
         val saved = p.last_change?.toLongOrNull()?.let(Instant::ofEpochMilli)
@@ -64,14 +66,14 @@ object Mapper {
     }
 
     /**
-     * execution_date: Epoch-ms. Zeitzone ungeklaert (docs/API.md, U2); gelesen als lokale
-     * Wanduhrzeit (UTC-Felder in [zone] uminterpretiert). Nur Rueckfall fuer setTime.
+     * execution_date: epoch ms. Time zone unresolved (docs/API.md, U2); read as local wall-clock
+     * time (UTC fields reinterpreted in [zone]). Only a fallback for setTime.
      */
     fun executionInstant(p: Protocoll, zone: ZoneId, fallbackDay: String? = null): Instant {
         val raw = p.execution_date?.trim()
         val ms = raw?.toLongOrNull()
         if (ms != null) return Instant.ofEpochMilli(ms).atOffset(ZoneOffset.UTC).toLocalDateTime().atZone(zone).toInstant()
-        val day = p.formated_date ?: fallbackDay ?: raw?.take(10) ?: error("Satz ${p.id} ohne Datum")
+        val day = p.formated_date ?: fallbackDay ?: raw?.take(10) ?: error("Set ${p.id} has no date")
         return LocalDate.parse(day).atTime(LocalTime.NOON).atZone(zone).toInstant()
     }
 
@@ -91,10 +93,12 @@ object Mapper {
         names: Map<String, String>,
         zone: ZoneId,
         version: Long,
+        /** Number format of the session notes */
+        locale: Locale = Locale.getDefault(),
     ): DayRecords? {
         if (sets.isEmpty()) return null
         val ordered = sets.sortedWith(compareBy({ setTime(it, zone, day) }, { it.id }))
-        val warnings = mutableListOf<String>()
+        val warnings = mutableListOf<Issue>()
         val allEndurance = ordered.all { it.isEndurance == true }
         val sessionType = if (allEndurance) ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
         else ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
@@ -106,9 +110,9 @@ object Mapper {
         var active = 0L
         for (p in ordered) {
             var start = setTime(p, zone, day)
-            if (prevEnd != null && start < prevEnd) start = prevEnd // keine Ueberlappung
+            if (prevEnd != null && start < prevEnd) start = prevEnd // no overlap
             val dur = setDurationSeconds(p)
-            if (dur == MAX_SET_SECONDS) warnings += "Satz ${p.id}: Dauer auf ${MAX_SET_SECONDS / 3600} h begrenzt (Lanista: ${p.repetitions}, Einheit ${p.training_unit})"
+            if (dur == MAX_SET_SECONDS) warnings += Issue(IssueKind.DURATION_CAPPED, p.id, "${p.repetitions} ${TRAINING_UNIT_SYMBOLS[p.training_unit] ?: "?"}")
             active += dur + (prevEnd?.let { Duration.between(it, start).seconds.coerceIn(0, MAX_COUNTED_REST_SECONDS) } ?: 0)
             val end = start.plus(Duration.ofSeconds(dur))
             prevEnd = end
@@ -126,7 +130,7 @@ object Mapper {
             }
             val w = p.weight ?: 0.0
             if (p.intensity_unit == 2 && w * 1000 > MAX_DISTANCE_METERS) {
-                warnings += "Satz ${p.id}: Distanz ${w} km unplausibel, nicht übertragen"
+                warnings += Issue(IssueKind.DISTANCE_IMPLAUSIBLE, p.id, w.toString())
             } else if (p.intensity_unit == 2 && w > 0) {
                 distances += DistanceRecord(
                     startTime = start, startZoneOffset = offStart,
@@ -146,7 +150,7 @@ object Mapper {
             metadata = Metadata.manualEntry(clientRecordId = sessionId(day), clientRecordVersion = version),
             exerciseType = sessionType,
             title = "Lanista",
-            notes = notes(ordered, names),
+            notes = notes(ordered, names, locale),
             segments = segments,
         )
         return DayRecords(day, session, distances, active, allEndurance, warnings)
@@ -155,25 +159,25 @@ object Mapper {
     fun calorieId(day: String) = "lanista-kcal-$day"
 
     /**
-     * MET-Werte, bewusst konservativ (ANNAHME): das Compendium of Physical Activities nennt
-     * fuer Krafttraining mit mehreren Uebungen 3,5 und fuer moderates Ausdauertraining um 6.
-     * Wir nehmen jeweils weniger.
+     * MET values, deliberately conservative (ASSUMPTION): the Compendium of Physical Activities lists
+     * 3.5 for resistance training with multiple exercises and about 6 for moderate aerobic exercise.
+     * We use less in both cases.
      */
     const val MET_STRENGTH = 3.0
     const val MET_ENDURANCE = 5.0
-    /** Pausen zwischen Saetzen zaehlen hoechstens so lange als aktive Zeit */
+    /** Rests between sets count as active time for at most this long */
     const val MAX_COUNTED_REST_SECONDS = 180L
 
     data class CalorieEstimate(val kcal: Double, val met: Double, val minutes: Long)
 
     /**
-     * Aktivkalorien = (MET - 1) x kg x Stunden. Das "- 1" zieht den Ruheumsatz ab,
-     * weil ActiveCaloriesBurnedRecord nur den Mehrverbrauch enthaelt.
+     * Active calories = (MET - 1) x kg x hours. The "- 1" subtracts the resting metabolic rate
+     * because ActiveCaloriesBurnedRecord only holds energy above rest.
      */
     fun estimateCalories(activeSeconds: Long, endurance: Boolean, weightKg: Double): CalorieEstimate? {
         if (activeSeconds <= 0 || weightKg !in 20.0..400.0) return null
         val met = if (endurance) MET_ENDURANCE else MET_STRENGTH
-        val kcal = kotlin.math.floor((met - 1) * weightKg * activeSeconds / 3600.0) // abrunden
+        val kcal = kotlin.math.floor((met - 1) * weightKg * activeSeconds / 3600.0) // round down
         if (kcal <= 0) return null
         return CalorieEstimate(kcal, met, activeSeconds / 60)
     }
@@ -192,7 +196,7 @@ object Mapper {
         val kg = w.value ?: return null
         if (kg <= 0 || kg > 1000) return null
         val date = parseDate(w.record_date) ?: return null
-        val t = date.atTime(8, 0).atZone(zone).toInstant() // ANNAHME: Uhrzeit unbekannt
+        val t = date.atTime(8, 0).atZone(zone).toInstant() // ASSUMPTION: time of day unknown
         return WeightRecord(
             time = t,
             zoneOffset = zone.rules.getOffset(t),
@@ -207,20 +211,15 @@ object Mapper {
         return runCatching { LocalDate.parse(s.take(10)) }.getOrNull()
     }
 
-    /** Last pro Satz passt in kein Health-Connect-Feld: als Text in die Notizen. */
-    fun notes(ordered: List<Protocoll>, names: Map<String, String>): String {
-        val num = DecimalFormat("0.##", DecimalFormatSymbols(Locale.GERMANY))
+    /** Load per set fits no Health Connect field: write it into the notes as text. */
+    fun notes(ordered: List<Protocoll>, names: Map<String, String>, locale: Locale = Locale.getDefault()): String {
+        val num = DecimalFormat("0.##", DecimalFormatSymbols(locale))
         val byExercise = LinkedHashMap<String, MutableList<Protocoll>>()
         ordered.forEach { byExercise.getOrPut(it.exercise_id ?: "?") { mutableListOf() } += it }
         val text = byExercise.entries.joinToString("\n") { (id, sets) ->
-            val name = names[id] ?: "Übung $id"
+            val name = names[id] ?: "#$id"
             name + ": " + sets.joinToString(", ") { p ->
-                val train = when (p.training_unit) {
-                    1 -> "${p.repetitions} s"
-                    2 -> "${p.repetitions} min"
-                    3 -> "${p.repetitions} h"
-                    else -> "${p.repetitions}"
-                }
+                val train = TRAINING_UNIT_SYMBOLS[p.training_unit]?.let { "${p.repetitions} $it" } ?: "${p.repetitions}"
                 val unit = when (p.intensity_unit) {
                     1 -> "bpm"; 2 -> "km"; 3 -> "W"; 4 -> "km/h"; else -> "kg"
                 }
@@ -230,50 +229,42 @@ object Mapper {
         return if (text.length <= NOTES_MAX) text else text.take(NOTES_MAX - 1) + "…"
     }
 
-    private data class SegmentRule(val keys: List<String>, val type: Int, val label: String)
+    /** Symbols for training_unit 1 to 3; 0 (repetitions) has none */
+    private val TRAINING_UNIT_SYMBOLS = mapOf(1 to "s", 2 to "min", 3 to "h")
+
+    private data class SegmentRule(val keys: List<String>, val type: Int)
 
     private val SEGMENT_RULES = listOf(
-        SegmentRule(listOf("bankdrück", "bankdrueck", "bench press"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS, "Bankdrücken"),
-        SegmentRule(listOf("kniebeug", "squat"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_SQUAT, "Kniebeuge"),
-        SegmentRule(listOf("kreuzheb", "deadlift"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_DEADLIFT, "Kreuzheben"),
-        SegmentRule(listOf("latzug", "lat-zug", "lat pull"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LAT_PULL_DOWN, "Latzug"),
-        SegmentRule(listOf("schulterdrück", "schulterdrueck", "shoulder press"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_SHOULDER_PRESS, "Schulterdrücken"),
-        SegmentRule(listOf("beinpresse", "leg press"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_PRESS, "Beinpresse"),
-        SegmentRule(listOf("beinbeuger", "leg curl"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_CURL, "Beinbeuger"),
-        SegmentRule(listOf("beinstrecker", "leg extension"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_EXTENSION, "Beinstrecker"),
-        SegmentRule(listOf("ausfallschr", "lunge"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LUNGE, "Ausfallschritt"),
-        SegmentRule(listOf("crunch", "bauchpresse"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_CRUNCH, "Crunch"),
-        SegmentRule(listOf("plank", "unterarmstütz", "unterarmstuetz"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_PLANK, "Plank"),
-        SegmentRule(listOf("rückenstreck", "rueckenstreck", "back extension"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_BACK_EXTENSION, "Rückenstrecker"),
-        SegmentRule(listOf("hip thrust"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_HIP_THRUST, "Hip Thrust"),
-        SegmentRule(listOf("klimmzug", "pull-up", "pull up"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_PULL_UP, "Klimmzug"),
-        SegmentRule(listOf("seitheben", "lateral raise"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_DUMBBELL_LATERAL_RAISE, "Seitheben"),
+        SegmentRule(listOf("bankdrück", "bankdrueck", "bench press"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS),
+        SegmentRule(listOf("kniebeug", "squat"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_SQUAT),
+        SegmentRule(listOf("kreuzheb", "deadlift"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_DEADLIFT),
+        SegmentRule(listOf("latzug", "lat-zug", "lat pull"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LAT_PULL_DOWN),
+        SegmentRule(listOf("schulterdrück", "schulterdrueck", "shoulder press"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_SHOULDER_PRESS),
+        SegmentRule(listOf("beinpresse", "leg press"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_PRESS),
+        SegmentRule(listOf("beinbeuger", "leg curl"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_CURL),
+        SegmentRule(listOf("beinstrecker", "leg extension"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_EXTENSION),
+        SegmentRule(listOf("ausfallschr", "lunge"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_LUNGE),
+        SegmentRule(listOf("crunch", "bauchpresse"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_CRUNCH),
+        SegmentRule(listOf("plank", "unterarmstütz", "unterarmstuetz"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_PLANK),
+        SegmentRule(listOf("rückenstreck", "rueckenstreck", "back extension"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_BACK_EXTENSION),
+        SegmentRule(listOf("hip thrust"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_HIP_THRUST),
+        SegmentRule(listOf("klimmzug", "pull-up", "pull up"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_PULL_UP),
+        SegmentRule(listOf("seitheben", "lateral raise"), ExerciseSegment.EXERCISE_SEGMENT_TYPE_DUMBBELL_LATERAL_RAISE),
     )
 
     fun segmentType(name: String?): Int {
         val n = name?.lowercase(Locale.GERMANY) ?: return ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING
-        // "Rudern" ist Kraft am Kabel/Geraet, nicht ROWING_MACHINE (Ergometer): faellt auf WEIGHTLIFTING
+        // "Rudern" (rows) is cable/machine strength work, not ROWING_MACHINE (an ergometer): falls back to WEIGHTLIFTING
         return SEGMENT_RULES.firstOrNull { r -> r.keys.any { it in n } }?.type
             ?: ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING
     }
 
-    fun segmentLabel(type: Int): String =
-        SEGMENT_RULES.firstOrNull { it.type == type }?.label
-            ?: if (type == ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING) "Gewichtheben (allgemein)" else "Typ $type"
-
-    fun exerciseTypeLabel(type: Int): String = when (type) {
-        ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING -> "Krafttraining"
-        ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT -> "Sonstiges Training"
-        else -> "Typ $type"
-    }
-
-    /** Alle Typen, die segmentType() liefern kann (fuer Tests). */
+    /** All types segmentType() can return (for tests). */
     val allSegmentTypes: List<Int> get() = SEGMENT_RULES.map { it.type } + ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING
 
-    private val COUNT_UNITS = mapOf(0 to "Wiederholungen", 1 to "Sekunden", 2 to "Minuten", 3 to "Stunden")
     private val VALUE_UNITS = mapOf(0 to "kg", 1 to "bpm", 2 to "km", 3 to "W", 4 to "km/h")
 
-    /** Nutzer-lesbare Beschreibung: Lanista-Seite, Health-Connect-Seite, nicht Uebertragbares. */
+    /** User-readable description: Lanista side, Health Connect side, what cannot be transferred. */
     fun describeDay(
         day: String,
         sets: List<Protocoll>,
@@ -291,13 +282,13 @@ object Mapper {
             LedgerExercise(
                 exerciseId = id,
                 name = name,
-                segmentType = if (list.all { it.isEndurance == true }) null else segmentLabel(segmentType(name)),
+                segment = if (list.all { it.isEndurance == true }) null else segmentType(name),
                 sets = list.map { p ->
                     LedgerSet(
                         lanistaId = p.id,
                         time = setTime(p, zone, day).atZone(zone).toOffsetDateTime().toString(),
                         count = p.repetitions,
-                        countUnit = COUNT_UNITS[p.training_unit ?: 0] ?: "?",
+                        trainingUnit = p.training_unit ?: 0,
                         value = p.weight,
                         unit = VALUE_UNITS[p.intensity_unit ?: 0] ?: "?",
                         rawExecutionDate = p.execution_date,
@@ -308,23 +299,23 @@ object Mapper {
             )
         }
         val missing = buildList {
-            if (sets.any { (it.intensity_unit ?: 0) == 0 && (it.weight ?: 0.0) > 0 }) add("Last pro Satz (kg): steht als Text in den Notizen")
-            if (sets.any { it.intensity_unit in setOf(1, 3, 4) }) add("Puls, Watt oder Tempo: nur in den Notizen")
-            if (sets.any { it.muscle != null }) add("Muskelgruppe")
-            if (sets.any { it.round != null }) add("Feld „round“ (vermutlich Planwert)")
+            if (sets.any { (it.intensity_unit ?: 0) == 0 && (it.weight ?: 0.0) > 0 }) add(Issue(IssueKind.LOAD_IN_NOTES))
+            if (sets.any { it.intensity_unit in setOf(1, 3, 4) }) add(Issue(IssueKind.INTENSITY_IN_NOTES))
+            if (sets.any { it.muscle != null }) add(Issue(IssueKind.MUSCLE_GROUP))
+            if (sets.any { it.round != null }) add(Issue(IssueKind.ROUND_FIELD))
             records?.warnings?.let { addAll(it) }
-            if (sets.any { (it.training_unit ?: 0) == 0 }) add("Echte Satzdauer (Lanista speichert keine; ${DEFAULT_SET_SECONDS} s angenommen)")
+            if (sets.any { (it.training_unit ?: 0) == 0 }) add(Issue(IssueKind.DURATION_ASSUMED))
         }
         val hc = records?.let { r ->
             val s = r.session
             LedgerSession(
                 clientRecordId = s.metadata.clientRecordId ?: "",
                 clientRecordVersion = s.metadata.clientRecordVersion,
-                exerciseType = exerciseTypeLabel(s.exerciseType),
+                type = s.exerciseType,
                 start = s.startTime.atZone(zone).toOffsetDateTime().toString(),
                 end = s.endTime.atZone(zone).toOffsetDateTime().toString(),
                 segments = s.segments.map {
-                    LedgerSegment(segmentLabel(it.segmentType), it.startTime.atZone(zone).toOffsetDateTime().toString(),
+                    LedgerSegment(it.segmentType, it.startTime.atZone(zone).toOffsetDateTime().toString(),
                         it.endTime.atZone(zone).toOffsetDateTime().toString(), it.repetitions)
                 },
                 distanceMeters = r.distances.sumOf { it.distance.inMeters },

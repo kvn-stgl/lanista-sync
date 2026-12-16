@@ -20,8 +20,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Inoffizieller Client fuer das Lanista-GraphQL-Backend.
- * Rekonstruiert aus com.lanista.LanistaPhone 3558.5.42, siehe docs/API.md.
+ * Unofficial client for the Lanista GraphQL backend.
+ * Reconstructed from com.lanista.LanistaPhone 3558.5.42, see docs/API.md.
  */
 class LanistaApi(
     private val http: HttpClient = defaultHttpClient(),
@@ -38,7 +38,7 @@ class LanistaApi(
             put("bu", bu)
         }
         val data: LoginData = call("Login", Queries.LOGIN, vars, token = null)
-        return data.login?.token ?: throw LanistaException("Login ohne Token")
+        return data.login?.token ?: throw LanistaException("Login returned no token")
     }
 
     suspend fun timeline(token: String, limit: Int = 21, cursor: String? = null): Timeline {
@@ -74,44 +74,44 @@ class LanistaApi(
         variables: JsonObject,
         token: String?,
     ): T {
-        if (requestCount++ > 0 && pauseMillis > 0) delay(pauseMillis) // Server schonen
+        if (requestCount++ > 0 && pauseMillis > 0) delay(pauseMillis) // go easy on the server
         val started = System.nanoTime()
-        // Login-Variablen (E-Mail, Passwort) gar nicht erst protokollieren
-        val varsForLog = if (operation == "Login") "(nicht protokolliert)" else Redact.text(variables.toString())
+        // Never log login variables (email, password)
+        val varsForLog = if (operation == "Login") "(not logged)" else Redact.text(variables.toString())
         val text: String
         val status: Int
         try {
             val res = http.post(endpoint) {
                 contentType(ContentType.Application.Json)
-                // lib/apollo.js authLink: Header-Name kleingeschrieben, "Bearer <token>"
+                // lib/apollo.js authLink: lowercase header name, "Bearer <token>"
                 if (token != null) header("authorization", "Bearer $token")
                 setBody(GqlRequest(operation, query, variables))
             }
             status = res.status.value
             text = res.bodyAsText()
         } catch (e: Exception) {
-            debug.log(DebugCategory.HTTP, "$operation fehlgeschlagen nach ${ms(started)} ms: ${e.javaClass.simpleName}",
+            debug.log(DebugCategory.HTTP, "$operation failed after ${ms(started)} ms: ${e.javaClass.simpleName}",
                 "variables=$varsForLog\n${e.message}", error = true)
             throw e
         }
         val response = runCatching { json.decodeFromString<GqlResponse<T>>(text) }.getOrElse {
-            debug.log(DebugCategory.HTTP, "$operation HTTP $status, Antwort nicht lesbar", Redact.text(text.take(RAW_PREVIEW)), error = true)
-            throw LanistaException("$operation: HTTP $status, unerwartete Antwort")
+            debug.log(DebugCategory.HTTP, "$operation HTTP $status, response not readable", Redact.text(text.take(RAW_PREVIEW)), error = true)
+            throw LanistaException("$operation: HTTP $status, unexpected response")
         }
         val errors = response.errors.orEmpty()
         debug.log(
             DebugCategory.HTTP,
-            "$operation HTTP $status, ${ms(started)} ms, ${text.length} B" + if (errors.isEmpty()) "" else ", ${errors.size} Fehler",
+            "$operation HTTP $status, ${ms(started)} ms, ${text.length} B" + if (errors.isEmpty()) "" else ", ${errors.size} errors",
             "variables=$varsForLog\n\n" + Redact.text(text.take(RAW_PREVIEW)) + if (text.length > RAW_PREVIEW) "\n…" else "",
             error = errors.isNotEmpty(),
         )
         if (errors.isNotEmpty()) {
             val msg = errors.joinToString("; ") { it.message }
-            // lib/apollo.js errorLink: diese Meldungen fuehren in der App zum Logout
+            // lib/apollo.js errorLink: these messages log the user out in the Lanista app
             if (AUTH_ERRORS.any { msg.contains(it, ignoreCase = true) }) throw AuthExpiredException(msg)
             throw LanistaException("$operation: $msg")
         }
-        return response.data ?: throw LanistaException("$operation: leere Antwort")
+        return response.data ?: throw LanistaException("$operation: empty response")
     }
 
     private fun ms(startNanos: Long) = (System.nanoTime() - startNanos) / 1_000_000
@@ -121,7 +121,7 @@ class LanistaApi(
         private val AUTH_ERRORS = listOf("invalid token", "jwt expired", "user not found")
         private const val RAW_PREVIEW = 4000
 
-        /** JWT-Claims ohne Signaturpruefung, nur fuer die Anzeige im Entwicklermodus. */
+        /** JWT claims without signature verification, only for display in developer mode. */
         fun jwtClaims(token: String): Map<String, String> = runCatching {
             val payload = token.split(".")[1]
             val bytes = java.util.Base64.getUrlDecoder().decode(payload.padEnd((payload.length + 3) / 4 * 4, '='))
@@ -137,7 +137,7 @@ class LanistaApi(
         fun defaultHttpClient() = HttpClient(OkHttp) {
             install(ContentNegotiation) { json(json) }
             install(HttpTimeout) { requestTimeoutMillis = 30_000 }
-            expectSuccess = false // GraphQL-Fehler kommen im Body
+            expectSuccess = false // GraphQL errors arrive in the body
         }
     }
 }
@@ -168,7 +168,7 @@ data class Timeline(
 @Serializable
 data class TimelineItem(
     val key: String? = null,
-    /** YYYY-MM-DD (live belegt) */
+    /** YYYY-MM-DD (verified live) */
     val day: String,
     val sets: Int? = null,
     val workouts: Int? = null,
@@ -181,13 +181,13 @@ data class TimelineItem(
 @Serializable data class DayDetailsData(val protocollDayDetails: DayDetails? = null)
 @Serializable data class DayDetails(val date: String? = null, val protocolls: List<Protocoll>? = null)
 
-/** Ein Satz. Einheiten: siehe docs/API.md. */
+/** One set. Units: see docs/API.md. */
 @Serializable
 data class Protocoll(
     val id: String,
-    /** Epoch-ms als String; Zeitzone widerspruechlich (docs/API.md, U2) */
+    /** Epoch ms as a string; time zone contradictory (docs/API.md, U2) */
     val execution_date: String? = null,
-    /** Epoch-ms als String, Speicherzeitpunkt (angenommen echtes UTC) */
+    /** Epoch ms as a string, time of saving (assumed to be true UTC) */
     val last_change: String? = null,
     val formated_date: String? = null,
     val weight: Double? = null,
@@ -195,7 +195,7 @@ data class Protocoll(
     val intensity_unit: Int? = null,
     val repetitions: Int? = null,
     val round: Int? = null,
-    /** 0=Wiederholungen, 1=Sekunden, 2=Minuten, 3=Stunden */
+    /** 0=reps, 1=seconds, 2=minutes, 3=hours */
     val training_unit: Int? = null,
     val self_protocolled: Boolean? = null,
     val exercise_id: String? = null,
@@ -212,7 +212,7 @@ data class Exercise(val id: String, val name: String? = null, val isCardio: Bool
 @Serializable
 data class ValueRecord(val id: String, val value: Double? = null, val record_date: String? = null)
 
-/** GraphQL-Dokumente exakt wie in der App (queries/index.js, mutations/index.js). */
+/** GraphQL documents exactly as in the Lanista app (queries/index.js, mutations/index.js). */
 object Queries {
     const val LOGIN = """mutation Login(${'$'}email: String!, ${'$'}password: String!, ${'$'}bu: Int) {
   login(email: ${'$'}email, password: ${'$'}password, bu: ${'$'}bu) { token }

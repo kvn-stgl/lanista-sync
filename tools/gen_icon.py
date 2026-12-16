@@ -1,6 +1,6 @@
-"""Erzeugt das adaptive App-Icon (108x108 dp) als Android-Vektorgrafik plus SVG-Vorschau.
+"""Generates the adaptive app icon (108x108 dp) as Android vector drawables plus SVG previews.
 
-Aufruf aus dem Projektordner: python3 tools/gen_icon.py [res-Ordner] [Vorschau-Ordner]
+Run from the project folder: python3 tools/gen_icon.py [res dir] [preview dir]
 """
 import math
 import os
@@ -9,11 +9,11 @@ import sys
 RES = sys.argv[1] if len(sys.argv) > 1 else "app/src/main/res"
 PREVIEW = sys.argv[2] if len(sys.argv) > 2 else "build/icon-preview"
 
-C = 54.0                   # Mittelpunkt
-R = 27.0                   # Radius der Sync-Pfeile
+C = 54.0                   # centre
+R = 27.0                   # radius of the sync arrows
 STROKE = 5.5
-BG_A, BG_B = "#00A08A", "#00483F"   # Verlauf hell -> dunkel (Petrol)
-ARROW = "#FFC46B"                    # warmes Bernstein
+BG_A, BG_B = "#00A08A", "#00483F"   # gradient light -> dark (teal)
+ARROW = "#FFC46B"                    # warm amber
 BELL = "#FFFFFF"
 
 
@@ -33,11 +33,11 @@ def arc(a0, a1):
 
 
 def head(deg):
-    """Pfeilspitze am Bogenende, in Laufrichtung (Winkel steigend = im Uhrzeigersinn)."""
+    """Arrowhead at the end of an arc, pointing along it (increasing angle = clockwise)."""
     a = math.radians(deg)
     px, py = pt(deg)
-    tx, ty = -math.sin(a), math.cos(a)     # Tangente
-    nx, ny = math.cos(a), math.sin(a)      # Normale nach aussen
+    tx, ty = -math.sin(a), math.cos(a)     # tangent
+    nx, ny = math.cos(a), math.sin(a)      # outward normal
     tip = (px + tx * 7.0, py + ty * 7.0)
     b1 = (px + nx * 6.0 - tx * 1.0, py + ny * 6.0 - ty * 1.0)
     b2 = (px - nx * 6.0 - tx * 1.0, py - ny * 6.0 - ty * 1.0)
@@ -51,16 +51,16 @@ def rrect(x, y, w, h, r):
             f"V{f(y + r)} A{f(r)},{f(r)} 0 0,1 {f(x + r)},{f(y)} Z")
 
 
-# Hantel, symmetrisch um die Mitte, passt in den Kreis innerhalb der Pfeile
+# dumbbell, symmetric around the centre, fits inside the circle of arrows
 bell = " ".join([
-    rrect(34.5, 47.0, 4.5, 14.0, 1.6),   # aeussere Scheibe links
-    rrect(39.5, 42.5, 6.0, 23.0, 2.0),   # innere Scheibe links
-    rrect(45.0, 52.0, 18.0, 4.0, 1.2),   # Stange
-    rrect(62.5, 42.5, 6.0, 23.0, 2.0),   # innere Scheibe rechts
-    rrect(69.0, 47.0, 4.5, 14.0, 1.6),   # aeussere Scheibe rechts
+    rrect(34.5, 47.0, 4.5, 14.0, 1.6),   # outer plate, left
+    rrect(39.5, 42.5, 6.0, 23.0, 2.0),   # inner plate, left
+    rrect(45.0, 52.0, 18.0, 4.0, 1.2),   # bar
+    rrect(62.5, 42.5, 6.0, 23.0, 2.0),   # inner plate, right
+    rrect(69.0, 47.0, 4.5, 14.0, 1.6),   # outer plate, right
 ])
-TOP = (205, 325)      # Bogen oben, Pfeil rechts
-BOTTOM = (25, 145)    # Bogen unten, Pfeil links
+TOP = (205, 325)      # top arc, arrow on the right
+BOTTOM = (25, 145)    # bottom arc, arrow on the left
 arcs = [arc(*TOP), arc(*BOTTOM)]
 heads = [head(TOP[1]), head(BOTTOM[1])]
 
@@ -116,7 +116,7 @@ for path, text in files.items():
     with open(path, "w") as fh:
         fh.write(text)
 
-# ---- Vorschau: Kreis, Squircle und einfarbig (Themen-Icon) ----
+# ---- Preview: circle, squircle and monochrome (themed icon) ----
 def svg(mask, fg_arrow, fg_bell, bg_fill, defs=""):
     paths = "".join(f'<path d="{d}" stroke="{fg_arrow}" stroke-width="{STROKE}" stroke-linecap="round" fill="none"/>' for d in arcs)
     paths += "".join(f'<path d="{d}" fill="{fg_arrow}"/>' for d in heads)

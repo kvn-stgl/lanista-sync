@@ -1,5 +1,7 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.compose.ui.res.stringResource
+import gdn.stieglitz.lanistasync.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
@@ -76,10 +78,10 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
                     Spacer(Modifier.width(10.dp))
                     Text(
                         when {
-                            running -> "Synchronisiere …"
-                            report == null -> "Noch nicht synchronisiert"
-                            ok == true -> "Alles synchron"
-                            else -> "Letzter Lauf fehlgeschlagen"
+                            running -> stringResource(R.string.status_syncing)
+                            report == null -> stringResource(R.string.status_never)
+                            ok == true -> stringResource(R.string.status_ok)
+                            else -> stringResource(R.string.status_failed)
                         },
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -87,14 +89,16 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
                 }
                 if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
                 report?.let {
+                    val ago = Fmt.relative(it.finishedAtEpochMs).replaceFirstChar(Char::uppercase)
+                    val text = reportText(it)
                     Text(
-                        "${Fmt.relative(it.finishedAtEpochMs).replaceFirstChar(Char::uppercase)}: ${it.message}",
+                        if (text.isEmpty()) ago else "$ago: $text",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
                 next?.takeIf { ready }?.let {
-                    Text("Nächster automatischer Lauf ${Fmt.relative(it)} (Zeitraum: $windowDays Tage)",
+                    Text(stringResource(R.string.next_run, Fmt.relative(it), daysText(windowDays)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
                 }
@@ -107,7 +111,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
                     else {
                         Icon(Icons.Filled.Refresh, null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Jetzt synchronisieren")
+                        Text(stringResource(R.string.sync_now))
                     }
                 }
             }
@@ -116,28 +120,28 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
         // ---- Health Connect ----
         if (!ready) HealthConnectCard(vm, availability, permissionsOk)
 
-        // ---- Kennzahlen ----
+        // ---- Stats ----
         val since = LocalDate.now().minusDays(29).toString()
         val recent = ledger.days.values.filter { it.status == LedgerStatus.SYNCED && it.day >= since }
-        SectionTitle("Letzte 30 Tage in Health Connect")
+        SectionTitle(stringResource(R.string.stats_title))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("${recent.size}", "Trainingstage")
-            StatTile("${recent.sumOf { it.setCount }}", "Sätze")
+            StatTile("${recent.size}", stringResource(R.string.stat_training_days))
+            StatTile("${recent.sumOf { it.setCount }}", stringResource(R.string.stat_sets))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("${Fmt.num(recent.sumOf { it.volumeKg } / 1000.0)} t", "Volumen")
+            StatTile("${Fmt.num(recent.sumOf { it.volumeKg } / 1000.0)} t", stringResource(R.string.stat_volume))
             WeightTile(vm, ledger)
         }
 
-        // ---- Letzte Trainings ----
+        // ---- Latest trainings ----
         val latest = ledger.days.values.filter { it.status != LedgerStatus.DELETED }.sortedByDescending { it.day }.take(3)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle("Zuletzt übertragen", Modifier.weight(1f))
-            if (ledger.days.isNotEmpty()) TextButton(onClick = openTrainings) { Text("Alle anzeigen") }
+            SectionTitle(stringResource(R.string.recent_title), Modifier.weight(1f))
+            if (ledger.days.isNotEmpty()) TextButton(onClick = openTrainings) { Text(stringResource(R.string.show_all)) }
         }
         if (latest.isEmpty()) {
             Text(
-                "Noch nichts übertragen. Unter „Trainings“ kannst du dir vorher ansehen, was übertragen würde.",
+                stringResource(R.string.nothing_transferred),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -147,8 +151,8 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
 }
 
 /**
- * Neuestes Koerpergewicht: aus Health Connect (beliebige App, z. B. Waage oder Fitbit),
- * sonst der zuletzt aus Lanista uebertragene Wert.
+ * Latest body weight: from Health Connect (any app, e.g. a scale or Fitbit),
+ * else the value last transferred from Lanista.
  */
 @Composable
 private fun RowScope.WeightTile(vm: MainViewModel, ledger: Ledger) {
@@ -159,16 +163,17 @@ private fun RowScope.WeightTile(vm: MainViewModel, ledger: Ledger) {
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
     val hc = (weight as? WeightState.Found)?.reading ?: cached.takeIf { readGranted }
     val lanista = ledger.weights.values.filter { it.status == LedgerStatus.SYNCED }.maxByOrNull { it.date }
+    val label = stringResource(R.string.stat_body_weight)
     when {
-        hc != null -> StatTile("${Fmt.num(hc.kg)} kg", "Körpergewicht", "Health Connect, ${Fmt.dateTime(hc.measuredAtMs)}")
-        lanista != null -> StatTile("${Fmt.num(lanista.kg)} kg", "Körpergewicht", "aus Lanista, ${Fmt.dayShort(lanista.date)}")
+        hc != null -> StatTile("${Fmt.num(hc.kg)} kg", label, stringResource(R.string.weight_from_hc, Fmt.dateTime(hc.measuredAtMs)))
+        lanista != null -> StatTile("${Fmt.num(lanista.kg)} kg", label, stringResource(R.string.weight_from_lanista, Fmt.dayShort(lanista.date)))
         !readGranted && availability == HealthConnectGateway.Availability.AVAILABLE ->
-            StatTile("Anzeigen", "Körpergewicht", "Tippen: aus Health Connect lesen") {
+            StatTile(stringResource(R.string.weight_show), label, stringResource(R.string.weight_tap_to_read)) {
                 launcher.launch(setOf(HealthConnectGateway.READ_WEIGHT))
             }
-        weight is WeightState.Loading -> StatTile("…", "Körpergewicht")
-        weight is WeightState.Error -> StatTile("Fehler", "Körpergewicht", (weight as WeightState.Error).message)
-        else -> StatTile("keins", "Körpergewicht", "nicht in Health Connect gefunden")
+        weight is WeightState.Loading -> StatTile("…", label)
+        weight is WeightState.Error -> StatTile(stringResource(R.string.weight_error), label, errorText((weight as WeightState.Error).error))
+        else -> StatTile(stringResource(R.string.weight_none), label, stringResource(R.string.weight_not_found))
     }
 }
 
@@ -181,22 +186,22 @@ fun HealthConnectCard(vm: MainViewModel, availability: HealthConnectGateway.Avai
             IconBadge(Icons.Filled.Favorite, MaterialTheme.colorScheme.onTertiary, MaterialTheme.colorScheme.tertiary)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Health Connect einrichten", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                Text(stringResource(R.string.hc_setup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer)
                 when (availability) {
                     HealthConnectGateway.Availability.UNAVAILABLE ->
-                        Text("Health Connect ist auf diesem Gerät nicht verfügbar.", color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Text(stringResource(R.string.hc_unavailable), color = MaterialTheme.colorScheme.onTertiaryContainer)
                     HealthConnectGateway.Availability.UPDATE_REQUIRED -> {
-                        Text("Health Connect muss installiert oder aktualisiert werden.", color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Text(stringResource(R.string.hc_update_required), color = MaterialTheme.colorScheme.onTertiaryContainer)
                         FilledTonalButton(onClick = {
                             ctx.startActivity(Intent(Intent.ACTION_VIEW,
                                 "market://details?id=com.google.android.apps.healthdata&url=healthconnect%3A%2F%2Fonboarding".toUri()))
-                        }) { Text("Im Play Store öffnen") }
+                        }) { Text(stringResource(R.string.open_play_store)) }
                     }
                     HealthConnectGateway.Availability.AVAILABLE -> if (!permissionsOk) {
-                        Text("Erlaube der App, Trainings, Körpergewicht und Distanzen zu schreiben. Lesen ist nicht nötig.",
+                        Text(stringResource(R.string.hc_grant_hint),
                             color = MaterialTheme.colorScheme.onTertiaryContainer)
-                        FilledTonalButton(onClick = { launcher.launch(HealthConnectGateway.PERMISSIONS) }) { Text("Berechtigungen erteilen") }
+                        FilledTonalButton(onClick = { launcher.launch(HealthConnectGateway.PERMISSIONS) }) { Text(stringResource(R.string.grant_permissions)) }
                     }
                 }
             }

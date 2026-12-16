@@ -23,16 +23,16 @@ import javax.crypto.spec.GCMParameterSpec
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "lanista_sync")
 
-/** Was beim letzten Sync nach Health Connect geschrieben wurde, fuer Aenderungs- und Loescherkennung. */
+/** What the last sync wrote to Health Connect, used to detect changes and deletions. */
 @Serializable
 data class SyncState(
-    /** Tag (YYYY-MM-DD) -> Fingerabdruck der Saetze */
+    /** Day (YYYY-MM-DD) -> fingerprint of its sets */
     val days: Map<String, String> = emptyMap(),
-    /** Tag -> clientRecordIds der Distanz-Records dieses Tages */
+    /** Day -> clientRecordIds of that day's distance records */
     val distanceIds: Map<String, List<String>> = emptyMap(),
-    /** Lanista-Gewichts-ID -> Fingerabdruck */
+    /** Lanista weight ID -> fingerprint */
     val weights: Map<String, String> = emptyMap(),
-    /** Tag -> Fingerabdruck der Kalorienschaetzung (Gewicht|Start|Ende) */
+    /** Day -> fingerprint of the calorie estimate (weight|active seconds|MET) */
     val calories: Map<String, String> = emptyMap(),
 )
 
@@ -40,8 +40,27 @@ data class SyncState(
 data class SyncReport(
     val finishedAtEpochMs: Long,
     val ok: Boolean,
-    val message: String,
+    /** null for reports written by 0.1, which only had German text */
+    val outcome: SyncOutcome? = null,
+    val counts: SyncCounts? = null,
+    /** Calorie estimate is on, but no body weight was available */
+    val weightMissing: Boolean = false,
+    /** Exception class and message for errors */
+    val detail: String? = null,
     val requests: Int = 0,
+)
+
+@Serializable
+enum class SyncOutcome { SUCCESS, HC_UNAVAILABLE, PERMISSIONS_MISSING, NOT_LOGGED_IN, AUTH_EXPIRED, NETWORK_ERROR, ERROR }
+
+@Serializable
+data class SyncCounts(
+    val daysWritten: Int,
+    val daysDeleted: Int,
+    val daysUnchanged: Int,
+    val weightsWritten: Int,
+    val weightsDeleted: Int,
+    val daysSkipped: Int,
 )
 
 class AppStore(private val context: Context, val ledgerStore: LedgerStore) : SyncStorage {
@@ -57,7 +76,7 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     val estimateCalories: Flow<Boolean> = ds.data.map { it[KEY_CALORIES] ?: false }
     suspend fun setEstimateCalories(on: Boolean) { ds.edit { it[KEY_CALORIES] = on } }
 
-    /** Zuletzt aus Health Connect gelesenes Koerpergewicht (Rueckfall fuer den Hintergrund) */
+    /** Body weight last read from Health Connect (fallback for background runs) */
     val cachedWeight: Flow<WeightReading?> = ds.data.map { p ->
         p[KEY_WEIGHT_CACHE]?.let { runCatching { LanistaApi.json.decodeFromString<WeightReading>(it) }.getOrNull() }
     }
@@ -68,15 +87,15 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     override suspend fun ledger(): Ledger = ledgerStore.current()
     override suspend fun saveLedger(ledger: Ledger) = ledgerStore.save(ledger)
 
-    /** Rohzustand fuer den Entwicklermodus */
+    /** Raw state for developer mode */
     suspend fun rawState(): String = ds.data.first()[KEY_STATE] ?: "{}"
     val lastReport: Flow<SyncReport?> = ds.data.map { p ->
         p[KEY_REPORT]?.let { runCatching { LanistaApi.json.decodeFromString<SyncReport>(it) }.getOrNull() }
     }
 
     /**
-     * Laesst sich das Token nicht entschluesseln (Keystore-Schluessel weg, z. B. nach Geraete-Reset),
-     * wird es geloescht. Sonst zeigte die App "angemeldet", obwohl jeder Sync scheitert.
+     * If the token cannot be decrypted (Keystore key gone, e.g. after a device reset), it is removed.
+     * Otherwise the app would show "logged in" while every sync fails.
      */
     override suspend fun token(): String? {
         val enc = ds.data.first()[KEY_TOKEN] ?: return null
@@ -87,7 +106,7 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     }
     suspend fun saveToken(token: String) { ds.edit { it[KEY_TOKEN] = cipher.encrypt(token) } }
 
-    /** Abmelden: Token weg, Sync-Zustand bleibt, damit kein Duplikat entsteht. */
+    /** Log out: drop the token, keep the sync state so no duplicates are written later. */
     override suspend fun clearToken() { ds.edit { it.remove(KEY_TOKEN) } }
 
     suspend fun setWindowDays(days: Int) { ds.edit { it[KEY_WINDOW] = days } }
@@ -106,8 +125,6 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
 
     suspend fun saveReport(report: SyncReport) { ds.edit { it[KEY_REPORT] = LanistaApi.json.encodeToString(report) } }
 
-    /** Erzwingt beim naechsten Lauf ein komplettes Neuschreiben des Fensters. */
-
     companion object {
         const val DEFAULT_WINDOW_DAYS = 30
         private val KEY_TOKEN = stringPreferencesKey("token_enc")
@@ -121,7 +138,7 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     }
 }
 
-/** AES-256-GCM mit Schluessel im Android Keystore (verlaesst das Geraet nicht). */
+/** AES-256-GCM with a key in the Android Keystore (never leaves the device). */
 private class TokenCipher {
     private val alias = "lanista_token_key"
 

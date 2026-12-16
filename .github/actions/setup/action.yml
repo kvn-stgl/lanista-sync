@@ -1,5 +1,5 @@
-name: Build-Umgebung
-description: JDK, Android SDK mit Plattform 37.2 und Gradle mit Cache
+name: Build environment
+description: JDK, Android SDK with platform 37.2, and Gradle with caching
 runs:
   using: composite
   steps:
@@ -13,5 +13,5 @@ runs:
         packages: platforms;android-37.2
         log-accepted-android-sdk-licenses: false
 
-    # Prueft auch die Checksumme von gradle-wrapper.jar
+    # Also verifies the checksum of gradle-wrapper.jar
     - uses: gradle/actions/setup-gradle@v6

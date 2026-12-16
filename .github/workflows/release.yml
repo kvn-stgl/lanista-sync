@@ -1,47 +1,47 @@
 name: Release
 
-# Ausloeser: ein Tag wie v0.2.0
+# Trigger: a tag like v0.2.0
 #   git tag v0.2.0 && git push origin v0.2.0
 on:
   push:
     tags: ['v*.*.*']
 
 permissions:
-  contents: write   # zum Anlegen des GitHub-Release
+  contents: write   # to create the GitHub release
 
 jobs:
   release:
-    name: Signiertes Release-APK
+    name: Signed release APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
-      - name: Version aus dem Tag ableiten
+      - name: Derive version from tag
         id: version
         run: |
           tag="${GITHUB_REF_NAME}"
           if [[ ! "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Tag '$tag' ist nicht im Format vX.Y.Z"; exit 1
+            echo "::error::Tag '$tag' is not in the form vX.Y.Z"; exit 1
           fi
           code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
           echo "name=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Version ${tag#v}, versionCode $code"
 
-      - name: Keystore aus den Secrets holen
+      - name: Restore keystore from secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secret SIGNING_KEYSTORE_BASE64 fehlt (siehe README, Abschnitt Release)"; exit 1
+            echo "::error::Secret SIGNING_KEYSTORE_BASE64 is missing (see README, section Release)"; exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/setup
 
-      - name: Lint, Tests, Release-APK
+      - name: Lint, tests, release APK
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
@@ -51,7 +51,7 @@ jobs:
           -PversionName=${{ steps.version.outputs.name }}
           -PversionCode=${{ steps.version.outputs.code }}
 
-      - name: Signatur pruefen und Dateien benennen
+      - name: Verify signature and name files
         id: apk
         run: |
           apksigner="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)/apksigner"
@@ -62,7 +62,7 @@ jobs:
           sha256sum "$out" > "$out.sha256"
           echo "file=$out" >> "$GITHUB_OUTPUT"
 
-      - name: Keystore entfernen
+      - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
