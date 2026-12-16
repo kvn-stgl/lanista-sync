@@ -35,6 +35,8 @@ data class DayRecords(
     /** Satzdauern plus Pausen bis MAX_COUNTED_REST_SECONDS: Grundlage der Kalorienschaetzung */
     val activeSeconds: Long,
     val endurance: Boolean,
+    /** Uebersprungene oder gekappte Werte, fuer Protokoll und Detailansicht */
+    val warnings: List<String> = emptyList(),
 )
 
 /**
@@ -44,28 +46,32 @@ data class DayRecords(
 object Mapper {
     const val DEFAULT_SET_SECONDS = 45L // ANNAHME: Lanista speichert keine Satzdauer
     private const val NOTES_MAX = 1000
+    /** Health Connect lehnt DistanceRecord ueber 1000 km ab */
+    const val MAX_DISTANCE_METERS = 1_000_000.0
+    /** Laengere Saetze sind fast sicher Tippfehler (z. B. Stunden statt Minuten) */
+    const val MAX_SET_SECONDS = 6 * 3600L
 
     fun sessionId(day: String) = "lanista-day-$day"
     fun distanceId(protocollId: String) = "lanista-dist-$protocollId"
     fun weightId(lanistaId: String) = "lanista-weight-$lanistaId"
 
     /** Zeitpunkt eines Satzes: last_change (Speicherzeit), wenn am selben Tag, sonst execution_date. */
-    fun setTime(p: Protocoll, zone: ZoneId): Instant {
-        val day = p.formated_date
+    fun setTime(p: Protocoll, zone: ZoneId, fallbackDay: String? = null): Instant {
+        val day = p.formated_date ?: fallbackDay
         val saved = p.last_change?.toLongOrNull()?.let(Instant::ofEpochMilli)
         if (saved != null && (day == null || saved.atZone(zone).toLocalDate().toString() == day)) return saved
-        return executionInstant(p, zone)
+        return executionInstant(p, zone, fallbackDay)
     }
 
     /**
      * execution_date: Epoch-ms. Zeitzone ungeklaert (docs/API.md, U2); gelesen als lokale
      * Wanduhrzeit (UTC-Felder in [zone] uminterpretiert). Nur Rueckfall fuer setTime.
      */
-    fun executionInstant(p: Protocoll, zone: ZoneId): Instant {
+    fun executionInstant(p: Protocoll, zone: ZoneId, fallbackDay: String? = null): Instant {
         val raw = p.execution_date?.trim()
         val ms = raw?.toLongOrNull()
         if (ms != null) return Instant.ofEpochMilli(ms).atOffset(ZoneOffset.UTC).toLocalDateTime().atZone(zone).toInstant()
-        val day = p.formated_date ?: raw?.take(10) ?: error("Satz ${p.id} ohne Datum")
+        val day = p.formated_date ?: fallbackDay ?: raw?.take(10) ?: error("Satz ${p.id} ohne Datum")
         return LocalDate.parse(day).atTime(LocalTime.NOON).atZone(zone).toInstant()
     }
 
@@ -76,7 +82,7 @@ object Mapper {
             2 -> v * 60
             3 -> v * 3600
             else -> DEFAULT_SET_SECONDS
-        }.coerceAtLeast(1)
+        }.coerceIn(1, MAX_SET_SECONDS)
     }
 
     fun mapDay(
@@ -87,7 +93,8 @@ object Mapper {
         version: Long,
     ): DayRecords? {
         if (sets.isEmpty()) return null
-        val ordered = sets.sortedWith(compareBy({ setTime(it, zone) }, { it.id }))
+        val ordered = sets.sortedWith(compareBy({ setTime(it, zone, day) }, { it.id }))
+        val warnings = mutableListOf<String>()
         val allEndurance = ordered.all { it.isEndurance == true }
         val sessionType = if (allEndurance) ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
         else ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
@@ -98,9 +105,10 @@ object Mapper {
         var first: Instant? = null
         var active = 0L
         for (p in ordered) {
-            var start = setTime(p, zone)
+            var start = setTime(p, zone, day)
             if (prevEnd != null && start < prevEnd) start = prevEnd // keine Ueberlappung
             val dur = setDurationSeconds(p)
+            if (dur == MAX_SET_SECONDS) warnings += "Satz ${p.id}: Dauer auf ${MAX_SET_SECONDS / 3600} h begrenzt (Lanista: ${p.repetitions}, Einheit ${p.training_unit})"
             active += dur + (prevEnd?.let { Duration.between(it, start).seconds.coerceIn(0, MAX_COUNTED_REST_SECONDS) } ?: 0)
             val end = start.plus(Duration.ofSeconds(dur))
             prevEnd = end
@@ -117,7 +125,9 @@ object Mapper {
                 )
             }
             val w = p.weight ?: 0.0
-            if (p.intensity_unit == 2 && w > 0) {
+            if (p.intensity_unit == 2 && w * 1000 > MAX_DISTANCE_METERS) {
+                warnings += "Satz ${p.id}: Distanz ${w} km unplausibel, nicht übertragen"
+            } else if (p.intensity_unit == 2 && w > 0) {
                 distances += DistanceRecord(
                     startTime = start, startZoneOffset = offStart,
                     endTime = end, endZoneOffset = offEnd,
@@ -139,7 +149,7 @@ object Mapper {
             notes = notes(ordered, names),
             segments = segments,
         )
-        return DayRecords(day, session, distances, active, allEndurance)
+        return DayRecords(day, session, distances, active, allEndurance, warnings)
     }
 
     fun calorieId(day: String) = "lanista-kcal-$day"
@@ -273,7 +283,7 @@ object Mapper {
         status: LedgerStatus,
         nowMs: Long,
     ): LedgerDay {
-        val ordered = sets.sortedWith(compareBy({ setTime(it, zone) }, { it.id }))
+        val ordered = sets.sortedWith(compareBy({ setTime(it, zone, day) }, { it.id }))
         val groups = LinkedHashMap<String, MutableList<Protocoll>>()
         ordered.forEach { groups.getOrPut(it.exercise_id ?: "?") { mutableListOf() } += it }
         val exercises = groups.map { (id, list) ->
@@ -285,7 +295,7 @@ object Mapper {
                 sets = list.map { p ->
                     LedgerSet(
                         lanistaId = p.id,
-                        time = setTime(p, zone).atZone(zone).toOffsetDateTime().toString(),
+                        time = setTime(p, zone, day).atZone(zone).toOffsetDateTime().toString(),
                         count = p.repetitions,
                         countUnit = COUNT_UNITS[p.training_unit ?: 0] ?: "?",
                         value = p.weight,
@@ -302,6 +312,7 @@ object Mapper {
             if (sets.any { it.intensity_unit in setOf(1, 3, 4) }) add("Puls, Watt oder Tempo: nur in den Notizen")
             if (sets.any { it.muscle != null }) add("Muskelgruppe")
             if (sets.any { it.round != null }) add("Feld „round“ (vermutlich Planwert)")
+            records?.warnings?.let { addAll(it) }
             if (sets.any { (it.training_unit ?: 0) == 0 }) add("Echte Satzdauer (Lanista speichert keine; ${DEFAULT_SET_SECONDS} s angenommen)")
         }
         val hc = records?.let { r ->

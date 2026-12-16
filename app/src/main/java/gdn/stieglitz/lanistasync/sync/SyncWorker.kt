@@ -40,7 +40,6 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             return Result.failure()
         }
         return try {
-            if (force) c.store.resetSyncState()
             val mode = calorieMode(c)
             val r = c.engine().run(c.store.windowDays.first(), force, calories = mode)
             val note = if (mode is CalorieMode.On && mode.weight == null) " (Kalorien: kein Körpergewicht verfügbar)" else ""

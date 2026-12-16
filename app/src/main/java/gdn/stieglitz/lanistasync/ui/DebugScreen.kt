@@ -160,7 +160,7 @@ private fun ActionsTab(vm: MainViewModel) {
         OutlinedButton(onClick = { vm.runPreview() }, modifier = Modifier.fillMaxWidth()) { Text("Vorschau (Dry Run) ausführen") }
         OutlinedButton(onClick = { vm.syncNow() }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text("Sync jetzt (inkrementell)") }
         OutlinedButton(onClick = { vm.syncNow(force = true) }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text("Sync erzwingen (alles neu schreiben)") }
-        OutlinedButton(onClick = { vm.resetSyncState() }, modifier = Modifier.fillMaxWidth()) { Text("Sync-Zustand und Ledger zurücksetzen") }
+        OutlinedButton(onClick = { vm.resetSyncState() }, modifier = Modifier.fillMaxWidth()) { Text("Eigene Daten aus Health Connect entfernen und zurücksetzen") }
         OutlinedButton(onClick = {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, "Lanista Sync Debug-Protokoll")

@@ -41,6 +41,20 @@ Die App zeigt diese Punkte pro Tag in der Detailansicht unter „Nicht in Health
 - Geändert wird anhand eines Fingerabdrucks pro Tag aus der Tagesübersicht (`sets|weight|cardio|cardioSeconds|workouts`). Nur für geänderte Tage werden die Sätze abgefragt.
 - Verschwindet ein Tag im gewählten Zeitraum aus Lanista, löscht die App ihre Records dieses Tages. Tage außerhalb des Zeitraums bleiben unangetastet.
 - Die App löscht ausschließlich Records mit eigener `clientRecordId`.
+- „Zeitraum neu schreiben“ schreibt alle Tage im Zeitraum neu, behält aber den Zustand. So werden auch dabei in Lanista gelöschte Tage entfernt.
+- „Eigene Daten entfernen und zurücksetzen“ (Debug-Tab) löscht zuerst alle Records, die die App geschrieben hat, und leert erst dann Zustand und Protokoll.
+- Sync-Läufe (automatisch, „Jetzt synchronisieren“, Vorschau) laufen nie gleichzeitig.
+
+## Unplausible Werte
+
+Ein fehlerhafter Satz stoppt nie den ganzen Sync. Betroffene Werte werden ausgelassen oder begrenzt und in der Detailansicht des Tages sowie im Debug-Protokoll genannt:
+
+| Fall | Umgang |
+|---|---|
+| Distanz über 1000 km (Grenze von Health Connect) | Distanz wird nicht übertragen, der Satz bleibt in der Einheit |
+| Satzdauer über 6 h (vermutlich Tippfehler) | auf 6 h begrenzt |
+| Satz ganz ohne Datum | Tag aus der Übersicht, 12:00 Uhr |
+| Tag lässt sich trotzdem nicht abbilden | Tag wird übersprungen und beim nächsten Lauf erneut versucht, alle anderen Tage werden übertragen |
 
 ## Kalorien (optional, Standard: aus)
 
@@ -54,7 +68,8 @@ Bewusst konservativ (Annahmen, keine Messung):
 - MET 3,0 für Krafttraining, 5,0 für reine Ausdauertage. Das Compendium of Physical Activities nennt für Krafttraining mit mehreren Übungen 3,5.
 - „- 1“ zieht den Ruheumsatz ab, weil der Record nur den Mehrverbrauch enthält.
 - Aktive Zeit = Satzdauern plus höchstens 180 s Pause je Satz.
-- Ohne Gewicht keine Schätzung; vorhandene Records bleiben. Schalter aus: alle `lanista-kcal-*` werden gelöscht.
+- Ohne Gewicht keine Schätzung: Records unveränderter Tage bleiben, ein Record eines in Lanista geänderten Tages wird gelöscht, weil sein Zeitraum nicht mehr stimmt.
+- Schalter aus: alle `lanista-kcal-*` werden gelöscht. Fehlt dafür das Schreibrecht, merkt sich die App die Records und löscht sie, sobald das Recht wieder da ist; der übrige Sync läuft normal.
 - Lesen im Hintergrund braucht `READ_HEALTH_DATA_IN_BACKGROUND`. Fehlt sie, nutzt der Hintergrund-Sync das zuletzt im Vordergrund gelesene Gewicht.
 - Health Connect gibt nur Daten bis 30 Tage vor der ersten Freigabe heraus.
 - Schreibt eine Uhr für denselben Zeitraum selbst Kalorien, können sie doppelt gezählt werden.

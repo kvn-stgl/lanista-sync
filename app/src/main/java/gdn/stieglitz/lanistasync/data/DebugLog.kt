@@ -70,7 +70,8 @@ class DebugLog(context: Context) : DebugSink {
 object Redact {
     private val jwt = Regex("""eyJ[\w-]+\.[\w-]+\.[\w-]+""")
     private val bearer = Regex("""(?i)bearer\s+[\w.-]+""")
-    private val secretField = Regex(""""(password|token)"\s*:\s*"[^"]*"""")
+    // JSON-String inklusive Escapes (\" und \\), sonst endet die Schwaerzung am ersten \" im Passwort
+    private val secretField = Regex(""""(password|token)"\s*:\s*"(?:[^"\\]|\\.)*"""")
 
     fun text(s: String): String = s
         .replace(secretField) { "\"${it.groupValues[1]}\":\"REDACTED\"" }

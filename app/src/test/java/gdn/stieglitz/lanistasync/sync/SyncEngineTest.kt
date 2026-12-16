@@ -18,6 +18,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -93,12 +94,24 @@ class FakeStorage : SyncStorage {
 }
 
 class FakeHealth : HealthWriter {
+    /** Typen ohne Schreibrecht; delete/upsert darauf wirft wie Health Connect eine SecurityException */
+    val denied = mutableSetOf<KClass<out Record>>()
+    /** Wenn gesetzt, wartet upsert darauf (fuer den Nebenlaeufigkeitstest) */
+    var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    /** Wird erfuellt, sobald upsert am gate wartet */
+    val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
     val upserted = mutableListOf<Record>()
     val deleted = mutableListOf<Pair<KClass<out Record>, String>>()
-    override suspend fun upsert(records: List<Record>) { upserted += records }
+    override suspend fun upsert(records: List<Record>) {
+        gate?.let { entered.complete(Unit); it.await() }
+        records.firstOrNull { it::class in denied }?.let { throw SecurityException("kein Schreibrecht: ${it::class.simpleName}") }
+        upserted += records
+    }
     override suspend fun delete(type: KClass<out Record>, clientRecordIds: List<String>) {
+        if (type in denied) throw SecurityException("kein Schreibrecht: ${type.simpleName}")
         clientRecordIds.forEach { deleted += type to it }
     }
+    override suspend fun canWrite(type: KClass<out Record>) = type !in denied
 }
 
 class SyncEngineTest {
@@ -281,5 +294,115 @@ class SyncEngineTest {
         assertTrue(health.upserted.none { it is ActiveCaloriesBurnedRecord })
         assertTrue(health.deleted.isEmpty())
         assertEquals(2, storage.state.calories.size)
+    }
+    // ---- Code-Review-Befunde ----
+
+    @Test fun `forced sync without state reset still deletes days removed in Lanista`() = runTest {
+        engine.run(30)
+        lanista.days.remove("2026-12-10")
+        engine.run(30, force = true)
+        assertTrue(health.deleted.contains(ExerciseSessionRecord::class to "lanista-day-2026-12-10"))
+        assertTrue("2026-12-10" !in storage.state.days)
+    }
+
+    @Test fun `purge removes every own record and clears state and ledger`() = runTest {
+        engine.run(30, calories = CalorieMode.On(w))
+        val n = engine.purge()
+        assertEquals(2 + 1 + 1 + 2, n) // 2 Tage, 1 Distanz, 1 Gewicht, 2 Kalorien
+        assertTrue(health.deleted.contains(ExerciseSessionRecord::class to "lanista-day-2026-12-15"))
+        assertTrue(health.deleted.contains(DistanceRecord::class to "lanista-dist-9100"))
+        assertTrue(health.deleted.contains(WeightRecord::class to "lanista-weight-w1"))
+        assertTrue(health.deleted.contains(ActiveCaloriesBurnedRecord::class to "lanista-kcal-2026-12-10"))
+        assertEquals(SyncState(), storage.state)
+        assertEquals(Ledger(), storage.ledger)
+    }
+
+    @Test fun `redaction survives escaped quotes and backslashes`() {
+        val red = gdn.stieglitz.lanistasync.data.Redact.text("""{"email":"a@b.c","password":"ab\"GEHEIM\\","bu":null}""")
+        assertTrue(red, "GEHEIM" !in red)
+        assertTrue(red, "\"bu\":null" in red) // Rest bleibt lesbar
+        val tok = gdn.stieglitz.lanistasync.data.Redact.text("""{"data":{"login":{"token":"T\"OKEN"}}}""")
+        assertTrue(tok, "OKEN" !in tok)
+    }
+
+    @Test fun `login variables are never logged`() = runTest {
+        val log = mutableListOf<String>()
+        val sink = object : gdn.stieglitz.lanistasync.data.DebugSink {
+            override fun log(category: gdn.stieglitz.lanistasync.data.DebugCategory, message: String, detail: String?, error: Boolean) {
+                log += message + "\n" + (detail ?: "")
+            }
+        }
+        LanistaApi(lanista.client, pauseMillis = 0, debug = sink).login("person@example.org", "x\"GEHEIM")
+        assertTrue(log.none { "GEHEIM" in it || "person@example.org" in it })
+    }
+
+    @Test fun `calories off without write permission keeps records and does not fail`() = runTest {
+        engine.run(30, calories = CalorieMode.On(w))
+        health.denied += ActiveCaloriesBurnedRecord::class
+        health.deleted.clear()
+        engine.run(30, calories = CalorieMode.Off) // darf nicht werfen
+        assertTrue(health.deleted.none { it.first == ActiveCaloriesBurnedRecord::class })
+        assertEquals(2, storage.state.calories.size) // fuer spaeter gemerkt
+        health.denied.clear()
+        engine.run(30, calories = CalorieMode.Off)
+        assertEquals(2, health.deleted.count { it.first == ActiveCaloriesBurnedRecord::class })
+        assertTrue(storage.state.calories.isEmpty())
+    }
+
+    @Test fun `changed day without weight drops its stale calorie record`() = runTest {
+        engine.run(30, calories = CalorieMode.On(w))
+        lanista.days["2026-12-15"] = lanista.days.getValue("2026-12-15") +
+            """{"id":"9003","execution_date":"1797355800000","last_change":"1797356160000","formated_date":"2026-12-15","weight":65,"intensity_unit":0,"repetitions":10,"round":12,"training_unit":0,"exercise_id":"1-101","isEndurance":false}"""
+        health.deleted.clear()
+        engine.run(30, calories = CalorieMode.On(null))
+        assertEquals(listOf(ActiveCaloriesBurnedRecord::class to "lanista-kcal-2026-12-15"), health.deleted)
+        assertEquals(setOf("2026-12-10"), storage.state.calories.keys) // unveraenderter Tag behaelt seinen
+        assertNull(storage.ledger.days.getValue("2026-12-15").calories)
+    }
+
+    @Test fun `implausible distance is skipped and everything else still syncs`() = runTest {
+        lanista.days["2026-12-10"] = listOf(
+            """{"id":"9100","execution_date":"1796882400000","last_change":"1796882500000","formated_date":"2026-12-10","weight":5000,"intensity_unit":2,"repetitions":20,"training_unit":2,"exercise_id":"1-303","isEndurance":true}""",
+        )
+        val r = engine.run(30)
+        assertEquals(2, r.daysWritten)
+        assertTrue(health.upserted.none { it is DistanceRecord })
+        assertEquals(1, health.upserted.filterIsInstance<WeightRecord>().size)
+        assertTrue(storage.ledger.days.getValue("2026-12-10").notTransferred.any { "5000" in it })
+    }
+
+    @Test fun `set without any date falls back to the timeline day`() {
+        val p = LanistaApi.json.decodeFromString<gdn.stieglitz.lanistasync.data.Protocoll>(
+            """{"id":"1","weight":60,"intensity_unit":0,"repetitions":10,"training_unit":0,"exercise_id":"x"}""")
+        val r = Mapper.mapDay("2026-12-15", listOf(p), emptyMap(), ZoneId.of("Europe/Berlin"), 1)!!
+        assertEquals(Instant.parse("2026-12-15T11:00:00Z"), r.session.startTime) // 12:00 Berlin
+    }
+
+    @Test fun `absurd set duration is capped`() {
+        val p = LanistaApi.json.decodeFromString<gdn.stieglitz.lanistasync.data.Protocoll>(
+            """{"id":"1","formated_date":"2026-12-15","weight":0,"intensity_unit":0,"repetitions":1000,"training_unit":3,"exercise_id":"x","isEndurance":true}""")
+        val r = Mapper.mapDay("2026-12-15", listOf(p), emptyMap(), ZoneId.of("Europe/Berlin"), 1)!!
+        assertEquals(Mapper.MAX_SET_SECONDS, java.time.Duration.between(r.session.startTime, r.session.endTime).seconds)
+        assertTrue(r.warnings.single().contains("begrenzt"))
+    }
+
+    @Test fun `concurrent runs are serialized`() = runTest {
+        engine.run(30) // Ausgangszustand
+        lanista.days.remove("2026-12-10")
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        health.gate = gate
+        lanista.days["2026-12-15"] = lanista.days.getValue("2026-12-15").take(1) // Tag geaendert -> Upsert wartet
+        lanista.calls.clear()
+        val first = async(kotlinx.coroutines.Dispatchers.Default) { engine.run(30) }
+        health.entered.await() // erster Lauf haengt jetzt im Schreiben und haelt die Sperre
+        val callsWhileBlocked = lanista.calls.size
+        val second = async(kotlinx.coroutines.Dispatchers.Default) { engine.run(30) }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(300) }
+        assertEquals("zweiter Lauf darf erst nach dem ersten starten", callsWhileBlocked, lanista.calls.size)
+        health.gate = null
+        gate.complete(Unit)
+        first.await(); second.await()
+        assertTrue("2026-12-10" !in storage.state.days)
+        assertTrue(lanista.calls.size > callsWhileBlocked)
     }
 }

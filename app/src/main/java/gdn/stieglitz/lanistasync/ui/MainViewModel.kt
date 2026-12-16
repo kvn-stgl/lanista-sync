@@ -55,7 +55,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _preview = MutableStateFlow<PreviewState>(PreviewState.None)
     val preview = _preview.asStateFlow()
 
-    init { refreshHealth() }
+    init {
+        refreshHealth()
+        // Prueft das gespeicherte Token; ist es unbrauchbar, wird es entfernt und der Login erscheint
+        viewModelScope.launch { c.store.token() }
+    }
 
     fun refreshHealth() {
         _availability.value = c.health.availability()
@@ -131,9 +135,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun rawSyncState(): String = c.store.rawState()
     fun clearDebugLog() = c.debugLog.clear()
     fun exportDebugLog(): String = c.debugLog.export()
+    /** Entfernt alle eigenen Records aus Health Connect und leert Zustand und Ledger. */
     fun resetSyncState() = viewModelScope.launch {
-        c.store.resetSyncState()
-        c.ledgerStore.clear()
+        runCatching { c.engine().purge() }.onFailure {
+            c.debugLog.log(gdn.stieglitz.lanistasync.data.DebugCategory.HEALTH, "Zurücksetzen fehlgeschlagen: ${it.javaClass.simpleName}", it.message, error = true)
+        }
     }
 }
 

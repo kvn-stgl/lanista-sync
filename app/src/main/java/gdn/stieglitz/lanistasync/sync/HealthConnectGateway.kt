@@ -20,6 +20,8 @@ interface HealthWriter {
     /** Legt an oder ersetzt (gleiche clientRecordId, hoehere clientRecordVersion). */
     suspend fun upsert(records: List<Record>)
     suspend fun delete(type: KClass<out Record>, clientRecordIds: List<String>)
+    /** Ob die Schreib- (und damit Loesch-)Berechtigung fuer diesen Typ erteilt ist */
+    suspend fun canWrite(type: KClass<out Record>): Boolean
 }
 
 class HealthConnectGateway(private val context: Context) : HealthWriter {
@@ -37,6 +39,9 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
     suspend fun hasAllPermissions(): Boolean = granted().containsAll(PERMISSIONS)
 
     suspend fun granted(): Set<String> = client.permissionController.getGrantedPermissions()
+
+    override suspend fun canWrite(type: KClass<out Record>): Boolean =
+        HealthPermission.getWritePermission(type) in granted()
 
     /** Lesen im Hintergrund braucht eine Zusatzberechtigung, die nicht jedes Geraet anbietet. */
     fun backgroundReadSupported(): Boolean =

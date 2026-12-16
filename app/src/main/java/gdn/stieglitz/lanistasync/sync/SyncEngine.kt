@@ -20,6 +20,8 @@ import gdn.stieglitz.lanistasync.data.TimelineItem
 import gdn.stieglitz.lanistasync.data.WeightReading
 import java.time.Instant
 import java.time.OffsetDateTime
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
@@ -46,12 +48,15 @@ data class SyncResult(
     val requests: Int = 0,
     /** Nur bei dryRun: was geschrieben wuerde */
     val preview: Ledger? = null,
+    /** Tage, deren Daten sich nicht abbilden liessen; der Rest wurde trotzdem uebertragen */
+    val daysSkipped: Int = 0,
 ) {
     fun summary() = buildString {
         append("$daysWritten Trainingstage geschrieben")
         if (daysDeleted > 0) append(", $daysDeleted gelöscht")
         if (daysUnchanged > 0) append(", $daysUnchanged unverändert")
         if (weightsWritten + weightsDeleted > 0) append(", Gewicht: $weightsWritten neu/geändert, $weightsDeleted gelöscht")
+        if (daysSkipped > 0) append(", $daysSkipped Tage übersprungen (siehe Debug-Protokoll)")
     }
 }
 
@@ -87,6 +92,36 @@ class SyncEngine(
         force: Boolean = false,
         dryRun: Boolean = false,
         calories: CalorieMode = CalorieMode.Off,
+    ): SyncResult = lock.withLock { runLocked(windowDays, force, dryRun, calories) }
+
+    /**
+     * Entfernt alle Records, die diese App laut Zustand geschrieben hat, und leert Zustand und Ledger.
+     * Ersetzt das blosse Zuruecksetzen des Zustands, das Records verwaist zurueckliess.
+     */
+    suspend fun purge(): Int = lock.withLock {
+        val state = storage.syncState()
+        val sessions = state.days.keys.map(Mapper::sessionId)
+        val distances = state.distanceIds.values.flatten()
+        val weights = state.weights.keys.map(Mapper::weightId)
+        val kcal = state.calories.keys.map(Mapper::calorieId)
+        if (sessions.isNotEmpty()) health.delete(ExerciseSessionRecord::class, sessions)
+        if (distances.isNotEmpty()) health.delete(DistanceRecord::class, distances)
+        if (weights.isNotEmpty()) health.delete(WeightRecord::class, weights)
+        val keepKcal = kcal.isNotEmpty() && !health.canWrite(ActiveCaloriesBurnedRecord::class)
+        if (kcal.isNotEmpty() && !keepKcal) health.delete(ActiveCaloriesBurnedRecord::class, kcal)
+        storage.saveSyncState(if (keepKcal) SyncState(calories = state.calories) else SyncState())
+        storage.saveLedger(Ledger())
+        val n = sessions.size + distances.size + weights.size + if (keepKcal) 0 else kcal.size
+        debug.log(DebugCategory.HEALTH, "Zurückgesetzt: $n eigene Records gelöscht" +
+            if (keepKcal) ", ${kcal.size} Kalorien-Records behalten (Schreibrecht fehlt)" else "")
+        n
+    }
+
+    private suspend fun runLocked(
+        windowDays: Int,
+        force: Boolean,
+        dryRun: Boolean,
+        calories: CalorieMode,
     ): SyncResult {
         val token = storage.token() ?: throw NotLoggedInException()
         requests = 0
@@ -140,10 +175,26 @@ class SyncEngine(
         if (calories is CalorieMode.On && weight == null) {
             debug.log(DebugCategory.ENGINE, "Kalorien: kein Körpergewicht in Health Connect, keine Schätzung, bestehende bleiben")
         }
+        // Ohne Schreibrecht wuerde jedes Loeschen eine SecurityException werfen und den ganzen Lauf abbrechen
+        val canWriteKcal = (calories is CalorieMode.On || state.calories.isNotEmpty()) &&
+            health.canWrite(ActiveCaloriesBurnedRecord::class)
+
+        /** Kalorien-Record eines Tages entfernen; ohne Schreibrecht bleibt er im Zustand fuer spaeter. */
+        fun dropCalories(day: String, reason: String): Boolean {
+            if (day !in newCalories) return false
+            if (!canWriteKcal) {
+                debug.log(DebugCategory.ENGINE, "$day: Kalorien-Record müsste weg ($reason), Schreibrecht fehlt, bleibt vorerst", error = true)
+                return false
+            }
+            deleteCalories += Mapper.calorieId(day)
+            newCalories.remove(day)
+            return true
+        }
 
         /** Schaetzt, haengt Record an [upserts] und liefert den Ledger-Eintrag; null = nichts zu tun. */
         fun calorieFor(day: String, start: Instant, end: Instant, activeSeconds: Long, endurance: Boolean, force: Boolean): LedgerCalories? {
             val w = weight ?: return null
+            if (!dryRun && !canWriteKcal) return null
             val est = Mapper.estimateCalories(activeSeconds, endurance, w.kg) ?: return null
             val sig = "${w.kg}|$activeSeconds|${est.met}"
             val entry = LedgerCalories(est.kcal, est.met, est.minutes, w, Mapper.calorieId(day))
@@ -157,6 +208,7 @@ class SyncEngine(
         }
         var written = 0
         var unchanged = 0
+        var skipped = 0
 
         // 2. Geaenderte oder neue Tage
         for ((day, item) in trainingDays) {
@@ -177,21 +229,33 @@ class SyncEngine(
             sets.mapNotNull { it.exercise_id }.distinct().filter { it !in names }.forEach { id ->
                 api.exercise(token, id, language).also { requests++ }?.name?.let { names[id] = it }
             }
-            val mapped = Mapper.mapDay(day, sets, names, zone, version)
+            // Ein kaputter Tag darf nicht alle anderen blockieren: ueberspringen, Zustand des Tages unveraendert lassen
+            val mapped = try {
+                Mapper.mapDay(day, sets, names, zone, version)
+            } catch (e: IllegalArgumentException) {
+                skipped++; debug.log(DebugCategory.ENGINE, "$day: übersprungen, Daten nicht abbildbar", e.message, error = true); continue
+            } catch (e: IllegalStateException) {
+                skipped++; debug.log(DebugCategory.ENGINE, "$day: übersprungen, Daten nicht abbildbar", e.message, error = true); continue
+            }
+            mapped?.warnings?.forEach { debug.log(DebugCategory.ENGINE, "$day: $it", error = true) }
             val oldDist = state.distanceIds[day].orEmpty()
             if (mapped == null) {
                 debug.log(DebugCategory.ENGINE, "$day: Übersicht meldet Training, Details sind leer")
                 if (day in state.days) deleteSessions += Mapper.sessionId(day)
-                if (day in state.calories) { deleteCalories += Mapper.calorieId(day); newCalories.remove(day) }
+                dropCalories(day, "Tag leer")
                 deleteDistances += oldDist
                 newDays.remove(day); newDistances.remove(day)
                 ledgerDays[day]?.let { ledgerDays[day] = it.copy(status = LedgerStatus.DELETED, syncedAtMs = now) }
                 continue
             }
             val status = if (dryRun) LedgerStatus.PREVIEW else LedgerStatus.SYNCED
-            val described = Mapper.describeDay(day, sets, names, zone, mapped, status, now).copy(
-                calories = calorieFor(day, mapped.session.startTime, mapped.session.endTime, mapped.activeSeconds, mapped.endurance, force = true),
-            )
+            val kcal = calorieFor(day, mapped.session.startTime, mapped.session.endTime, mapped.activeSeconds, mapped.endurance, force = true)
+            // Tag geaendert, aber keine neue Schaetzung moeglich: alter Record haette den alten Zeitraum, also weg damit
+            // (nur bei echter Aenderung; beim erzwungenen Lauf ohne Aenderung stimmt der alte Record noch)
+            if (kcal == null && calories is CalorieMode.On && !dryRun && state.days[day] != sig) {
+                dropCalories(day, "Tag geändert, keine neue Schätzung")
+            }
+            val described = Mapper.describeDay(day, sets, names, zone, mapped, status, now).copy(calories = kcal)
             if (dryRun) { previewDays[day] = described; written++; continue }
             upserts += mapped.session
             upserts += mapped.distances
@@ -210,7 +274,7 @@ class SyncEngine(
             if (d < start || d > today || day in trainingDays) continue
             debug.log(DebugCategory.ENGINE, "$day: in Lanista nicht mehr vorhanden, wird gelöscht")
             deleteSessions += Mapper.sessionId(day)
-            if (day in state.calories) { deleteCalories += Mapper.calorieId(day); newCalories.remove(day) }
+            dropCalories(day, "Tag in Lanista gelöscht")
             deleteDistances += state.distanceIds[day].orEmpty()
             newDays.remove(day); newDistances.remove(day)
             ledgerDays[day]?.let { ledgerDays[day] = it.copy(status = LedgerStatus.DELETED, syncedAtMs = now) }
@@ -220,9 +284,9 @@ class SyncEngine(
         // 3b. Kalorien ausgeschaltet: alle eigenen Kalorien-Records entfernen
         if (calories is CalorieMode.Off && newCalories.isNotEmpty()) {
             debug.log(DebugCategory.ENGINE, "Kalorienschätzung aus: ${newCalories.size} Kalorien-Records werden gelöscht")
-            deleteCalories += newCalories.keys.map(Mapper::calorieId)
-            newCalories.keys.forEach { d -> ledgerDays[d]?.let { ledgerDays[d] = it.copy(calories = null) } }
-            newCalories.clear()
+            for (d in newCalories.keys.toList()) {
+                if (dropCalories(d, "Schätzung ausgeschaltet")) ledgerDays[d]?.let { ledgerDays[d] = it.copy(calories = null) }
+            }
         }
 
         // 4. Koerpergewicht
@@ -256,7 +320,7 @@ class SyncEngine(
         storage.saveExerciseNames(names)
         if (dryRun) {
             debug.log(DebugCategory.ENGINE, "Vorschau: ${previewDays.size} Tage, ${previewWeights.size} Gewichtswerte, nichts geschrieben")
-            return SyncResult(written, 0, weightsWritten, 0, unchanged, requests, Ledger(previewDays, previewWeights))
+            return SyncResult(written, 0, weightsWritten, 0, unchanged, requests, Ledger(previewDays, previewWeights), skipped)
         }
 
         // 5. Schreiben, dann Zustand sichern
@@ -274,7 +338,7 @@ class SyncEngine(
         storage.saveSyncState(SyncState(newDays, newDistances, newWeights, newCalories))
         storage.saveLedger(Ledger(ledgerDays, ledgerWeights))
 
-        return SyncResult(written, deletedDays, weightsWritten, deleteWeights.size, unchanged, requests)
+        return SyncResult(written, deletedDays, weightsWritten, deleteWeights.size, unchanged, requests, daysSkipped = skipped)
     }
 
     private suspend fun timelineInWindow(token: String, start: LocalDate, end: LocalDate): List<TimelineItem> {
@@ -294,6 +358,8 @@ class SyncEngine(
     private fun signature(i: TimelineItem) = "${i.sets}|${i.weight}|${i.cardio}|${i.cardioSeconds}|${i.workouts}"
 
     companion object {
+        /** Prozessweit: periodischer Lauf, "Jetzt"-Lauf und Vorschau duerfen sich nicht ueberschneiden */
+        private val lock = Mutex()
         private const val PAGE_SIZE = 21
         private const val MAX_PAGES = 60
     }

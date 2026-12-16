@@ -76,7 +76,8 @@ class LanistaApi(
     ): T {
         if (requestCount++ > 0 && pauseMillis > 0) delay(pauseMillis) // Server schonen
         val started = System.nanoTime()
-        val varsForLog = Redact.text(variables.toString())
+        // Login-Variablen (E-Mail, Passwort) gar nicht erst protokollieren
+        val varsForLog = if (operation == "Login") "(nicht protokolliert)" else Redact.text(variables.toString())
         val text: String
         val status: Int
         try {

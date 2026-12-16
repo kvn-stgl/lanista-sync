@@ -74,7 +74,17 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
         p[KEY_REPORT]?.let { runCatching { LanistaApi.json.decodeFromString<SyncReport>(it) }.getOrNull() }
     }
 
-    override suspend fun token(): String? = ds.data.first()[KEY_TOKEN]?.let { runCatching { cipher.decrypt(it) }.getOrNull() }
+    /**
+     * Laesst sich das Token nicht entschluesseln (Keystore-Schluessel weg, z. B. nach Geraete-Reset),
+     * wird es geloescht. Sonst zeigte die App "angemeldet", obwohl jeder Sync scheitert.
+     */
+    override suspend fun token(): String? {
+        val enc = ds.data.first()[KEY_TOKEN] ?: return null
+        return runCatching { cipher.decrypt(enc) }.getOrElse {
+            ds.edit { p -> if (p[KEY_TOKEN] == enc) p.remove(KEY_TOKEN) }
+            null
+        }
+    }
     suspend fun saveToken(token: String) { ds.edit { it[KEY_TOKEN] = cipher.encrypt(token) } }
 
     /** Abmelden: Token weg, Sync-Zustand bleibt, damit kein Duplikat entsteht. */
@@ -97,7 +107,6 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     suspend fun saveReport(report: SyncReport) { ds.edit { it[KEY_REPORT] = LanistaApi.json.encodeToString(report) } }
 
     /** Erzwingt beim naechsten Lauf ein komplettes Neuschreiben des Fensters. */
-    suspend fun resetSyncState() { ds.edit { it.remove(KEY_STATE) } }
 
     companion object {
         const val DEFAULT_WINDOW_DAYS = 30
