@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,7 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
 import java.time.LocalDate
@@ -124,8 +126,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("${Fmt.num(recent.sumOf { it.volumeKg } / 1000.0)} t", "Volumen")
-            val lastWeight = ledger.weights.values.filter { it.status == LedgerStatus.SYNCED }.maxByOrNull { it.date }
-            StatTile(lastWeight?.let { "${Fmt.num(it.kg)} kg" } ?: "keins", "Körpergewicht")
+            WeightTile(vm, ledger)
         }
 
         // ---- Letzte Trainings ----
@@ -142,6 +143,32 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
         }
         latest.forEach { DayCard(it, onClick = openTrainings) }
         Spacer(Modifier.height(16.dp))
+    }
+}
+
+/**
+ * Neuestes Koerpergewicht: aus Health Connect (beliebige App, z. B. Waage oder Fitbit),
+ * sonst der zuletzt aus Lanista uebertragene Wert.
+ */
+@Composable
+private fun RowScope.WeightTile(vm: MainViewModel, ledger: Ledger) {
+    val weight by vm.weight.collectAsStateWithLifecycle()
+    val cached by vm.cachedWeight.collectAsStateWithLifecycle()
+    val readGranted by vm.weightReadGranted.collectAsStateWithLifecycle()
+    val availability by vm.availability.collectAsStateWithLifecycle()
+    val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
+    val hc = (weight as? WeightState.Found)?.reading ?: cached.takeIf { readGranted }
+    val lanista = ledger.weights.values.filter { it.status == LedgerStatus.SYNCED }.maxByOrNull { it.date }
+    when {
+        hc != null -> StatTile("${Fmt.num(hc.kg)} kg", "Körpergewicht", "Health Connect, ${Fmt.dateTime(hc.measuredAtMs)}")
+        lanista != null -> StatTile("${Fmt.num(lanista.kg)} kg", "Körpergewicht", "aus Lanista, ${Fmt.dayShort(lanista.date)}")
+        !readGranted && availability == HealthConnectGateway.Availability.AVAILABLE ->
+            StatTile("Anzeigen", "Körpergewicht", "Tippen: aus Health Connect lesen") {
+                launcher.launch(setOf(HealthConnectGateway.READ_WEIGHT))
+            }
+        weight is WeightState.Loading -> StatTile("…", "Körpergewicht")
+        weight is WeightState.Error -> StatTile("Fehler", "Körpergewicht", (weight as WeightState.Error).message)
+        else -> StatTile("keins", "Körpergewicht", "nicht in Health Connect gefunden")
     }
 }
 

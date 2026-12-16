@@ -44,9 +44,10 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun RowScope.StatTile(value: String, label: String) {
+fun RowScope.StatTile(value: String, label: String, sub: String? = null, onClick: (() -> Unit)? = null) {
     Surface(
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -54,6 +55,9 @@ fun RowScope.StatTile(value: String, label: String) {
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall,
+                color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

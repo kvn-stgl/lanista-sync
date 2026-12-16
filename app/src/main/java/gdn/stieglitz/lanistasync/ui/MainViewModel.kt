@@ -32,6 +32,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _weight = MutableStateFlow<WeightState>(WeightState.Unknown)
     /** Was Health Connect gerade als Koerpergewicht liefert (nur bei erteilter Leseberechtigung) */
     val weight = _weight.asStateFlow()
+    private val _weightReadGranted = MutableStateFlow(false)
+    val weightReadGranted = _weightReadGranted.asStateFlow()
     private val _calorieGranted = MutableStateFlow(false)
     val calorieGranted = _calorieGranted.asStateFlow()
     val ledger: StateFlow<Ledger> = c.ledgerStore.flow
@@ -68,7 +70,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val granted = runCatching { c.health.granted() }.getOrDefault(emptySet())
                 _permissionsOk.value = granted.containsAll(HealthConnectGateway.PERMISSIONS)
                 _calorieGranted.value = granted.containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)
-                if (_calorieGranted.value) refreshWeight()
+                // Gewicht anzeigen, sobald Lesen erlaubt ist, auch ohne Kalorienschaetzung
+                _weightReadGranted.value = HealthConnectGateway.READ_WEIGHT in granted
+                if (_weightReadGranted.value) refreshWeight()
             }
         }
     }

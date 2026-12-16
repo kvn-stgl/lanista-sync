@@ -83,6 +83,9 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
             HealthPermission.getWritePermission(DistanceRecord::class),
         )
 
+        /** Gewicht lesen: fuer die Anzeige in der Uebersicht und die Kalorienschaetzung */
+        val READ_WEIGHT = HealthPermission.getReadPermission(WeightRecord::class)
+
         /** Nur noetig, wenn "Kalorien schaetzen" eingeschaltet ist */
         val CALORIE_PERMISSIONS = setOf(
             HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class),
