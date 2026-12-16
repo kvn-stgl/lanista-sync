@@ -1,0 +1,246 @@
+package gdn.stieglitz.lanistasync.data
+
+import io.ktor.client.HttpClient
+import io.ktor.client.statement.bodyAsText
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.delay
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Inoffizieller Client fuer das Lanista-GraphQL-Backend.
+ * Rekonstruiert aus com.lanista.LanistaPhone 3558.5.42, siehe docs/API.md.
+ */
+class LanistaApi(
+    private val http: HttpClient = defaultHttpClient(),
+    private val endpoint: String = ENDPOINT,
+    private val pauseMillis: Long = 500,
+    private val debug: DebugSink = NoDebug,
+) {
+    private var requestCount = 0
+
+    suspend fun login(email: String, password: String, bu: Int? = null): String {
+        val vars = buildJsonObject {
+            put("email", email)
+            put("password", password)
+            put("bu", bu)
+        }
+        val data: LoginData = call("Login", Queries.LOGIN, vars, token = null)
+        return data.login?.token ?: throw LanistaException("Login ohne Token")
+    }
+
+    suspend fun timeline(token: String, limit: Int = 21, cursor: String? = null): Timeline {
+        val vars = buildJsonObject {
+            put("group", "DAY")
+            put("limit", limit)
+            if (cursor != null) put("cursor", cursor)
+        }
+        return call<TimelineData>("ProtocollTimeline", Queries.TIMELINE, vars, token).protocollTimeline
+    }
+
+    suspend fun dayDetails(token: String, day: String): List<Protocoll> {
+        val vars = buildJsonObject { put("date", day) }
+        return call<DayDetailsData>("ProtocollDayDetails", Queries.DAY_DETAILS, vars, token)
+            .protocollDayDetails?.protocolls.orEmpty()
+    }
+
+    suspend fun exercise(token: String, exerciseId: String, language: String): Exercise? {
+        val vars = buildJsonObject {
+            put("exerciseId", exerciseId)
+            put("language", language)
+        }
+        return call<ExerciseData>("Exercise", Queries.EXERCISE, vars, token).exercise
+    }
+
+    suspend fun weights(token: String): List<ValueRecord> =
+        call<MeasurementsData>("Measurements", Queries.MEASUREMENTS, JsonObject(emptyMap()), token)
+            .measurements?.weights.orEmpty()
+
+    private suspend inline fun <reified T> call(
+        operation: String,
+        query: String,
+        variables: JsonObject,
+        token: String?,
+    ): T {
+        if (requestCount++ > 0 && pauseMillis > 0) delay(pauseMillis) // Server schonen
+        val started = System.nanoTime()
+        val varsForLog = Redact.text(variables.toString())
+        val text: String
+        val status: Int
+        try {
+            val res = http.post(endpoint) {
+                contentType(ContentType.Application.Json)
+                // lib/apollo.js authLink: Header-Name kleingeschrieben, "Bearer <token>"
+                if (token != null) header("authorization", "Bearer $token")
+                setBody(GqlRequest(operation, query, variables))
+            }
+            status = res.status.value
+            text = res.bodyAsText()
+        } catch (e: Exception) {
+            debug.log(DebugCategory.HTTP, "$operation fehlgeschlagen nach ${ms(started)} ms: ${e.javaClass.simpleName}",
+                "variables=$varsForLog\n${e.message}", error = true)
+            throw e
+        }
+        val response = runCatching { json.decodeFromString<GqlResponse<T>>(text) }.getOrElse {
+            debug.log(DebugCategory.HTTP, "$operation HTTP $status, Antwort nicht lesbar", Redact.text(text.take(RAW_PREVIEW)), error = true)
+            throw LanistaException("$operation: HTTP $status, unerwartete Antwort")
+        }
+        val errors = response.errors.orEmpty()
+        debug.log(
+            DebugCategory.HTTP,
+            "$operation HTTP $status, ${ms(started)} ms, ${text.length} B" + if (errors.isEmpty()) "" else ", ${errors.size} Fehler",
+            "variables=$varsForLog\n\n" + Redact.text(text.take(RAW_PREVIEW)) + if (text.length > RAW_PREVIEW) "\n…" else "",
+            error = errors.isNotEmpty(),
+        )
+        if (errors.isNotEmpty()) {
+            val msg = errors.joinToString("; ") { it.message }
+            // lib/apollo.js errorLink: diese Meldungen fuehren in der App zum Logout
+            if (AUTH_ERRORS.any { msg.contains(it, ignoreCase = true) }) throw AuthExpiredException(msg)
+            throw LanistaException("$operation: $msg")
+        }
+        return response.data ?: throw LanistaException("$operation: leere Antwort")
+    }
+
+    private fun ms(startNanos: Long) = (System.nanoTime() - startNanos) / 1_000_000
+
+    companion object {
+        const val ENDPOINT = "https://mobile.lanista-training.com/graphql"
+        private val AUTH_ERRORS = listOf("invalid token", "jwt expired", "user not found")
+        private const val RAW_PREVIEW = 4000
+
+        /** JWT-Claims ohne Signaturpruefung, nur fuer die Anzeige im Entwicklermodus. */
+        fun jwtClaims(token: String): Map<String, String> = runCatching {
+            val payload = token.split(".")[1]
+            val bytes = java.util.Base64.getUrlDecoder().decode(payload.padEnd((payload.length + 3) / 4 * 4, '='))
+            json.parseToJsonElement(String(bytes)).jsonObject.mapValues { it.value.toString().trim('"') }
+        }.getOrDefault(emptyMap())
+
+        val json = Json {
+            ignoreUnknownKeys = true
+            explicitNulls = true
+            coerceInputValues = true
+        }
+
+        fun defaultHttpClient() = HttpClient(OkHttp) {
+            install(ContentNegotiation) { json(json) }
+            install(HttpTimeout) { requestTimeoutMillis = 30_000 }
+            expectSuccess = false // GraphQL-Fehler kommen im Body
+        }
+    }
+}
+
+open class LanistaException(message: String) : Exception(message)
+class AuthExpiredException(message: String) : LanistaException(message)
+
+@Serializable
+data class GqlRequest(val operationName: String, val query: String, val variables: JsonObject)
+
+@Serializable
+data class GqlResponse<T>(val data: T? = null, val errors: List<GqlError>? = null)
+
+@Serializable
+data class GqlError(val message: String = "?")
+
+@Serializable data class LoginData(val login: LoginToken? = null)
+@Serializable data class LoginToken(val token: String? = null)
+
+@Serializable data class TimelineData(val protocollTimeline: Timeline)
+@Serializable
+data class Timeline(
+    val items: List<TimelineItem> = emptyList(),
+    val nextCursor: String? = null,
+    val hasMore: Boolean = false,
+)
+
+@Serializable
+data class TimelineItem(
+    val key: String? = null,
+    /** YYYY-MM-DD (live belegt) */
+    val day: String,
+    val sets: Int? = null,
+    val workouts: Int? = null,
+    val weight: Double? = null,
+    val cardio: Int? = null,
+    val cardioSeconds: Int? = null,
+    val muscles: List<Int> = emptyList(),
+)
+
+@Serializable data class DayDetailsData(val protocollDayDetails: DayDetails? = null)
+@Serializable data class DayDetails(val date: String? = null, val protocolls: List<Protocoll>? = null)
+
+/** Ein Satz. Einheiten: siehe docs/API.md. */
+@Serializable
+data class Protocoll(
+    val id: String,
+    /** Epoch-ms als String; Zeitzone widerspruechlich (docs/API.md, U2) */
+    val execution_date: String? = null,
+    /** Epoch-ms als String, Speicherzeitpunkt (angenommen echtes UTC) */
+    val last_change: String? = null,
+    val formated_date: String? = null,
+    val weight: Double? = null,
+    /** 0=kg, 1=bpm, 2=km, 3=watt, 4=km/h */
+    val intensity_unit: Int? = null,
+    val repetitions: Int? = null,
+    val round: Int? = null,
+    /** 0=Wiederholungen, 1=Sekunden, 2=Minuten, 3=Stunden */
+    val training_unit: Int? = null,
+    val self_protocolled: Boolean? = null,
+    val exercise_id: String? = null,
+    val muscle: Int? = null,
+    val isEndurance: Boolean? = null,
+)
+
+@Serializable data class ExerciseData(val exercise: Exercise? = null)
+@Serializable
+data class Exercise(val id: String, val name: String? = null, val isCardio: Boolean? = null)
+
+@Serializable data class MeasurementsData(val measurements: Measurements? = null)
+@Serializable data class Measurements(val weights: List<ValueRecord>? = null)
+@Serializable
+data class ValueRecord(val id: String, val value: Double? = null, val record_date: String? = null)
+
+/** GraphQL-Dokumente exakt wie in der App (queries/index.js, mutations/index.js). */
+object Queries {
+    const val LOGIN = """mutation Login(${'$'}email: String!, ${'$'}password: String!, ${'$'}bu: Int) {
+  login(email: ${'$'}email, password: ${'$'}password, bu: ${'$'}bu) { token }
+}"""
+
+    const val TIMELINE = """query ProtocollTimeline(${'$'}group: ProtocollGroup!, ${'$'}limit: Int, ${'$'}cursor: String) {
+  protocollTimeline(group: ${'$'}group, limit: ${'$'}limit, cursor: ${'$'}cursor) {
+    items { key day startDate endDate sets days workouts weight cardio cardioSeconds muscles }
+    nextCursor
+    hasMore
+  }
+}"""
+
+    const val DAY_DETAILS = """query ProtocollDayDetails(${'$'}date: String!) {
+  protocollDayDetails(date: ${'$'}date) {
+    date
+    protocolls {
+      id execution_date last_change formated_date formated_week formated_month formated_year
+      weight intensity_unit repetitions round training_unit start_image end_image
+      self_protocolled exercise_id muscle isEndurance
+    }
+  }
+}"""
+
+    const val EXERCISE = """query Exercise(${'$'}exerciseId: ID!, ${'$'}language: String) {
+  exercise(exerciseId: ${'$'}exerciseId, language: ${'$'}language) { id name muscle isCardio }
+}"""
+
+    const val MEASUREMENTS = """query Measurements {
+  measurements { weights { id value record_date } }
+}"""
+}

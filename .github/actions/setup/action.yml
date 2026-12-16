@@ -1,0 +1,17 @@
+name: Build-Umgebung
+description: JDK, Android SDK mit Plattform 37.2 und Gradle mit Cache
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+
+    - uses: android-actions/setup-android@v4
+      with:
+        packages: platforms;android-37.2
+        log-accepted-android-sdk-licenses: false
+
+    # Prueft auch die Checksumme von gradle-wrapper.jar
+    - uses: gradle/actions/setup-gradle@v6

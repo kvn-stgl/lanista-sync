@@ -1,0 +1,34 @@
+package gdn.stieglitz.lanistasync
+
+import android.app.Application
+import android.content.Context
+import gdn.stieglitz.lanistasync.data.AppStore
+import gdn.stieglitz.lanistasync.data.DebugLog
+import gdn.stieglitz.lanistasync.data.LedgerStore
+import gdn.stieglitz.lanistasync.data.LanistaApi
+import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
+import gdn.stieglitz.lanistasync.sync.SyncEngine
+import gdn.stieglitz.lanistasync.sync.SyncScheduler
+
+/** Manuelle Abhaengigkeiten, bewusst ohne DI-Framework. */
+class AppContainer(context: Context) {
+    val debugLog = DebugLog(context)
+    val ledgerStore = LedgerStore(context)
+    val store = AppStore(context, ledgerStore)
+    val api = LanistaApi(debug = debugLog)
+    val health = HealthConnectGateway(context)
+    fun engine() = SyncEngine(api, store, health, debug = debugLog)
+}
+
+class LanistaSyncApp : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        SyncScheduler.schedulePeriodic(this)
+    }
+}
+
+val Context.container: AppContainer get() = (applicationContext as LanistaSyncApp).container

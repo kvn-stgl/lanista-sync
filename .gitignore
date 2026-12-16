@@ -1,0 +1,33 @@
+# Gradle / Build
+.gradle/
+build/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Lokale Einstellungen (SDK-Pfad)
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Build-Ergebnisse
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Signatur: Keystores und Passwoerter nie einchecken
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Logs, Systemdateien
+*.log
+.DS_Store
+Thumbs.db
