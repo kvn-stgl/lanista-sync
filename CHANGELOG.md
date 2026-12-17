@@ -4,6 +4,8 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
 ### Added
 
 - Lanista training diary to Health Connect: automatic and manual sync, preview, developer mode, German and English UI.
@@ -28,4 +30,5 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 
 - The app is now called **Pensum** (formerly Lanista Sync). The application ID stays the same, so updates and existing Health Connect records are not affected.
 
-[Unreleased]: https://github.com/kvn-stgl/pensum/commits/main
+[Unreleased]: https://github.com/kvn-stgl/pensum/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/kvn-stgl/pensum/releases/tag/v0.1.0
