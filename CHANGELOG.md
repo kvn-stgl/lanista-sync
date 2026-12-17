@@ -4,6 +4,16 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+### Changed
+
+- Tapping a day under "Recently transferred" in the overview opens its details right there instead of switching to the trainings tab.
+
+### Fixed
+
+- Days transferred by a very early version showed "Type 0" as the exercise type in "What's in Health Connect". They now say that the type was not recorded; the next sync restores it for the days in the sync period.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
@@ -29,5 +39,6 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 ### Changed
 
 
-[Unreleased]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/kvn-stgl/lanista-sync/releases/tag/v0.1.0

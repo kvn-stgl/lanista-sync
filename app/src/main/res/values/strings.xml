@@ -313,4 +313,5 @@
     <string name="url_home_path">en/</string>
     <string name="url_privacy_path">privacy/</string>
     <string name="no_browser">No app found to open the link.</string>
+    <string name="seg_not_recorded">Type not recorded (older version)</string>
 </resources>

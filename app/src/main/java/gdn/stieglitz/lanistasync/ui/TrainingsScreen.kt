@@ -125,11 +125,15 @@ fun TrainingsContent(
         }
     }
 
-    val day = selected?.let { shownLedger.days[it] }
-    if (day != null) {
-        ModalBottomSheet(onDismissRequest = { selected = null }, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-            DayDetail(day, debugMode)
-        }
+    selected?.let { shownLedger.days[it] }?.let { DayDetailSheet(it, debugMode) { selected = null } }
+}
+
+/** The details of one training day in a bottom sheet; shared by the trainings list and the overview. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayDetailSheet(day: LedgerDay, debugMode: Boolean, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
+        DayDetail(day, debugMode)
     }
 }
 

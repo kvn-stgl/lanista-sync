@@ -84,6 +84,8 @@ data class OverviewUi(
     val ledger: Ledger,
     val windowDays: Int,
     val weight: WeightTile,
+    /** Developer mode: the day details show raw data too */
+    val debugMode: Boolean = false,
     val today: LocalDate = LocalDate.now(),
     /** Reference for "5 minutes ago"; fixed in screenshot tests */
     val nowMs: Long = System.currentTimeMillis(),
@@ -110,6 +112,7 @@ class OverviewActions(
 
 @Composable
 fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
+    val debugMode by vm.debugMode.collectAsStateWithLifecycle()
     val availability by vm.availability.collectAsStateWithLifecycle()
     val permissionsOk by vm.permissionsOk.collectAsStateWithLifecycle()
     val report by vm.lastReport.collectAsStateWithLifecycle()
@@ -137,7 +140,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
     }
 
     OverviewContent(
-        OverviewUi(availability, permissionsOk, report, running, next, ledger, windowDays, tile),
+        OverviewUi(availability, permissionsOk, report, running, next, ledger, windowDays, tile, debugMode = debugMode),
         OverviewActions(
             onSync = { vm.syncNow() },
             onOpenTrainings = openTrainings,
@@ -191,7 +194,10 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
             if (ui.ledger.days.isNotEmpty()) TextButton(onClick = actions.onOpenTrainings) { Text(stringResource(R.string.show_all)) }
         }
         if (latest.isEmpty()) EmptyState(R.drawable.avd_empty, stringResource(R.string.nothing_transferred))
-        latest.forEach { DayCard(it, onClick = actions.onOpenTrainings) }
+        // A tap opens the day's details right here; "show all" switches to the trainings tab
+        var selected by rememberSaveable { mutableStateOf<String?>(null) }
+        latest.forEach { day -> DayCard(day) { selected = day.day } }
+        selected?.let { ui.ledger.days[it] }?.let { DayDetailSheet(it, ui.debugMode) { selected = null } }
         Spacer(Modifier.height(spacing.lg))
     }
 }

@@ -1,4 +1,2 @@
-First release:
-• Copies your Lanista trainings to Health Connect automatically
-• Overview of the last 30 days, details per training day, preview without writing
-• Guided setup, light and dark design
+• Tapping a day under "Recently transferred" now opens its details right away
+• Days from a very early version showed "Type 0" instead of the exercise type; this is fixed

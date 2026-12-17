@@ -40,6 +40,9 @@ fun segmentLabelRes(type: Int): Int? = when (type) {
     ExerciseSegment.EXERCISE_SEGMENT_TYPE_PULL_UP -> R.string.seg_pull_up
     ExerciseSegment.EXERCISE_SEGMENT_TYPE_DUMBBELL_LATERAL_RAISE -> R.string.seg_lateral_raise
     ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING -> R.string.seg_weightlifting
+    // The app never writes UNKNOWN: 0 means the ledger entry is from version 0.1, which stored
+    // the type as text. Health Connect has the real type; the next rewrite of the day restores it.
+    ExerciseSegment.EXERCISE_SEGMENT_TYPE_UNKNOWN -> R.string.seg_not_recorded
     else -> null
 }
 
