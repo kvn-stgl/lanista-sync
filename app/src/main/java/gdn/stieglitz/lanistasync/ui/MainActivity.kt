@@ -17,9 +17,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -43,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,10 +91,12 @@ class MainActivity : ComponentActivity() {
             }
             PensumTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    when (vm.loggedIn.collectAsStateWithLifecycle().value) {
-                        null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        false -> LoginScreen(vm)
-                        true -> AppRoot(vm)
+                    AnimatedContent(vm.loggedIn.collectAsStateWithLifecycle().value, transitionSpec = Motion.screen(), label = "root") {
+                        when (it) {
+                            null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                            false -> LoginScreen(vm)
+                            true -> AppRoot(vm)
+                        }
                     }
                 }
             }
@@ -119,6 +119,7 @@ private fun AppRoot(vm: MainViewModel) {
     LaunchedEffect(debugMode) { if (!debugMode && tab == Tab.DEBUG) tab = Tab.SETTINGS }
     val tabs = Tab.entries.filter { it != Tab.DEBUG || debugMode }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val saveableState = rememberSaveableStateHolder()
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -142,13 +143,16 @@ private fun AppRoot(vm: MainViewModel) {
             }
         },
     ) { inner ->
-        AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab",
+        AnimatedContent(tab, transitionSpec = { Motion.sharedAxisX<Tab>(targetState.ordinal > initialState.ordinal)(this) }, label = "tab",
             modifier = Modifier.padding(inner)) { t ->
-            when (t) {
-                Tab.OVERVIEW -> OverviewScreen(vm, openTrainings = { tab = Tab.TRAININGS })
-                Tab.TRAININGS -> TrainingsScreen(vm)
-                Tab.SETTINGS -> SettingsScreen(vm)
-                Tab.DEBUG -> DebugScreen(vm)
+            // Keeps each tab's saveable state (scroll position, shown flags) across switches
+            saveableState.SaveableStateProvider(t) {
+                when (t) {
+                    Tab.OVERVIEW -> OverviewScreen(vm, openTrainings = { tab = Tab.TRAININGS })
+                    Tab.TRAININGS -> TrainingsScreen(vm)
+                    Tab.SETTINGS -> SettingsScreen(vm)
+                    Tab.DEBUG -> DebugScreen(vm)
+                }
             }
         }
     }

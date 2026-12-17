@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,17 +69,19 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
             Column(Modifier.padding(20.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val ok = report?.ok
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        when {
-                            running -> stringResource(R.string.status_syncing)
-                            report == null -> stringResource(R.string.status_never)
-                            ok == true -> stringResource(R.string.status_ok)
-                            else -> stringResource(R.string.status_failed)
-                        },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.weight(1f),
-                    )
+                    val status = when {
+                        running -> R.string.status_syncing
+                        report == null -> R.string.status_never
+                        ok == true -> R.string.status_ok
+                        else -> R.string.status_failed
+                    }
+                    AnimatedContent(status, Modifier.weight(1f), transitionSpec = Motion.swapUp(), label = "status") {
+                        Text(
+                            stringResource(it),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
                     // Data in flight while syncing or before the first sync; check or wiggle once per result
                     AnimatedIllustration(
                         when {
@@ -111,11 +114,13 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
                     enabled = ready && !running,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    if (running) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                    else {
-                        Icon(Icons.Filled.Refresh, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.sync_now))
+                    AnimatedContent(running, transitionSpec = Motion.swapUp(), label = "syncButton") { busy ->
+                        if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        else Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Refresh, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.sync_now))
+                        }
                     }
                 }
             }
@@ -129,11 +134,14 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
         val recent = ledger.days.values.filter { it.status == LedgerStatus.SYNCED && it.day >= since }
         SectionTitle(stringResource(R.string.stats_title))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("${recent.size}", stringResource(R.string.stat_training_days))
-            StatTile("${recent.sumOf { it.setCount }}", stringResource(R.string.stat_sets))
+            StatTile("${animatedCount(recent.size, "days")}", stringResource(R.string.stat_training_days))
+            StatTile("${animatedCount(recent.sumOf { it.setCount }, "sets")}", stringResource(R.string.stat_sets))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("${Fmt.num(recent.sumOf { it.volumeKg } / 1000.0)} t", stringResource(R.string.stat_volume))
+            val tonnes = recent.sumOf { it.volumeKg } / 1000.0
+            // Rounded while counting so the digits do not flicker; the exact value at the end
+            val shownTonnes = animatedAmount(tonnes, "volume")
+            StatTile("${Fmt.num(if (shownTonnes == tonnes) tonnes else Math.round(shownTonnes * 10) / 10.0)} t", stringResource(R.string.stat_volume))
             WeightTile(vm, ledger)
         }
 

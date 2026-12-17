@@ -4,6 +4,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
 import android.os.Build
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SegmentedButton
@@ -185,7 +186,7 @@ private fun CaloriesCard(vm: MainViewModel) {
                     )
                 },
             )
-            if (enabled) {
+            AnimatedVisibility(enabled) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.weight_from_hc_title), style = MaterialTheme.typography.titleSmall)
                     when {

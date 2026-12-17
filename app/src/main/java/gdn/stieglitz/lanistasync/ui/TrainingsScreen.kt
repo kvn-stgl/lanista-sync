@@ -88,14 +88,14 @@ fun TrainingsScreen(vm: MainViewModel) {
                 EmptyState(R.drawable.avd_empty, stringResource(R.string.empty_trainings))
             }
             days.groupBy { it.day.take(7) }.forEach { (_, monthDays) ->
-                item(key = "h-${mode}-${monthDays.first().day.take(7)}") { SectionTitle(Fmt.month(monthDays.first().day)) }
-                items(monthDays, key = { "d-$mode-${it.day}" }) { d -> DayCard(d) { selected = d.day } }
+                item(key = "h-${mode}-${monthDays.first().day.take(7)}") { SectionTitle(Fmt.month(monthDays.first().day), Modifier.animateItem()) }
+                items(monthDays, key = { "d-$mode-${it.day}" }) { d -> DayCard(d, Modifier.animateItem()) { selected = d.day } }
             }
             val weights = shownLedger.weights.values.sortedByDescending { it.date }
             if (weights.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.stat_body_weight)) }
                 items(weights, key = { "w-$mode-${it.lanistaId}" }) { w ->
-                    SectionCard(Modifier.fillMaxWidth()) {
+                    SectionCard(Modifier.fillMaxWidth().animateItem()) {
                         CardListItem(
                             content = { Text("${Fmt.num(w.kg)} kg") },
                             supportingContent = { Text(Fmt.dayLong(w.date)) },
