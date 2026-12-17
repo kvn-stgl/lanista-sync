@@ -23,7 +23,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -91,7 +90,7 @@ private fun LogTab(vm: MainViewModel) {
 private fun LogRow(e: DebugEntry) {
     var open by remember { mutableStateOf(false) }
     val color = if (e.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    OutlinedCard(Modifier.fillMaxWidth().animateContentSize().clickable(enabled = e.detail != null) { open = !open }) {
+    SectionCard(Modifier.fillMaxWidth().animateContentSize().clickable(enabled = e.detail != null) { open = !open }) {
         Column(Modifier.padding(10.dp)) {
             Row {
                 Text(Fmt.timeSec(e.atMs), style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),

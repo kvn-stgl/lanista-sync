@@ -138,4 +138,4 @@ python3 tools/gen_icon.py app/src/main/res build/icon-preview
 
 ## License
 
-[MIT](LICENSE). "Lanista" is a name of its respective owner; this project is not affiliated with them.
+[MIT](LICENSE). The bundled typeface [Manrope](https://github.com/googlefonts/manrope) is licensed under the SIL Open Font License 1.1 (`app/src/main/assets/licenses/manrope-OFL.txt`). "Lanista" is a name of its respective owner; this project is not affiliated with them.

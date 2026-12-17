@@ -31,10 +31,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -98,8 +96,8 @@ fun TrainingsScreen(vm: MainViewModel) {
             if (weights.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.stat_body_weight)) }
                 items(weights, key = { "w-$mode-${it.lanistaId}" }) { w ->
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        ListItem(
+                    SectionCard(Modifier.fillMaxWidth()) {
+                        CardListItem(
                             content = { Text("${Fmt.num(w.kg)} kg") },
                             supportingContent = { Text(Fmt.dayLong(w.date)) },
                             trailingContent = { StatusPill(w.status) },
@@ -190,7 +188,7 @@ private fun DayDetail(day: LedgerDay, debugMode: Boolean) {
         // ---- Lanista side ----
         SectionTitle(stringResource(R.string.from_lanista))
         day.exercises.forEach { ex ->
-            OutlinedCard(Modifier.fillMaxWidth()) {
+            SectionCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(ex.name ?: stringResource(R.string.exercise_fallback, ex.exerciseId), style = MaterialTheme.typography.titleMedium)
                     ex.segment?.let {

@@ -263,4 +263,13 @@
     <!-- Privacy notice shown by Health Connect -->
     <string name="privacy_title">Datenschutz</string>
     <string name="privacy_text">%1$s überträgt deine eigenen Trainingseinträge und Gewichtswerte aus deinem Lanista-Konto nach Health Connect. Aus Health Connect liest die App nur dein Körpergewicht, um es anzuzeigen und, wenn du es einschaltest, Kalorien zu schätzen. Es werden keine Daten an Dritte gesendet; die einzige Gegenstelle ist der Lanista-Server (mobile.lanista-training.com), bei dem du dich selbst anmeldest.</string>
+
+    <!-- Appearance -->
+    <string name="section_appearance">Darstellung</string>
+    <string name="theme_mode">Design</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="dynamic_color">Hintergrundfarben</string>
+    <string name="dynamic_color_sub">Farben deines Hintergrundbilds statt der %1$s-Palette verwenden</string>
 </resources>

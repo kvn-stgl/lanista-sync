@@ -27,6 +27,12 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 - Dates and numbers go through `ui/Fmt`, which follows the system locale. Do not hardcode `Locale.GERMANY`.
 - Do not use en or em dashes (U+2013, U+2014) anywhere in the repo. Use a comma, colon, parentheses or "to".
 
+## Design
+
+- Colours, type, shapes and spacing live in `ui/theme/`. Use `MaterialTheme.colorScheme`, `MaterialTheme.typography` and `MaterialTheme.spacing`; do not hardcode colours or one-off paddings in screens. `Brand` colours are only for illustrations and fixed brand surfaces.
+- The colour scheme in `ui/theme/Color.kt` is generated from the brand colours with material-color-utilities. Regenerate it instead of editing single values.
+- Use `SectionCard` and `SectionTitle` from `ui/Components.kt` for grouped content.
+
 ## Architecture rules
 
 - `sync/Mapper.kt` is pure: no Android services, no resources, so it stays testable on the JVM.

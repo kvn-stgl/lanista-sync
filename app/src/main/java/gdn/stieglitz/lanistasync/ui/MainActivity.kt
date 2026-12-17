@@ -3,7 +3,12 @@ package gdn.stieglitz.lanistasync.ui
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.Surface
+import gdn.stieglitz.lanistasync.data.ThemeMode
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -50,11 +55,26 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PensumTheme {
-                when (vm.loggedIn.collectAsStateWithLifecycle().value) {
-                    null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    false -> LoginScreen(vm)
-                    true -> AppRoot(vm)
+            val appearance = vm.appearance.collectAsStateWithLifecycle().value ?: return@setContent
+            val dark = when (appearance.mode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // System bar icons follow the app theme, not only the system setting
+            LaunchedEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                )
+            }
+            PensumTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+                    when (vm.loggedIn.collectAsStateWithLifecycle().value) {
+                        null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        false -> LoginScreen(vm)
+                        true -> AppRoot(vm)
+                    }
                 }
             }
         }

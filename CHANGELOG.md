@@ -7,6 +7,8 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 ### Added
 
 - Lanista training diary to Health Connect: automatic and manual sync, preview, developer mode, German and English UI.
+- Own design: brand colour palette in light and dark, Manrope typeface, consistent cards and spacing.
+- Appearance settings: light, dark or system theme, and optional wallpaper colours (Android 12 and later).
 
 ### Changed
 

@@ -5,7 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import gdn.stieglitz.lanistasync.container
+import gdn.stieglitz.lanistasync.data.Appearance
 import gdn.stieglitz.lanistasync.data.LanistaApi
+import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.WeightReading
 import gdn.stieglitz.lanistasync.sync.CalorieMode
@@ -28,6 +30,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val debugMode = c.store.debugMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val estimateCalories = c.store.estimateCalories.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val cachedWeight = c.store.cachedWeight.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** null until read, so the first frame does not flash the wrong theme */
+    val appearance: StateFlow<Appearance?> = c.store.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _weight = MutableStateFlow<WeightState>(WeightState.Unknown)
     /** What Health Connect currently returns as body weight (only with read permission) */
@@ -92,6 +96,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun logout() = viewModelScope.launch { c.store.clearToken() }
     fun setWindow(days: Int) = viewModelScope.launch { c.store.setWindowDays(days) }
     fun setDebugMode(on: Boolean) = viewModelScope.launch { c.store.setDebugMode(on) }
+    fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { c.store.setThemeMode(mode) }
+    fun setDynamicColor(on: Boolean) = viewModelScope.launch { c.store.setDynamicColor(on) }
     /** Reads the weight in the foreground and caches it for background runs. */
     fun refreshWeight() = viewModelScope.launch {
         _weight.value = WeightState.Loading

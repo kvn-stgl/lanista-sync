@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -40,9 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import gdn.stieglitz.lanistasync.ui.theme.Brand
 import androidx.compose.ui.res.painterResource
 import gdn.stieglitz.lanistasync.R
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,18 +60,18 @@ fun LoginScreen(vm: MainViewModel) {
 
     Column(Modifier.fillMaxSize().background(scheme.surface).verticalScroll(rememberScrollState()).imePadding()) {
         Box(
-            Modifier.fillMaxWidth().height(260.dp)
-                .background(Brush.verticalGradient(listOf(scheme.primary, scheme.primaryContainer))),
+            // Brand gradient in both themes, so the white text always has enough contrast
+            Modifier.fillMaxWidth().heightIn(min = 260.dp)
+                .background(Brush.linearGradient(listOf(Brand.Teal, Brand.TealDeep))),
             contentAlignment = Alignment.BottomStart,
         ) {
             Column(Modifier.statusBarsPadding().padding(24.dp)) {
                 // App icon foreground; its content sits in the inner third, hence the large size
                 Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
                     modifier = Modifier.size(96.dp).offset(x = (-20).dp, y = 8.dp))
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = scheme.onPrimary,
-                    fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = Color.White)
                 Text(stringResource(R.string.login_tagline), style = MaterialTheme.typography.titleMedium,
-                    color = scheme.onPrimary.copy(alpha = 0.9f))
+                    color = Color.White.copy(alpha = 0.9f))
             }
         }
 

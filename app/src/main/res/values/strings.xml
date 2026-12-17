@@ -265,4 +265,13 @@
     <!-- Privacy notice shown by Health Connect -->
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">%1$s copies your own training entries and weight values from your Lanista account to Health Connect. From Health Connect it reads only your body weight, to show it and, if you turn it on, to estimate calories. No data is sent to third parties; the only remote party is the Lanista server (mobile.lanista-training.com), where you log in yourself.</string>
+
+    <!-- Appearance -->
+    <string name="section_appearance">Appearance</string>
+    <string name="theme_mode">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_color">Wallpaper colours</string>
+    <string name="dynamic_color_sub">Use the colours of your wallpaper instead of the %1$s palette</string>
 </resources>

@@ -5,58 +5,68 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
-// Own palette (teal, "fitness"), used below Android 12 or without dynamic colour
-private val Light = lightColorScheme(
-    primary = Color(0xFF006A60),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF9EF2E4),
-    onPrimaryContainer = Color(0xFF00201C),
-    secondary = Color(0xFF4A635F),
-    secondaryContainer = Color(0xFFCCE8E2),
-    tertiary = Color(0xFF8A5100),
-    tertiaryContainer = Color(0xFFFFDCBE),
-    surface = Color(0xFFF5FBF8),
-    surfaceContainer = Color(0xFFE9EFEC),
-    surfaceContainerHigh = Color(0xFFE3EAE7),
-)
-
-private val Dark = darkColorScheme(
-    primary = Color(0xFF82D5C8),
-    onPrimary = Color(0xFF003731),
-    primaryContainer = Color(0xFF005048),
-    onPrimaryContainer = Color(0xFF9EF2E4),
-    secondary = Color(0xFFB1CCC6),
-    secondaryContainer = Color(0xFF334B47),
-    tertiary = Color(0xFFFFB870),
-    tertiaryContainer = Color(0xFF693C00),
-    surface = Color(0xFF0E1513),
-    surfaceContainer = Color(0xFF1A211F),
-    surfaceContainerHigh = Color(0xFF252B2A),
-)
+import gdn.stieglitz.lanistasync.data.ThemeMode
 
 private val AppShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(18.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp),
 )
 
+/** Spacing scale (4 dp grid). Use these instead of ad hoc values. */
+@Immutable
+data class Spacing(
+    val xxs: Dp = 2.dp,
+    val xs: Dp = 4.dp,
+    val sm: Dp = 8.dp,
+    val md: Dp = 12.dp,
+    val lg: Dp = 16.dp,
+    val xl: Dp = 24.dp,
+    val xxl: Dp = 32.dp,
+    /** Horizontal padding of a screen */
+    val screen: Dp = 20.dp,
+)
+
+val LocalSpacing = staticCompositionLocalOf { Spacing() }
+
+/** Shortcut: `MaterialTheme.spacing.lg` */
+val MaterialTheme.spacing: Spacing
+    @Composable get() = LocalSpacing.current
+
+/**
+ * App theme. By default the own brand palette; with [dynamicColor] on Android 12 and later
+ * the colours of the wallpaper.
+ */
 @Composable
-fun PensumTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun PensumTheme(
+    mode: ThemeMode = ThemeMode.SYSTEM,
+    dynamicColor: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     val ctx = LocalContext.current
     val scheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> Dark
-        else -> Light
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+        dark -> DarkColors
+        else -> LightColors
     }
-    MaterialTheme(colorScheme = scheme, shapes = AppShapes, content = content)
+    CompositionLocalProvider(LocalSpacing provides Spacing()) {
+        MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes, content = content)
+    }
 }

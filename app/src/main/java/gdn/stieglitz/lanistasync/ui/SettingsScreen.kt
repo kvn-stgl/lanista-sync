@@ -4,6 +4,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
 import android.content.Intent
+import android.os.Build
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import gdn.stieglitz.lanistasync.data.Appearance
+import gdn.stieglitz.lanistasync.data.ThemeMode
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,9 +28,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +65,7 @@ fun SettingsScreen(vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionTitle(stringResource(R.string.section_period))
-        OutlinedCard {
+        SectionCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.period_hint),
                     style = MaterialTheme.typography.bodyMedium)
@@ -76,9 +81,9 @@ fun SettingsScreen(vm: MainViewModel) {
         }
 
         SectionTitle("Health Connect")
-        OutlinedCard {
+        SectionCard {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                ListItem(
+                CardListItem(
                     content = { Text(stringResource(R.string.hc_status)) },
                     supportingContent = {
                         Text(stringResource(when {
@@ -103,16 +108,19 @@ fun SettingsScreen(vm: MainViewModel) {
         CaloriesCard(vm)
 
         SectionTitle(stringResource(R.string.section_account))
-        OutlinedCard {
+        SectionCard {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 ClickableRow(stringResource(R.string.logout_row), stringResource(R.string.logout_sub),
                     Icons.AutoMirrored.Filled.ExitToApp) { confirmLogout = true }
             }
         }
 
+        SectionTitle(stringResource(R.string.section_appearance))
+        AppearanceCard(vm)
+
         SectionTitle(stringResource(R.string.section_developer))
-        OutlinedCard {
-            ListItem(
+        SectionCard {
+            CardListItem(
                 content = { Text(stringResource(R.string.dev_mode)) },
                 supportingContent = { Text(stringResource(R.string.dev_mode_sub)) },
                 trailingContent = { Switch(checked = debugMode, onCheckedChange = vm::setDebugMode) },
@@ -160,9 +168,9 @@ private fun CaloriesCard(vm: MainViewModel) {
         launcher.launch(HealthConnectGateway.CALORIE_PERMISSIONS + extra)
     }
 
-    OutlinedCard {
+    SectionCard {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-            ListItem(
+            CardListItem(
                 content = { Text(stringResource(R.string.estimate_calories)) },
                 supportingContent = { Text(stringResource(R.string.estimate_calories_sub)) },
                 trailingContent = {
@@ -228,4 +236,37 @@ private fun sourceLabel(ctx: android.content.Context, pkg: String, self: String)
         val pm = ctx.packageManager
         "${pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))} ($pkg)"
     }.getOrDefault(pkg)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppearanceCard(vm: MainViewModel) {
+    val appearance = vm.appearance.collectAsStateWithLifecycle().value ?: Appearance()
+    SectionCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.theme_mode), style = MaterialTheme.typography.bodyMedium)
+            val modes = listOf(
+                ThemeMode.SYSTEM to R.string.theme_system,
+                ThemeMode.LIGHT to R.string.theme_light,
+                ThemeMode.DARK to R.string.theme_dark,
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                modes.forEachIndexed { i, (mode, label) ->
+                    SegmentedButton(
+                        selected = appearance.mode == mode,
+                        onClick = { vm.setThemeMode(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                    ) { Text(stringResource(label)) }
+                }
+            }
+        }
+        // Wallpaper colours exist from Android 12
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            CardListItem(
+                content = { Text(stringResource(R.string.dynamic_color)) },
+                supportingContent = { Text(stringResource(R.string.dynamic_color_sub, stringResource(R.string.app_name))) },
+                trailingContent = { Switch(checked = appearance.dynamicColor, onCheckedChange = vm::setDynamicColor) },
+            )
+        }
+    }
 }

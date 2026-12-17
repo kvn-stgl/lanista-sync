@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerStatus
+import gdn.stieglitz.lanistasync.ui.theme.spacing
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
@@ -42,20 +46,70 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
+        modifier = modifier.padding(top = MaterialTheme.spacing.sm, bottom = MaterialTheme.spacing.xs),
+    )
+}
+
+/**
+ * Card with a section's content, the same shape and colour on every screen.
+ * Inside a bottom sheet (itself surfaceContainerLow) pass a higher [color].
+ * Use [CardListItem] for list rows inside, so they do not paint their own background.
+ */
+@Composable
+fun SectionCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = color,
+    ) {
+        Column(Modifier.padding(vertical = MaterialTheme.spacing.xs), content = content)
+    }
+}
+
+/** [ListItem] with a transparent background, for rows inside a [SectionCard]. */
+@Composable
+fun CardListItem(
+    content: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    supportingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+) {
+    ListItem(
+        content = content,
+        modifier = modifier,
+        supportingContent = supportingContent,
+        trailingContent = trailingContent,
+        leadingContent = leadingContent,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }
 
 @Composable
-fun RowScope.StatTile(value: String, label: String, sub: String? = null, onClick: (() -> Unit)? = null) {
+fun RowScope.StatTile(
+    value: String,
+    label: String,
+    sub: String? = null,
+    icon: ImageVector? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val spacing = MaterialTheme.spacing
     Surface(
         modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+        Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.size(spacing.xs))
+            }
+            Text(value, style = MaterialTheme.typography.headlineSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall,
