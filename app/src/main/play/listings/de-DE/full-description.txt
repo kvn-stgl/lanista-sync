@@ -1,0 +1,30 @@
+Pensum überträgt dein Trainingstagebuch aus Lanista nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio trainiert hast.
+
+AUTOMATISCH
+• Etwa alle sechs Stunden überträgt Pensum neue und geänderte Trainingstage, nur mit Netzverbindung
+• Auf Wunsch sofort per Knopfdruck
+• Änderungen und Löschungen in Lanista werden übernommen
+
+VOLLSTÄNDIG
+• Ein Trainingstag wird eine Trainingseinheit in Health Connect, mit einem Abschnitt je Satz: Übung und Wiederholungen
+• Strecken von Ausdauerübungen und Körpergewicht kommen mit
+• Was Health Connect nicht abbilden kann, etwa das Gewicht je Satz, steht als Text in den Notizen
+
+NACHVOLLZIEHBAR
+• Für jeden Tag siehst du, was aus Lanista kam, wie es in Health Connect steht und was sich nicht übertragen ließ
+• Vorschau: zeigt, was übertragen würde, ohne etwas zu schreiben
+• Übersicht der letzten 30 Tage mit Trainingstagen, Sätzen und bewegtem Gewicht
+
+OPTIONAL: KALORIEN
+• Schätzt die aktiven Kalorien je Trainingstag, bewusst vorsichtig
+• Grundlage ist dein Körpergewicht aus Health Connect
+• Standardmäßig aus
+
+DATENSCHUTZ
+• Kein eigener Server, kein Konto beim Entwickler, keine Werbung, keine Analyse
+• Dein Passwort dient nur der Anmeldung bei Lanista und wird nicht gespeichert
+• Pensum schreibt nie in Lanista und ändert in Health Connect nur, was es selbst geschrieben hat
+
+Du brauchst ein Konto in einem Studio, das Lanista nutzt.
+
+Pensum ist ein inoffizielles, quelloffenes Projekt und nicht mit Lanista verbunden. Es nutzt dieselbe Schnittstelle wie die Lanista-App, und nur für dein eigenes Konto. Ändert Lanista seine App, kann die Übertragung ohne Vorwarnung ausfallen.

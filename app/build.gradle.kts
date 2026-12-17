@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.play.publisher)
 }
 
 android {
@@ -111,4 +112,15 @@ dependencies {
 roborazzi {
     // Reference images are committed; verifyRoborazziDebug compares against them
     outputDir.set(file("src/test/screenshots"))
+}
+
+// Google Play: store listing from src/main/play, App Bundle to the internal track.
+// Credentials come from ANDROID_PUBLISHER_CREDENTIALS (service account JSON) in the release
+// workflow; without them only the publish tasks fail, the build itself does not need them.
+// Draft by default: Play accepts nothing else until the app has been published once. The
+// release workflow passes the status from the PLAY_RELEASE_STATUS variable (see PLAY.md).
+play {
+    defaultToAppBundles.set(true)
+    track.set("internal")
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.DRAFT)
 }

@@ -20,6 +20,7 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 - Releases also produce a signed App Bundle for Google Play; build and publish run as separate jobs with the least permissions.
 - Project website (German and English) with the privacy policy, and Google Play graphics rendered from the real screens.
 - The first-run guide fits small screens: the illustration shrinks so the buttons stay visible.
+- Google Play store listing in German and English; tagged releases upload the bundle and listing to the internal test track.
 - Month headers stay visible while scrolling through the trainings.
 - Appearance settings: light, dark or system theme, and optional wallpaper colours (Android 12 and later).
 

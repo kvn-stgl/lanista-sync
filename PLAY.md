@@ -51,3 +51,12 @@ Under Play's definitions, data sent to a third party on the user's request to pr
 ## Releases
 
 See README, section "Set up releases (once)", for the upload key and the GitHub secrets. Google Play App Signing holds the app signing key; the key in the GitHub secrets is only the upload key.
+
+### Automatic upload (once)
+
+1. In the Play Console, create the app and upload the first App Bundle by hand (from the GitHub release of a tag). Play needs this before the API accepts uploads.
+2. In Google Cloud, create a service account, give it access to the app in the Play Console (*Users and permissions*, at least "Release to testing tracks" and "Manage store presence"), and create a JSON key.
+3. In GitHub, under *Settings → Environments*, create the environment `google-play`. Limit its deployment branches and tags to the tag pattern `v*.*.*`, and add the secret `ANDROID_PUBLISHER_CREDENTIALS` with the content of the JSON key.
+4. Optional: the repository variable `PLAY_RELEASE_STATUS`. Leave it unset (draft) while the app has never been published; Play refuses anything else then. Once the app is published, set it to `completed`, so new versions are live on the internal track for testers at once.
+
+From then on, every tag `vX.Y.Z` uploads the signed bundle to the internal track and updates the listing from `app/src/main/play/`. Without the secret the Play job is skipped with a notice. Promotion to closed, open or production testing stays a manual step in the Play Console.

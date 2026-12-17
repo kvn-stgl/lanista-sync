@@ -92,7 +92,7 @@ JVM unit tests for the mapping and the sync engine against a simulated Lanista (
 | Workflow | Trigger | What happens |
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | push to `main`, pull requests, manual | Gradle wrapper validation, Android lint (warnings are errors), unit and screenshot tests with a summary in the run, debug APK as an artifact (14 days) |
-| [Release](.github/workflows/release.yml) | tag `vX.Y.Z` | lint, tests, signed release APK and App Bundle shrunk with R8, signature checks, GitHub release with APK, AAB and SHA-256. Building and publishing are separate jobs: only the publish job may write to the repo, and it never sees the signing secrets. |
+| [Release](.github/workflows/release.yml) | tag `vX.Y.Z` | lint, tests, signed release APK and App Bundle shrunk with R8, signature checks, GitHub release with APK, AAB and SHA-256, upload of the bundle and listing to the Google Play internal track (see [PLAY.md](PLAY.md)). Building and publishing are separate jobs: only the publish job may write to the repo, and it never sees the signing secrets. The release fails if `app/src/main/play/release-notes` is unchanged since the last tag. |
 | [Dependabot](.github/dependabot.yml) | weekly | grouped update PRs for Gradle dependencies and actions |
 
 The shared setup (JDK 21, Android SDK with platform 37.2, Gradle cache) lives in [.github/actions/setup](.github/actions/setup/action.yml).
@@ -137,6 +137,7 @@ The project site at https://kvn-stgl.github.io/pensum/ is served by GitHub Pages
 - `scripts/site.py` writes `docs/index.html` and `docs/en/index.html` from one template; the texts of both languages live there. Set `PLAY_LIVE = True` once the Play listing is public.
 - `StoreListingTest` renders the Google Play graphics (icon, feature graphic, phone screenshots in German and English) from the real screens into `app/src/main/play/`. `./gradlew recordRoborazziDebug` updates them; CI fails when a screen changed and they are out of date.
 - `scripts/site-images.sh` turns those graphics into the WebP images of the site (needs `cwebp`).
+- The texts of the listing (title, short and full description, in `de-DE` and `en-US`) and the release notes of the next version live in `app/src/main/play/` as well. [Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) uploads them with the App Bundle in the release workflow.
 
 ```bash
 ./gradlew recordRoborazziDebug && scripts/site-images.sh && python3 scripts/site.py

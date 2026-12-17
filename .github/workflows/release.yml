@@ -19,6 +19,25 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # tags and history, for the release notes check
+
+      - name: Release notes updated since the last tag
+        run: |
+          # The Play job publishes app/src/main/play/release-notes with every bundle: each
+          # language must describe this release and stay within Play's 500 characters
+          previous="$(git describe --tags --abbrev=0 --match 'v*.*.*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          failed=0
+          for notes in app/src/main/play/release-notes/*/default.txt; do
+            if [ -n "$previous" ] && git diff --quiet "$previous" HEAD -- "$notes"; then
+              echo "::error file=$notes::unchanged since $previous; describe this release there"; failed=1
+            fi
+            length="$(python3 -c 'import sys; print(len(open(sys.argv[1], encoding="utf-8").read().rstrip()))' "$notes")"
+            if [ "$length" -gt 500 ]; then
+              echo "::error file=$notes::$length characters, Play allows 500"; failed=1
+            fi
+          done
+          exit "$failed"
 
       - name: Derive version from tag
         id: version
@@ -109,3 +128,55 @@ jobs:
             pensum-*.sha256
           generate_release_notes: true
           fail_on_unmatched_files: true
+
+  play:
+    name: Google Play internal track
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A separate environment, so the Play credentials are limited to tags (PLAY.md)
+    environment: google-play
+    steps:
+      - name: Check for Play credentials
+        id: check
+        env:
+          CREDENTIALS: ${{ secrets.ANDROID_PUBLISHER_CREDENTIALS }}
+        run: |
+          if [ -z "$CREDENTIALS" ]; then
+            echo "::notice::ANDROID_PUBLISHER_CREDENTIALS is not set; skipping the upload to Google Play"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.enabled == 'true'
+
+      - uses: ./.github/actions/setup
+        if: steps.check.outputs.enabled == 'true'
+
+      - uses: actions/download-artifact@v8
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release
+
+      # Uploads the signed bundle from the build job (no rebuild), then the store listing
+      # from app/src/main/play. A completed release on the internal track is live for testers
+      # at once; promotion to other tracks stays a manual step in the Play Console.
+      - name: Upload bundle and listing
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.ANDROID_PUBLISHER_CREDENTIALS }}
+          # Repository variable; "draft" until the app has been published once (PLAY.md)
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundle"
+          mv "$RUNNER_TEMP"/release/pensum-*.aab "$RUNNER_TEMP/bundle/"
+          # One invocation: Play Publisher puts the listing and the bundle into one edit and
+          # commits it at the end, so both go live together or not at all. After a successful
+          # upload a re-run fails on the used version code; to fix only the listing, run
+          # publishReleaseListing on its own. (Options belong to the task named before them.)
+          ./gradlew \
+            publishReleaseBundle --artifact-dir "$RUNNER_TEMP/bundle" --release-status "${PLAY_RELEASE_STATUS:-draft}" \
+            publishReleaseListing
