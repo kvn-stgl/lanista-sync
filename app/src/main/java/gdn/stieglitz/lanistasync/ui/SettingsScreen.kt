@@ -416,9 +416,9 @@ private const val URL_CHANGELOG = "https://github.com/kvn-stgl/pensum/blob/main/
 
 private const val URL_SITE = "https://kvn-stgl.github.io/pensum/"
 
-/** The website exists in German (at the root) and English (under en/); the string holds the path. */
+/** The website exists in German and English; the strings hold the paths for the app's language. */
 @Composable
-private fun urlHomepage() = URL_SITE + stringResource(R.string.url_lang_path)
+private fun urlHomepage() = URL_SITE + stringResource(R.string.url_home_path)
 
 @Composable
-private fun urlPrivacy() = URL_SITE + stringResource(R.string.url_lang_path) + "privacy/"
+private fun urlPrivacy() = URL_SITE + stringResource(R.string.url_privacy_path)

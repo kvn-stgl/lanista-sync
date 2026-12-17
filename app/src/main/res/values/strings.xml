@@ -308,7 +308,9 @@
     <string name="licenses_intro">This app is built with the following open source software. Thanks to everyone who works on it.</string>
     <string name="version">Version</string>
     <string name="close">Close</string>
-    <!-- Path of the website in this language; the German pages are at the root -->
-    <string name="url_lang_path">en/</string>
+    <!-- Paths on the website for this language: German pages are at the root, English under en/;
+         the English privacy policy is at privacy/, the German one at privacy/de/ -->
+    <string name="url_home_path">en/</string>
+    <string name="url_privacy_path">privacy/</string>
     <string name="no_browser">No app found to open the link.</string>
 </resources>

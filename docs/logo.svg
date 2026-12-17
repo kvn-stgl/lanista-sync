@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="108" y2="108"><stop offset="0" stop-color="#0E8C78"/><stop offset="1" stop-color="#00483F"/></linearGradient></defs>
+  <path d="M26,0 H82 A26,26 0 0,1 108,26 V82 A26,26 0 0,1 82,108 H26 A26,26 0 0,1 0,82 V26 A26,26 0 0,1 26,0 Z" fill="url(#g1)"/>
+  <path d="M54,33 A21,21 0 1,1 54,75 A21,21 0 1,1 54,33" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.18" id="track"/>
+  <g id="ring_group">
+    <path d="M54,33 A21,21 0 1,1 54,75 A21,21 0 1,1 54,33" fill="none" stroke="#F5A524" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="105.56 131.95" id="ring"/>
+  </g>
+  <g id="bell">
+    <path d="M42.07,49.33 H42.93 A1.07,1.07 0 0,1 44,50.4 V57.6 A1.07,1.07 0 0,1 42.93,58.67 H42.07 A1.07,1.07 0 0,1 41,57.6 V50.4 A1.07,1.07 0 0,1 42.07,49.33 Z M45.67,46.33 H47 A1.33,1.33 0 0,1 48.33,47.67 V60.33 A1.33,1.33 0 0,1 47,61.67 H45.67 A1.33,1.33 0 0,1 44.33,60.33 V47.67 A1.33,1.33 0 0,1 45.67,46.33 Z M48.8,52.67 H59.2 A0.8,0.8 0 0,1 60,53.47 V54.53 A0.8,0.8 0 0,1 59.2,55.33 H48.8 A0.8,0.8 0 0,1 48,54.53 V53.47 A0.8,0.8 0 0,1 48.8,52.67 Z M61,46.33 H62.33 A1.33,1.33 0 0,1 63.67,47.67 V60.33 A1.33,1.33 0 0,1 62.33,61.67 H61 A1.33,1.33 0 0,1 59.67,60.33 V47.67 A1.33,1.33 0 0,1 61,46.33 Z M65.07,49.33 H65.93 A1.07,1.07 0 0,1 67,50.4 V57.6 A1.07,1.07 0 0,1 65.93,58.67 H65.07 A1.07,1.07 0 0,1 64,57.6 V50.4 A1.07,1.07 0 0,1 65.07,49.33 Z" fill="#FFFFFF"/>
+  </g>
+</svg>

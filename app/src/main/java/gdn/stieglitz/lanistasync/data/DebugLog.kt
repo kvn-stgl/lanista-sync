@@ -28,10 +28,16 @@ object NoDebug : DebugSink {
     override fun log(category: DebugCategory, message: String, detail: String?, error: Boolean) = Unit
 }
 
-/** In-memory ring buffer (last [MAX] entries) plus a JSON Lines file. */
-class DebugLog(context: Context) : DebugSink {
-    private val file = File(context.filesDir, "debug.jsonl")
+/**
+ * In-memory ring buffer (last [MAX] entries) plus a JSON Lines file. The file is appended to
+ * and cut back to the last [MAX] entries once it holds [MAX_FILE_ENTRIES] or [MAX_FILE_BYTES],
+ * so it never keeps more than that (the privacy policy states these limits).
+ */
+class DebugLog(private val file: File) : DebugSink {
+    constructor(context: Context) : this(File(context.filesDir, "debug.jsonl"))
+
     private val _entries = MutableStateFlow(load())
+    private var linesInFile = runCatching { if (file.exists()) file.useLines { it.count() } else 0 }.getOrDefault(0)
     val entries: StateFlow<List<DebugEntry>> = _entries.asStateFlow()
 
     private fun load(): List<DebugEntry> = runCatching {
@@ -45,8 +51,13 @@ class DebugLog(context: Context) : DebugSink {
         val next = (_entries.value + e).takeLast(MAX)
         _entries.value = next
         try {
-            if (file.length() > MAX_FILE_BYTES) file.writeText(next.joinToString("\n", postfix = "\n") { LanistaApi.json.encodeToString(it) })
-            else file.appendText(LanistaApi.json.encodeToString(e) + "\n")
+            if (linesInFile >= MAX_FILE_ENTRIES || file.length() > MAX_FILE_BYTES) {
+                file.writeText(next.joinToString("\n", postfix = "\n") { LanistaApi.json.encodeToString(it) })
+                linesInFile = next.size
+            } else {
+                file.appendText(LanistaApi.json.encodeToString(e) + "\n")
+                linesInFile++
+            }
         } catch (_: java.io.IOException) {
             // Logging is secondary: write errors must not disturb the sync
         }
@@ -56,13 +67,15 @@ class DebugLog(context: Context) : DebugSink {
     fun clear() {
         _entries.value = emptyList()
         file.delete()
+        linesInFile = 0
     }
 
     fun export(): String = _entries.value.joinToString("\n") { LanistaApi.json.encodeToString(it) }
 
     companion object {
-        private const val MAX = 500
-        private const val MAX_FILE_BYTES = 1_000_000L
+        const val MAX = 500
+        const val MAX_FILE_ENTRIES = 2 * MAX
+        const val MAX_FILE_BYTES = 1_000_000L
     }
 }
 

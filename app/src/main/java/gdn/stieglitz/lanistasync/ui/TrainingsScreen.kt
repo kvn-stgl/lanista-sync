@@ -175,7 +175,7 @@ private fun PreviewHeader(preview: PreviewState, onRun: () -> Unit, onClear: () 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DayDetail(day: LedgerDay, debugMode: Boolean) {
+internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),

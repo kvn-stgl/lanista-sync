@@ -18,6 +18,8 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 - Developer mode is no longer in the regular settings: tap the version seven times to switch it on.
 - Accessibility: section titles are headings for TalkBack, switch rows are a single target, and the sync status is announced when it changes.
 - Releases also produce a signed App Bundle for Google Play; build and publish run as separate jobs with the least permissions.
+- Project website (German and English) with the privacy policy, and Google Play graphics rendered from the real screens.
+- The first-run guide fits small screens: the illustration shrinks so the buttons stay visible.
 - Month headers stay visible while scrolling through the trainings.
 - Appearance settings: light, dark or system theme, and optional wallpaper colours (Android 12 and later).
 

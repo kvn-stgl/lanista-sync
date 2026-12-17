@@ -128,6 +128,19 @@ Locally, without these environment variables, `./gradlew assembleRelease` produc
 - [AGENTS.md](AGENTS.md): conventions for coding agents and contributors.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
 - [PLAY.md](PLAY.md): one-time Google Play Console setup (Health Connect declaration, data safety).
+- [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/PRIVACY.de.md](docs/PRIVACY.de.md): the privacy policy, published on the website.
+
+## Website and store graphics
+
+The project site at https://kvn-stgl.github.io/pensum/ is served by GitHub Pages from `docs/` on `main` (German at the root, English under `en/`, privacy policy at `privacy/` and `privacy/de/`).
+
+- `scripts/site.py` writes `docs/index.html` and `docs/en/index.html` from one template; the texts of both languages live there. Set `PLAY_LIVE = True` once the Play listing is public.
+- `StoreListingTest` renders the Google Play graphics (icon, feature graphic, phone screenshots in German and English) from the real screens into `app/src/main/play/`. `./gradlew recordRoborazziDebug` updates them; CI fails when a screen changed and they are out of date.
+- `scripts/site-images.sh` turns those graphics into the WebP images of the site (needs `cwebp`).
+
+```bash
+./gradlew recordRoborazziDebug && scripts/site-images.sh && python3 scripts/site.py
+```
 
 ## Artwork
 

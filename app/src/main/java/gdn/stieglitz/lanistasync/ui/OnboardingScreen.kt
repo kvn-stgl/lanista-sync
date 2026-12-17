@@ -97,8 +97,9 @@ fun OnboardingContent(
                 verticalArrangement = Arrangement.spacedBy(spacing.lg, Alignment.CenterVertically),
             ) {
                 // Only the visible page animates, and it starts again when the page comes back
+                // Takes the room that is left, so text and buttons still fit on small screens
                 AnimatedIllustration(
-                    page.art, Modifier.widthIn(max = 320.dp).fillMaxWidth(),
+                    page.art, Modifier.weight(1f, fill = false).widthIn(max = 320.dp).fillMaxWidth(),
                     loop = i != 2, playKey = pager.currentPage == i,
                 )
                 Text(stringResource(page.title), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
