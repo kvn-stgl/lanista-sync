@@ -24,7 +24,7 @@ class PermissionsRationaleActivity : ComponentActivity() {
                 Column(Modifier.safeDrawingPadding().padding(20.dp)) {
                     Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        stringResource(R.string.privacy_text),
+                        stringResource(R.string.privacy_text, stringResource(R.string.app_name)),
                         modifier = Modifier.padding(top = 12.dp),
                     )
                 }

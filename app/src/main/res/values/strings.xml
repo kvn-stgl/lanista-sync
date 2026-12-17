@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English UI text, the default. German lives in values-de/strings.xml; lint fails if a key is missing there. -->
 <resources>
-    <string name="app_name" translatable="false">Lanista Sync</string>
+    <string name="app_name" translatable="false">Pensum</string>
 
     <!-- Tabs -->
     <string name="tab_overview">Overview</string>
@@ -203,7 +203,7 @@
     <string name="dev_mode">Developer mode</string>
     <string name="dev_mode_sub">Shows the Debug tab with requests, responses, sync decisions and raw data.</string>
     <string name="section_about">About</string>
-    <string name="about_text">Lanista Sync uses the unofficial interface of the Lanista app for your own account. If Lanista changes its app, the sync may break without warning.</string>
+    <string name="about_text">%1$s uses the unofficial interface of the Lanista app for your own account. If Lanista changes its app, the sync may break without warning.</string>
     <string name="rewrite_confirm_title">Rewrite period?</string>
     <string name="rewrite_confirm_text">All training days of the last %1$s are read from Lanista again and replaced in Health Connect. This takes more requests than a normal sync.</string>
     <string name="rewrite_confirm">Rewrite</string>
@@ -224,7 +224,7 @@
     <string name="reread_weight">Read weight again</string>
     <string name="calorie_formula_hint">Conservative estimate: (MET - 1) × weight × active time, rounded down. MET %1$s for strength training, %2$s for endurance. Active time = sets plus at most %3$s of rest per set. In the background, the value last read here is used if Health Connect does not allow reading there.</string>
     <string name="double_count_hint">If you wear a watch that writes its own calories during training, they may be counted twice.</string>
-    <string name="source_self">Lanista Sync (taken from Lanista)</string>
+    <string name="source_self">%1$s (taken from Lanista)</string>
 
     <!-- Debug -->
     <string name="debug_log">Log</string>
@@ -247,7 +247,7 @@
     <string name="action_sync">Sync now (incremental)</string>
     <string name="action_force">Force sync (rewrite everything)</string>
     <string name="action_reset">Remove own data from Health Connect and reset</string>
-    <string name="share_subject">Lanista Sync debug log</string>
+    <string name="share_subject">%1$s debug log</string>
     <string name="share_chooser">Share log</string>
     <string name="action_share">Share log (redacted)</string>
     <string name="action_clear">Clear log</string>
@@ -264,5 +264,5 @@
 
     <!-- Privacy notice shown by Health Connect -->
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_text">Lanista Sync copies your own training entries and weight values from your Lanista account to Health Connect. From Health Connect it reads only your body weight, to show it and, if you turn it on, to estimate calories. No data is sent to third parties; the only remote party is the Lanista server (mobile.lanista-training.com), where you log in yourself.</string>
+    <string name="privacy_text">%1$s copies your own training entries and weight values from your Lanista account to Health Connect. From Health Connect it reads only your body weight, to show it and, if you turn it on, to estimate calories. No data is sent to third parties; the only remote party is the Lanista server (mobile.lanista-training.com), where you log in yourself.</string>
 </resources>

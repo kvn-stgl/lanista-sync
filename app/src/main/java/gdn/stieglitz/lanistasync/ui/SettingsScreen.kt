@@ -121,7 +121,7 @@ fun SettingsScreen(vm: MainViewModel) {
 
         SectionTitle(stringResource(R.string.section_about))
         Text(
-            stringResource(R.string.about_text),
+            stringResource(R.string.about_text, stringResource(R.string.app_name)),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(24.dp).fillMaxWidth())
@@ -197,7 +197,7 @@ private fun CaloriesCard(vm: MainViewModel) {
                             is WeightState.Found -> {
                                 Text("${Fmt.num(w.reading.kg)} kg", style = MaterialTheme.typography.headlineSmall)
                                 KeyValue(stringResource(R.string.measured), Fmt.dateTime(w.reading.measuredAtMs))
-                                KeyValue(stringResource(R.string.source), sourceLabel(ctx, w.reading.source, stringResource(R.string.source_self)))
+                                KeyValue(stringResource(R.string.source), sourceLabel(ctx, w.reading.source, stringResource(R.string.source_self, stringResource(R.string.app_name))))
                             }
                         }
                     }

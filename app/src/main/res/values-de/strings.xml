@@ -201,7 +201,7 @@
     <string name="dev_mode">Entwicklermodus</string>
     <string name="dev_mode_sub">Zeigt den Debug-Tab mit Anfragen, Antworten, Sync-Entscheidungen und Rohdaten.</string>
     <string name="section_about">Über</string>
-    <string name="about_text">Lanista Sync nutzt die inoffizielle Schnittstelle der Lanista-App für dein eigenes Konto. Ändert Lanista die App, kann der Sync ohne Vorwarnung ausfallen.</string>
+    <string name="about_text">%1$s nutzt die inoffizielle Schnittstelle der Lanista-App für dein eigenes Konto. Ändert Lanista die App, kann der Sync ohne Vorwarnung ausfallen.</string>
     <string name="rewrite_confirm_title">Zeitraum neu schreiben?</string>
     <string name="rewrite_confirm_text">Alle Trainingstage der letzten %1$s werden erneut aus Lanista gelesen und in Health Connect ersetzt. Das braucht mehr Anfragen als ein normaler Sync.</string>
     <string name="rewrite_confirm">Neu schreiben</string>
@@ -222,7 +222,7 @@
     <string name="reread_weight">Gewicht neu lesen</string>
     <string name="calorie_formula_hint">Konservative Schätzung: (MET - 1) × Gewicht × aktive Zeit, abgerundet. MET %1$s für Krafttraining, %2$s für Ausdauer. Aktive Zeit = Sätze plus höchstens %3$s Pause je Satz. Im Hintergrund wird der zuletzt hier gelesene Wert verwendet, falls Health Connect das Lesen dort nicht erlaubt.</string>
     <string name="double_count_hint">Trägst du beim Training eine Uhr, die selbst Kalorien schreibt, können sie doppelt gezählt werden.</string>
-    <string name="source_self">Lanista Sync (aus Lanista übernommen)</string>
+    <string name="source_self">%1$s (aus Lanista übernommen)</string>
 
     <!-- Debug -->
     <string name="debug_log">Protokoll</string>
@@ -245,7 +245,7 @@
     <string name="action_sync">Sync jetzt (inkrementell)</string>
     <string name="action_force">Sync erzwingen (alles neu schreiben)</string>
     <string name="action_reset">Eigene Daten aus Health Connect entfernen und zurücksetzen</string>
-    <string name="share_subject">Lanista Sync Debug-Protokoll</string>
+    <string name="share_subject">%1$s-Debug-Protokoll</string>
     <string name="share_chooser">Protokoll teilen</string>
     <string name="action_share">Protokoll teilen (geschwärzt)</string>
     <string name="action_clear">Protokoll leeren</string>
@@ -262,5 +262,5 @@
 
     <!-- Privacy notice shown by Health Connect -->
     <string name="privacy_title">Datenschutz</string>
-    <string name="privacy_text">Lanista Sync überträgt deine eigenen Trainingseinträge und Gewichtswerte aus deinem Lanista-Konto nach Health Connect. Aus Health Connect liest die App nur dein Körpergewicht, um es anzuzeigen und, wenn du es einschaltest, Kalorien zu schätzen. Es werden keine Daten an Dritte gesendet; die einzige Gegenstelle ist der Lanista-Server (mobile.lanista-training.com), bei dem du dich selbst anmeldest.</string>
+    <string name="privacy_text">%1$s überträgt deine eigenen Trainingseinträge und Gewichtswerte aus deinem Lanista-Konto nach Health Connect. Aus Health Connect liest die App nur dein Körpergewicht, um es anzuzeigen und, wenn du es einschaltest, Kalorien zu schätzen. Es werden keine Daten an Dritte gesendet; die einzige Gegenstelle ist der Lanista-Server (mobile.lanista-training.com), bei dem du dich selbst anmeldest.</string>
 </resources>

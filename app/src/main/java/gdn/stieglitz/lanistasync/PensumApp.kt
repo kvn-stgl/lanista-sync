@@ -20,7 +20,7 @@ class AppContainer(context: Context) {
     fun engine() = SyncEngine(api, store, health, debug = debugLog)
 }
 
-class LanistaSyncApp : Application() {
+class PensumApp : Application() {
     lateinit var container: AppContainer
         private set
 
@@ -31,4 +31,4 @@ class LanistaSyncApp : Application() {
     }
 }
 
-val Context.container: AppContainer get() = (applicationContext as LanistaSyncApp).container
+val Context.container: AppContainer get() = (applicationContext as PensumApp).container

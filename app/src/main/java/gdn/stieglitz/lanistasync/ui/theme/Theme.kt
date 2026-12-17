@@ -50,7 +50,7 @@ private val AppShapes = Shapes(
 )
 
 @Composable
-fun LanistaSyncTheme(content: @Composable () -> Unit) {
+fun PensumTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val ctx = LocalContext.current
     val scheme = when {

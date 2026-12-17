@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guide for coding agents (and humans) working on Lanista Sync. For what the app does, see [README.md](README.md); for the Lanista interface and the mapping rules, see [docs/API.md](docs/API.md) and [docs/MAPPING.md](docs/MAPPING.md).
+Guide for coding agents (and humans) working on Pensum. For what the app does, see [README.md](README.md); for the Lanista interface and the mapping rules, see [docs/API.md](docs/API.md) and [docs/MAPPING.md](docs/MAPPING.md).
 
 ## Build and verify
 
@@ -32,7 +32,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 - `sync/Mapper.kt` is pure: no Android services, no resources, so it stays testable on the JVM.
 - `sync/SyncEngine.kt` talks to Lanista and Health Connect only through `LanistaApi` and the `HealthWriter` / `SyncStorage` interfaces; tests replace them with fakes (`SyncEngineTest.kt`).
 - All runs share one process-wide mutex; keep new entry points (`run`, `purge`, ...) behind it.
-- No DI framework: `AppContainer` in `LanistaSyncApp.kt` wires things by hand.
+- No DI framework: `AppContainer` in `PensumApp.kt` wires things by hand.
 
 ## Data and compatibility
 

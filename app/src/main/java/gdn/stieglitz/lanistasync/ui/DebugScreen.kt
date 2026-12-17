@@ -173,7 +173,7 @@ private fun ActionsTab(vm: MainViewModel) {
         OutlinedButton(onClick = { vm.syncNow() }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_sync)) }
         OutlinedButton(onClick = { vm.syncNow(force = true) }, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_force)) }
         OutlinedButton(onClick = { vm.resetSyncState() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_reset)) }
-        val subject = stringResource(R.string.share_subject)
+        val subject = stringResource(R.string.share_subject, stringResource(R.string.app_name))
         val chooser = stringResource(R.string.share_chooser)
         OutlinedButton(onClick = {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
