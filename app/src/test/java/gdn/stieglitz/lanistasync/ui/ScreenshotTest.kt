@@ -112,4 +112,30 @@ class ScreenshotTest {
 
     @Test
     fun onboardingReady() = shot("onboarding_3", ThemeMode.DARK, content = onboarding(2, granted = true))
+
+    private fun settings(debug: Boolean = false, calories: Boolean = false) = SettingsUi(
+        windowDays = 30,
+        availability = HealthConnectGateway.Availability.AVAILABLE,
+        permissionsOk = true,
+        running = false,
+        appearance = gdn.stieglitz.lanistasync.data.Appearance(),
+        debugMode = debug,
+        calories = CaloriesUi(calories, granted = true, weight = WeightState.Found(SampleData.weight), cached = null),
+        versionName = "1.0.0",
+        dynamicColorSupported = true,
+    )
+
+    @Test
+    fun settingsLight() = shot("settings") { SettingsContent(settings(), SettingsActions()) }
+
+    @Test
+    @Config(qualifiers = "+h1500dp") // tall enough for the whole list, down to the developer section
+    fun settingsDark() = shot("settings_dark", ThemeMode.DARK) { SettingsContent(settings(debug = true), SettingsActions()) }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun settingsGerman() {
+        Locale.setDefault(Locale.GERMAN)
+        shot("settings_de") { SettingsContent(settings(calories = true), SettingsActions()) }
+    }
 }

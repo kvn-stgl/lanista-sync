@@ -14,6 +14,8 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 - Motion: tabs slide in from the side you tapped, numbers count up, the sync status and button change smoothly, list entries move into place, cards respond to touch. All of it follows the system animation setting.
 - Redesigned overview: status card with illustration and a large sync button, a strip of the last 30 days, stats with icons. Stats appear once something was transferred.
 - First-run guide after the first login: what the app does, Health Connect permissions, first sync.
+- Settings in clear groups with icons: sync, Health Connect, calories, appearance, account, about. The about section links to the privacy policy, website, source code, issue tracker and changelog, and lists the open source licences.
+- Developer mode is no longer in the regular settings: tap the version seven times to switch it on.
 - Month headers stay visible while scrolling through the trainings.
 - Appearance settings: light, dark or system theme, and optional wallpaper colours (Android 12 and later).
 

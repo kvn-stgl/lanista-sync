@@ -181,7 +181,6 @@
     <string name="seg_weightlifting">Gewichtheben (allgemein)</string>
 
     <!-- Settings -->
-    <string name="section_period">Zeitraum</string>
     <string name="period_hint">Wie weit zurück synchronisiert wird (automatisch alle 6 Stunden).</string>
     <string name="one_year">1 Jahr</string>
     <string name="older_days_untouched">Ältere Tage in Health Connect bleiben unverändert.</string>
@@ -292,4 +291,22 @@
     <string name="onboarding_first_sync">Ersten Sync starten</string>
     <string name="onboarding_done">Fertig</string>
     <string name="onboarding_page">Seite %1$d von %2$d</string>
+
+    <!-- Settings, step 8 -->
+    <string name="section_sync">Synchronisierung</string>
+    <string name="section_health_connect">Health Connect</string>
+    <string name="status_ok_short">Verbunden</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
+    <string name="homepage">Website</string>
+    <string name="source_code">Quellcode</string>
+    <string name="source_code_sub">Open Source auf GitHub</string>
+    <string name="report_bug">Problem melden</string>
+    <string name="changelog">Neuerungen</string>
+    <string name="licenses">Open-Source-Lizenzen</string>
+    <string name="licenses_intro">Diese App baut auf folgender Open-Source-Software auf. Danke an alle, die daran arbeiten.</string>
+    <string name="version">Version</string>
+    <string name="close">Schließen</string>
+    <!-- The German pages are at the root of the website -->
+    <string name="url_lang_path"></string>
+    <string name="no_browser">Keine App gefunden, die den Link öffnen kann.</string>
 </resources>

@@ -13,7 +13,7 @@
 - **Preview (dry run):** shows what would be transferred without writing anything.
 - **Edits and deletions** in Lanista are carried over, detected cheaply from the daily overview.
 - **Optional: estimated active calories** (off by default, deliberately conservative). Body weight comes from Health Connect. See [docs/MAPPING.md](docs/MAPPING.md#calories-optional-off-by-default).
-- **Developer mode:** log of all requests (redacted), sync decisions, raw data, token claims.
+- **Developer mode** (tap the version in the settings seven times): log of all requests (redacted), sync decisions, raw data, token claims.
 - **German and English UI**, following the system language.
 
 ## Requirements

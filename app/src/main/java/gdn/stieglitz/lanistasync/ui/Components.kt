@@ -210,21 +210,44 @@ fun KeyValue(key: String, value: String, mono: Boolean = false) {
     }
 }
 
+/**
+ * One row of a settings group: icon in a tonal circle, title, optional explanation and an
+ * optional control on the right. Clickable when [onClick] is given; a chevron then shows
+ * unless [trailing] takes its place.
+ */
 @Composable
-fun ClickableRow(text: String, sub: String? = null, icon: ImageVector? = null, onClick: () -> Unit) {
+fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    sub: String? = null,
+    enabled: Boolean = true,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val spacing = MaterialTheme.spacing
+    val alpha = if (enabled) 1f else 0.38f
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .padding(horizontal = spacing.lg, vertical = spacing.md)
+            .graphicsLayer { this.alpha = alpha },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(16.dp))
-        }
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(tint.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
+        Spacer(Modifier.width(spacing.lg))
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge,
+                color = if (tint == MaterialTheme.colorScheme.error) tint else MaterialTheme.colorScheme.onSurface)
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        when {
+            trailing != null -> { Spacer(Modifier.width(spacing.sm)); trailing() }
+            onClick != null -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

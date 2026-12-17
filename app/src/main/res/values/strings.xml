@@ -183,7 +183,6 @@
     <string name="seg_weightlifting">Weightlifting (general)</string>
 
     <!-- Settings -->
-    <string name="section_period">Period</string>
     <string name="period_hint">How far back to sync (automatically every 6 hours).</string>
     <string name="one_year">1 year</string>
     <string name="older_days_untouched">Older days in Health Connect stay untouched.</string>
@@ -294,4 +293,22 @@
     <string name="onboarding_first_sync">Start first sync</string>
     <string name="onboarding_done">Done</string>
     <string name="onboarding_page">Page %1$d of %2$d</string>
+
+    <!-- Settings, step 8 -->
+    <string name="section_sync">Sync</string>
+    <string name="section_health_connect">Health Connect</string>
+    <string name="status_ok_short">Connected</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="homepage">Website</string>
+    <string name="source_code">Source code</string>
+    <string name="source_code_sub">Open source on GitHub</string>
+    <string name="report_bug">Report a problem</string>
+    <string name="changelog">What\'s new</string>
+    <string name="licenses">Open source licences</string>
+    <string name="licenses_intro">This app is built with the following open source software. Thanks to everyone who works on it.</string>
+    <string name="version">Version</string>
+    <string name="close">Close</string>
+    <!-- Path of the website in this language; the German pages are at the root -->
+    <string name="url_lang_path">en/</string>
+    <string name="no_browser">No app found to open the link.</string>
 </resources>

@@ -1,53 +1,107 @@
 package gdn.stieglitz.lanistasync.ui
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import gdn.stieglitz.lanistasync.R
 import android.content.Intent
-import androidx.compose.animation.AnimatedVisibility
 import android.os.Build
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import gdn.stieglitz.lanistasync.data.Appearance
-import gdn.stieglitz.lanistasync.data.ThemeMode
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
-import gdn.stieglitz.lanistasync.sync.Mapper
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gdn.stieglitz.lanistasync.R
+import gdn.stieglitz.lanistasync.data.Appearance
+import gdn.stieglitz.lanistasync.data.ThemeMode
+import gdn.stieglitz.lanistasync.data.WeightReading
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
+import gdn.stieglitz.lanistasync.sync.Mapper
+import gdn.stieglitz.lanistasync.ui.theme.spacing
+
+/** Everything the settings show, so they can be rendered without a ViewModel. */
+data class SettingsUi(
+    val windowDays: Int,
+    val availability: HealthConnectGateway.Availability,
+    val permissionsOk: Boolean,
+    val running: Boolean,
+    val appearance: Appearance,
+    val debugMode: Boolean,
+    val calories: CaloriesUi,
+    val versionName: String,
+    /** Wallpaper colours exist from Android 12 */
+    val dynamicColorSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+)
+
+data class CaloriesUi(
+    val enabled: Boolean,
+    val granted: Boolean,
+    val weight: WeightState,
+    val cached: WeightReading?,
+)
+
+class SettingsActions(
+    val onWindow: (Int) -> Unit = {},
+    val onRewrite: () -> Unit = {},
+    val onOpenHealthConnect: () -> Unit = {},
+    val onGrantPermissions: () -> Unit = {},
+    val onCalories: (Boolean) -> Unit = {},
+    val onCaloriePermissions: () -> Unit = {},
+    val onRefreshWeight: () -> Unit = {},
+    val onThemeMode: (ThemeMode) -> Unit = {},
+    val onDynamicColor: (Boolean) -> Unit = {},
+    val onDebugMode: (Boolean) -> Unit = {},
+    val onLogout: () -> Unit = {},
+)
+
+/** Taps on the version that switch on developer mode, as on Android itself. */
+private const val DEV_TAPS = 7
 
 @Composable
 fun SettingsScreen(vm: MainViewModel) {
@@ -57,177 +111,294 @@ fun SettingsScreen(vm: MainViewModel) {
     val availability by vm.availability.collectAsStateWithLifecycle()
     val permissionsOk by vm.permissionsOk.collectAsStateWithLifecycle()
     val running by vm.syncRunning.collectAsStateWithLifecycle()
-    var confirmRewrite by remember { mutableStateOf(false) }
-    var confirmLogout by remember { mutableStateOf(false) }
+    val appearance = vm.appearance.collectAsStateWithLifecycle().value ?: Appearance()
+    val caloriesOn by vm.estimateCalories.collectAsStateWithLifecycle()
+    val calorieGranted by vm.calorieGranted.collectAsStateWithLifecycle()
+    val weight by vm.weight.collectAsStateWithLifecycle()
+    val cached by vm.cachedWeight.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshHealth() }
 
+    val permissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
+    val caloriePermissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { result ->
+        vm.refreshHealth()
+        if (result.containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)) vm.setEstimateCalories(true)
+    }
+    fun requestCaloriePermissions() {
+        val extra = if (vm.backgroundReadSupported()) setOf(HealthConnectGateway.BACKGROUND_READ) else emptySet()
+        caloriePermissions.launch(HealthConnectGateway.CALORIE_PERMISSIONS + extra)
+    }
+    val version = remember(ctx) {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
+
+    SettingsContent(
+        SettingsUi(
+            windowDays, availability, permissionsOk, running, appearance, debugMode,
+            CaloriesUi(caloriesOn, calorieGranted, weight, cached), version,
+        ),
+        SettingsActions(
+            onWindow = vm::setWindow,
+            onRewrite = { vm.syncNow(force = true) },
+            onOpenHealthConnect = { ctx.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) },
+            onGrantPermissions = { permissions.launch(HealthConnectGateway.PERMISSIONS) },
+            onCalories = { on ->
+                when {
+                    !on -> vm.setEstimateCalories(false)
+                    calorieGranted -> vm.setEstimateCalories(true)
+                    else -> requestCaloriePermissions()
+                }
+            },
+            onCaloriePermissions = ::requestCaloriePermissions,
+            onRefreshWeight = { vm.refreshWeight() },
+            onThemeMode = vm::setThemeMode,
+            onDynamicColor = vm::setDynamicColor,
+            onDebugMode = vm::setDebugMode,
+            onLogout = { vm.logout() },
+        ),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier = Modifier) {
+    val spacing = MaterialTheme.spacing
+    val uriHandler = LocalUriHandler.current
+    val ctx = LocalContext.current
+    val noBrowser = stringResource(R.string.no_browser)
+    // Without a browser (or with one blocked by a work profile) openUri throws; say so instead of crashing
+    val openLink: (String) -> Unit = remember(uriHandler, ctx, noBrowser) {
+        { url ->
+            runCatching { uriHandler.openUri(url) }
+                .onFailure { Toast.makeText(ctx, noBrowser, Toast.LENGTH_SHORT).show() }
+        }
+    }
+    var confirmRewrite by remember { mutableStateOf(false) }
+    var confirmLogout by remember { mutableStateOf(false) }
+    var showLicenses by remember { mutableStateOf(false) }
+    var versionTaps by rememberSaveable { mutableIntStateOf(0) }
+    val hcAvailable = ui.availability == HealthConnectGateway.Availability.AVAILABLE
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        SectionTitle(stringResource(R.string.section_period))
+        // ---- Sync ----
+        SectionTitle(stringResource(R.string.section_sync))
         SectionCard {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.period_hint),
-                    style = MaterialTheme.typography.bodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                Text(stringResource(R.string.period_hint), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     listOf(7, 30, 90, 365).forEach { d ->
-                        FilterChip(selected = windowDays == d, onClick = { vm.setWindow(d) },
-                            label = { Text(daysText(d)) })
+                        FilterChip(selected = ui.windowDays == d, onClick = { actions.onWindow(d) }, label = { Text(daysText(d)) })
                     }
                 }
                 Text(stringResource(R.string.older_days_untouched),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            SettingsRow(Icons.Filled.Refresh, stringResource(R.string.rewrite), stringResource(R.string.rewrite_sub),
+                enabled = ui.permissionsOk && !ui.running) { confirmRewrite = true }
         }
 
-        SectionTitle("Health Connect")
+        // ---- Health Connect ----
+        SectionTitle(stringResource(R.string.section_health_connect))
         SectionCard {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                CardListItem(
-                    content = { Text(stringResource(R.string.hc_status)) },
-                    supportingContent = {
-                        Text(stringResource(when {
-                            availability != HealthConnectGateway.Availability.AVAILABLE -> R.string.hc_status_unavailable
-                            permissionsOk -> R.string.hc_status_ready
-                            else -> R.string.hc_status_missing
-                        }))
-                    },
-                )
-                if (availability == HealthConnectGateway.Availability.AVAILABLE) {
-                    ClickableRow(stringResource(R.string.open_hc), stringResource(R.string.open_hc_sub), Icons.Filled.Favorite) {
-                        ctx.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
+            SettingsRow(
+                Icons.Filled.Favorite,
+                stringResource(R.string.hc_status),
+                stringResource(when {
+                    !hcAvailable -> R.string.hc_status_unavailable
+                    ui.permissionsOk -> R.string.hc_status_ready
+                    else -> R.string.hc_status_missing
+                }),
+                trailing = {
+                    if (hcAvailable && ui.permissionsOk) Pill(stringResource(R.string.status_ok_short),
+                        MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                },
+                onClick = if (hcAvailable && !ui.permissionsOk) actions.onGrantPermissions else null,
+            )
+            if (hcAvailable) SettingsRow(Icons.Filled.Home, stringResource(R.string.open_hc), stringResource(R.string.open_hc_sub),
+                onClick = actions.onOpenHealthConnect)
+        }
+
+        // ---- Calories ----
+        SectionTitle(stringResource(R.string.section_calories))
+        CaloriesCard(ui.calories, hcAvailable, actions)
+
+        // ---- Appearance ----
+        SectionTitle(stringResource(R.string.section_appearance))
+        SectionCard {
+            Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                Text(stringResource(R.string.theme_mode), style = MaterialTheme.typography.bodyMedium)
+                val modes = listOf(ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.DARK to R.string.theme_dark)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    modes.forEachIndexed { i, (mode, label) ->
+                        SegmentedButton(
+                            selected = ui.appearance.mode == mode,
+                            onClick = { actions.onThemeMode(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                        ) { Text(stringResource(label)) }
                     }
                 }
-                ClickableRow(stringResource(R.string.rewrite), stringResource(R.string.rewrite_sub), Icons.Filled.Refresh) {
-                    confirmRewrite = true
-                }
             }
-        }
-
-        SectionTitle(stringResource(R.string.section_calories))
-        CaloriesCard(vm)
-
-        SectionTitle(stringResource(R.string.section_account))
-        SectionCard {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                ClickableRow(stringResource(R.string.logout_row), stringResource(R.string.logout_sub),
-                    Icons.AutoMirrored.Filled.ExitToApp) { confirmLogout = true }
-            }
-        }
-
-        SectionTitle(stringResource(R.string.section_appearance))
-        AppearanceCard(vm)
-
-        SectionTitle(stringResource(R.string.section_developer))
-        SectionCard {
-            CardListItem(
-                content = { Text(stringResource(R.string.dev_mode)) },
-                supportingContent = { Text(stringResource(R.string.dev_mode_sub)) },
-                trailingContent = { Switch(checked = debugMode, onCheckedChange = vm::setDebugMode) },
+            if (ui.dynamicColorSupported) SettingsRow(
+                Icons.Filled.Star, stringResource(R.string.dynamic_color),
+                stringResource(R.string.dynamic_color_sub, stringResource(R.string.app_name)),
+                trailing = { Switch(checked = ui.appearance.dynamicColor, onCheckedChange = actions.onDynamicColor) },
+                onClick = { actions.onDynamicColor(!ui.appearance.dynamicColor) },
             )
         }
 
+        // ---- Account ----
+        SectionTitle(stringResource(R.string.section_account))
+        SectionCard {
+            SettingsRow(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.logout_row), stringResource(R.string.logout_sub),
+                tint = MaterialTheme.colorScheme.error) { confirmLogout = true }
+        }
+
+        // ---- About ----
         SectionTitle(stringResource(R.string.section_about))
+        val privacyUrl = urlPrivacy()
+        val homepageUrl = urlHomepage()
+        SectionCard {
+            SettingsRow(Icons.Filled.Lock, stringResource(R.string.privacy_policy)) { openLink(privacyUrl) }
+            SettingsRow(Icons.Filled.Home, stringResource(R.string.homepage)) { openLink(homepageUrl) }
+            SettingsRow(Icons.Filled.Build, stringResource(R.string.source_code), stringResource(R.string.source_code_sub)) { openLink(URL_SOURCE) }
+            SettingsRow(Icons.Filled.Warning, stringResource(R.string.report_bug)) { openLink(URL_ISSUES) }
+            SettingsRow(Icons.Filled.DateRange, stringResource(R.string.changelog)) { openLink(URL_CHANGELOG) }
+            SettingsRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.licenses)) { showLicenses = true }
+            SettingsRow(
+                Icons.Filled.Info,
+                stringResource(R.string.version),
+                ui.versionName,
+                trailing = {}, // no chevron: the row leads nowhere
+                onClick = {
+                    // Seven taps switch developer mode on, like Android's build number
+                    versionTaps++
+                    if (versionTaps >= DEV_TAPS && !ui.debugMode) { actions.onDebugMode(true); versionTaps = 0 }
+                },
+            )
+        }
+
+        // ---- Developer (only once switched on) ----
+        AnimatedVisibility(ui.debugMode) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                SectionTitle(stringResource(R.string.section_developer))
+                SectionCard {
+                    SettingsRow(
+                        Icons.Filled.Build, stringResource(R.string.dev_mode), stringResource(R.string.dev_mode_sub),
+                        trailing = { Switch(checked = ui.debugMode, onCheckedChange = actions.onDebugMode) },
+                        onClick = { actions.onDebugMode(!ui.debugMode) },
+                    )
+                }
+            }
+        }
+
         Text(
             stringResource(R.string.about_text, stringResource(R.string.app_name)),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = spacing.xs, vertical = spacing.sm),
         )
-        Spacer(Modifier.height(24.dp).fillMaxWidth())
+        Spacer(Modifier.height(spacing.xl))
     }
 
     if (confirmRewrite) AlertDialog(
         onDismissRequest = { confirmRewrite = false },
         title = { Text(stringResource(R.string.rewrite_confirm_title)) },
-        text = { Text(stringResource(R.string.rewrite_confirm_text, daysText(windowDays))) },
-        confirmButton = { TextButton(enabled = !running, onClick = { vm.syncNow(force = true); confirmRewrite = false }) { Text(stringResource(R.string.rewrite_confirm)) } },
+        text = { Text(stringResource(R.string.rewrite_confirm_text, daysText(ui.windowDays))) },
+        confirmButton = {
+            TextButton(enabled = !ui.running, onClick = { actions.onRewrite(); confirmRewrite = false }) {
+                Text(stringResource(R.string.rewrite_confirm))
+            }
+        },
         dismissButton = { TextButton(onClick = { confirmRewrite = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (confirmLogout) AlertDialog(
         onDismissRequest = { confirmLogout = false },
         title = { Text(stringResource(R.string.logout_title)) },
         text = { Text(stringResource(R.string.logout_text)) },
-        confirmButton = { TextButton(onClick = { vm.logout(); confirmLogout = false }) { Text(stringResource(R.string.logout)) } },
+        confirmButton = { TextButton(onClick = { actions.onLogout(); confirmLogout = false }) { Text(stringResource(R.string.logout)) } },
         dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.cancel)) } },
     )
+    if (showLicenses) LicensesDialog { showLicenses = false }
 }
 
 @Composable
-private fun CaloriesCard(vm: MainViewModel) {
+private fun CaloriesCard(ui: CaloriesUi, hcAvailable: Boolean, actions: SettingsActions) {
     val ctx = LocalContext.current
-    val enabled by vm.estimateCalories.collectAsStateWithLifecycle()
-    val granted by vm.calorieGranted.collectAsStateWithLifecycle()
-    val weight by vm.weight.collectAsStateWithLifecycle()
-    val cached by vm.cachedWeight.collectAsStateWithLifecycle()
-    val availability by vm.availability.collectAsStateWithLifecycle()
-    val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { result ->
-        vm.refreshHealth()
-        if (result.containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)) vm.setEstimateCalories(true)
-    }
-    fun requestPermissions() {
-        val extra = if (vm.backgroundReadSupported()) setOf(HealthConnectGateway.BACKGROUND_READ) else emptySet()
-        launcher.launch(HealthConnectGateway.CALORIE_PERMISSIONS + extra)
-    }
-
+    val spacing = MaterialTheme.spacing
     SectionCard {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-            CardListItem(
-                content = { Text(stringResource(R.string.estimate_calories)) },
-                supportingContent = { Text(stringResource(R.string.estimate_calories_sub)) },
-                trailingContent = {
-                    Switch(
-                        checked = enabled,
-                        enabled = availability == HealthConnectGateway.Availability.AVAILABLE,
-                        onCheckedChange = { on ->
-                            if (!on) vm.setEstimateCalories(false)
-                            else if (granted) vm.setEstimateCalories(true)
-                            else requestPermissions()
-                        },
-                    )
-                },
-            )
-            AnimatedVisibility(enabled) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.weight_from_hc_title), style = MaterialTheme.typography.titleSmall)
-                    when {
-                        !granted -> {
-                            Text(stringResource(R.string.weight_permission_missing), color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = ::requestPermissions) { Text(stringResource(R.string.grant_permission)) }
-                        }
-                        else -> when (val w = weight) {
-                            WeightState.Unknown, WeightState.Loading -> Text(stringResource(R.string.reading), style = MaterialTheme.typography.bodyMedium)
-                            WeightState.None -> Text(
-                                stringResource(R.string.weight_none_hint),
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
-                            )
-                            is WeightState.Error -> Text(stringResource(R.string.weight_read_failed, errorText(w.error)),
-                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                            is WeightState.Found -> {
-                                Text("${Fmt.num(w.reading.kg)} kg", style = MaterialTheme.typography.headlineSmall)
-                                KeyValue(stringResource(R.string.measured), Fmt.dateTime(w.reading.measuredAtMs))
-                                KeyValue(stringResource(R.string.source), sourceLabel(ctx, w.reading.source, stringResource(R.string.source_self, stringResource(R.string.app_name))))
-                            }
-                        }
+        SettingsRow(
+            Icons.Filled.Star, stringResource(R.string.estimate_calories), stringResource(R.string.estimate_calories_sub),
+            trailing = { Switch(checked = ui.enabled, enabled = hcAvailable, onCheckedChange = actions.onCalories) },
+            onClick = if (hcAvailable) ({ actions.onCalories(!ui.enabled) }) else null,
+        )
+        AnimatedVisibility(ui.enabled) {
+            Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Text(stringResource(R.string.weight_from_hc_title), style = MaterialTheme.typography.titleSmall)
+                if (!ui.granted) {
+                    Text(stringResource(R.string.weight_permission_missing), color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = actions.onCaloriePermissions) { Text(stringResource(R.string.grant_permission)) }
+                } else when (val w = ui.weight) {
+                    WeightState.Unknown, WeightState.Loading -> Text(stringResource(R.string.reading), style = MaterialTheme.typography.bodyMedium)
+                    WeightState.None -> Text(stringResource(R.string.weight_none_hint),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    is WeightState.Error -> Text(stringResource(R.string.weight_read_failed, errorText(w.error)),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    is WeightState.Found -> {
+                        Text("${Fmt.num(w.reading.kg)} kg", style = MaterialTheme.typography.headlineSmall)
+                        KeyValue(stringResource(R.string.measured), Fmt.dateTime(w.reading.measuredAtMs))
+                        KeyValue(stringResource(R.string.source),
+                            sourceLabel(ctx, w.reading.source, stringResource(R.string.source_self, stringResource(R.string.app_name))))
                     }
-                    if (granted && weight !is WeightState.Found && cached != null) {
-                        Text(stringResource(R.string.last_used, Fmt.num(cached!!.kg), Fmt.dateTime(cached!!.readAtMs)),
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (granted) TextButton(onClick = { vm.refreshWeight() }) { Text(stringResource(R.string.reread_weight)) }
-                    Text(
-                        stringResource(R.string.calorie_formula_hint, Fmt.num(Mapper.MET_STRENGTH), Fmt.num(Mapper.MET_ENDURANCE),
-                            (Mapper.MAX_COUNTED_REST_SECONDS / 60).toInt().let { pluralStringResource(R.plurals.minutes_count, it, it) }),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(R.string.double_count_hint),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
-                    )
                 }
+                val cached = ui.cached
+                if (ui.granted && ui.weight !is WeightState.Found && cached != null) {
+                    Text(stringResource(R.string.last_used, Fmt.num(cached.kg), Fmt.dateTime(cached.readAtMs)), style = MaterialTheme.typography.bodySmall)
+                }
+                if (ui.granted) TextButton(onClick = actions.onRefreshWeight) { Text(stringResource(R.string.reread_weight)) }
+                Text(
+                    stringResource(R.string.calorie_formula_hint, Fmt.num(Mapper.MET_STRENGTH), Fmt.num(Mapper.MET_ENDURANCE),
+                        (Mapper.MAX_COUNTED_REST_SECONDS / 60).toInt().let { pluralStringResource(R.plurals.minutes_count, it, it) }),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(stringResource(R.string.double_count_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
             }
         }
     }
+}
+
+/** Third-party software in the app and its licences. Names and licence titles are proper nouns, not UI text. */
+private val LICENSES = listOf(
+    "AndroidX (Activity, Compose, Core, DataStore, Health Connect, Lifecycle, WorkManager)" to "Apache License 2.0",
+    "Kotlin, kotlinx.coroutines, kotlinx.serialization" to "Apache License 2.0",
+    "Ktor" to "Apache License 2.0",
+    "OkHttp, Okio" to "Apache License 2.0",
+    "Manrope" to "SIL Open Font License 1.1",
+)
+
+@Composable
+private fun LicensesDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.licenses)) },
+        text = {
+            SelectionContainer {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md)) {
+                    Text(stringResource(R.string.licenses_intro), style = MaterialTheme.typography.bodyMedium)
+                    LICENSES.forEach { (name, license) ->
+                        Column {
+                            Text(name, style = MaterialTheme.typography.titleSmall)
+                            Text(license, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
 }
 
 /** App label for a package, else the package name (Android does not always expose other packages). */
@@ -239,35 +410,15 @@ private fun sourceLabel(ctx: android.content.Context, pkg: String, self: String)
     }.getOrDefault(pkg)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private const val URL_SOURCE = "https://github.com/kvn-stgl/pensum"
+private const val URL_ISSUES = "https://github.com/kvn-stgl/pensum/issues"
+private const val URL_CHANGELOG = "https://github.com/kvn-stgl/pensum/blob/main/CHANGELOG.md"
+
+private const val URL_SITE = "https://kvn-stgl.github.io/pensum/"
+
+/** The website exists in German (at the root) and English (under en/); the string holds the path. */
 @Composable
-private fun AppearanceCard(vm: MainViewModel) {
-    val appearance = vm.appearance.collectAsStateWithLifecycle().value ?: Appearance()
-    SectionCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.theme_mode), style = MaterialTheme.typography.bodyMedium)
-            val modes = listOf(
-                ThemeMode.SYSTEM to R.string.theme_system,
-                ThemeMode.LIGHT to R.string.theme_light,
-                ThemeMode.DARK to R.string.theme_dark,
-            )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                modes.forEachIndexed { i, (mode, label) ->
-                    SegmentedButton(
-                        selected = appearance.mode == mode,
-                        onClick = { vm.setThemeMode(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                    ) { Text(stringResource(label)) }
-                }
-            }
-        }
-        // Wallpaper colours exist from Android 12
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            CardListItem(
-                content = { Text(stringResource(R.string.dynamic_color)) },
-                supportingContent = { Text(stringResource(R.string.dynamic_color_sub, stringResource(R.string.app_name))) },
-                trailingContent = { Switch(checked = appearance.dynamicColor, onCheckedChange = vm::setDynamicColor) },
-            )
-        }
-    }
-}
+private fun urlHomepage() = URL_SITE + stringResource(R.string.url_lang_path)
+
+@Composable
+private fun urlPrivacy() = URL_SITE + stringResource(R.string.url_lang_path) + "privacy/"
