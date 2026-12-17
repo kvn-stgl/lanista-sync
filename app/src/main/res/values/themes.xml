@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Pensum" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Compose draws everything; the window background only shows before the first frame -->
+    <style name="Theme.Pensum" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <!-- Splash screen (androidx core-splashscreen): animated icon, then Theme.Pensum -->
+    <style name="Theme.Pensum.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash</item>
+        <!-- Only read before Android 13; must cover the icon animation (max. 1000 ms) -->
+        <item name="windowSplashScreenAnimationDuration">800</item>
+        <item name="postSplashScreenTheme">@style/Theme.Pensum</item>
+    </style>
 </resources>

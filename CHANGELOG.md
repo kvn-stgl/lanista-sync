@@ -10,6 +10,7 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 - Own design: brand colour palette in light and dark, Manrope typeface, consistent cards and spacing.
 - New app icon and own illustrations for the sync status, empty lists and Health Connect setup.
 - Animated illustrations: data travels to Health Connect while syncing, a check draws itself on success, the icon fills its ring on the login screen. They respect the system animation setting.
+- Animated splash screen: the ring fills around the dumbbell, then the app fades in. It stays until the theme and login state are loaded, so there is no flash of the wrong screen.
 - Appearance settings: light, dark or system theme, and optional wallpaper colours (Android 12 and later).
 
 ### Changed

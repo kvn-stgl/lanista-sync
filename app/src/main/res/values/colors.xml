@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand teal behind the splash icon, the same in light and dark -->
+    <color name="splash_background">#0B6A5C</color>
+    <!-- Window background before Compose draws: surface of the colour scheme (ui/theme/Color.kt) -->
+    <color name="window_background">#FFF8FAF7</color>
+</resources>

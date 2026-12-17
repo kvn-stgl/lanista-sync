@@ -4,7 +4,10 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
 import android.graphics.Color
+import android.animation.ValueAnimator
 import android.os.Bundle
+import android.view.animation.AccelerateInterpolator
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.Surface
@@ -48,11 +51,31 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gdn.stieglitz.lanistasync.ui.theme.PensumTheme
 
+private const val SPLASH_EXIT_MS = 300L
+
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Stay on the splash until the theme and the login state are known: no flash of the
+        // wrong theme or of the login screen for a logged-in user
+        splash.setKeepOnScreenCondition { vm.appearance.value == null || vm.loggedIn.value == null }
+        splash.setOnExitAnimationListener { provider ->
+            // Let the icon animation finish first; data usually loads within a few ms.
+            // Start time is epoch ms on Android 12+, 0 below (no icon animation there).
+            val start = provider.iconAnimationStartMillis
+            val remaining = if (start == 0L || !ValueAnimator.areAnimatorsEnabled()) 0L
+            else (start + provider.iconAnimationDurationMillis - System.currentTimeMillis()).coerceIn(0L, 1000L)
+            // The icon view can be missing (splash styles without icon); then only the fade runs
+            runCatching { provider.iconView }.getOrNull()?.animate()
+                ?.scaleX(1.25f)?.scaleY(1.25f)?.setStartDelay(remaining)?.setDuration(SPLASH_EXIT_MS)?.start()
+            provider.view.animate().alpha(0f).setStartDelay(remaining).setDuration(SPLASH_EXIT_MS)
+                .setInterpolator(AccelerateInterpolator())
+                .withEndAction { provider.remove() }
+                .start()
+        }
         enableEdgeToEdge()
         setContent {
             val appearance = vm.appearance.collectAsStateWithLifecycle().value ?: return@setContent
