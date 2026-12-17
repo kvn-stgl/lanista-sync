@@ -18,10 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -71,11 +68,6 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
             Column(Modifier.padding(20.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val ok = report?.ok
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        when { running -> Icons.Filled.Refresh; ok == false -> Icons.Filled.Warning; else -> Icons.Filled.CheckCircle },
-                        null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
                     Text(
                         when {
                             running -> stringResource(R.string.status_syncing)
@@ -85,6 +77,15 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
                         },
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Illustration(
+                        when {
+                            running || report == null -> R.drawable.ill_connect
+                            ok == true -> R.drawable.ill_success
+                            else -> R.drawable.ill_error
+                        },
+                        Modifier.width(120.dp),
                     )
                 }
                 if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -139,12 +140,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
             SectionTitle(stringResource(R.string.recent_title), Modifier.weight(1f))
             if (ledger.days.isNotEmpty()) TextButton(onClick = openTrainings) { Text(stringResource(R.string.show_all)) }
         }
-        if (latest.isEmpty()) {
-            Text(
-                stringResource(R.string.nothing_transferred),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        if (latest.isEmpty()) EmptyState(R.drawable.ill_empty, stringResource(R.string.nothing_transferred))
         latest.forEach { DayCard(it, onClick = openTrainings) }
         Spacer(Modifier.height(16.dp))
     }
@@ -182,10 +178,9 @@ fun HealthConnectCard(vm: MainViewModel, availability: HealthConnectGateway.Avai
     val ctx = LocalContext.current
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            IconBadge(Icons.Filled.Favorite, MaterialTheme.colorScheme.onTertiary, MaterialTheme.colorScheme.tertiary)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(16.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Illustration(R.drawable.ill_health, Modifier.fillMaxWidth(0.7f))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.hc_setup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer)
                 when (availability) {

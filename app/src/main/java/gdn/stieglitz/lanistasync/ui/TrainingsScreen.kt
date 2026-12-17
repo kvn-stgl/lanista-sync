@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -86,7 +85,7 @@ fun TrainingsScreen(vm: MainViewModel) {
             if (mode == 1) item { PreviewHeader(vm, preview) }
             val days = shownLedger.days.values.sortedByDescending { it.day }
             if (mode == 0 && days.isEmpty()) item {
-                EmptyHint(stringResource(R.string.empty_trainings))
+                EmptyState(R.drawable.ill_empty, stringResource(R.string.empty_trainings))
             }
             days.groupBy { it.day.take(7) }.forEach { (_, monthDays) ->
                 item(key = "h-${mode}-${monthDays.first().day.take(7)}") { SectionTitle(Fmt.month(monthDays.first().day)) }
@@ -153,15 +152,6 @@ private fun PreviewHeader(vm: MainViewModel, preview: PreviewState) {
                 if (preview is PreviewState.Ready) TextButton(onClick = { vm.clearPreview() }) { Text(stringResource(R.string.preview_discard)) }
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyHint(text: String) {
-    Row(Modifier.padding(vertical = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

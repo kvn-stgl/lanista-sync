@@ -1,6 +1,11 @@
 package gdn.stieglitz.lanistasync.ui.theme
 
+import android.content.res.Configuration
 import android.os.Build
+import android.view.ContextThemeWrapper
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +71,40 @@ fun PensumTheme(
         dark -> DarkColors
         else -> LightColors
     }
-    CompositionLocalProvider(LocalSpacing provides Spacing()) {
-        MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes, content = content)
+    NightResources(dark) {
+        CompositionLocalProvider(LocalSpacing provides Spacing()) {
+            MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes, content = content)
+        }
     }
+}
+
+/**
+ * When the app theme differs from the system setting, resources from `-night` folders (the
+ * night variants of the illustrations) must follow the app theme. This provides a context,
+ * configuration and resources with the matching night bit.
+ */
+@Composable
+private fun NightResources(dark: Boolean, content: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    val config = LocalConfiguration.current
+    val systemDark = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    if (dark == systemDark) {
+        content()
+        return
+    }
+    val overridden = remember(config, dark) {
+        Configuration(config).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
+    }
+    val wrapped = remember(ctx, overridden) {
+        ContextThemeWrapper(ctx, 0).apply { applyOverrideConfiguration(overridden) }
+    }
+    CompositionLocalProvider(
+        LocalContext provides wrapped,
+        LocalConfiguration provides overridden,
+        LocalResources provides wrapped.resources,
+        content = content,
+    )
 }
