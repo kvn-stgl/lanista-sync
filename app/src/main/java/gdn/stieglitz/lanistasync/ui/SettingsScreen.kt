@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -243,7 +242,7 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
             if (ui.dynamicColorSupported) SettingsRow(
                 Icons.Filled.Star, stringResource(R.string.dynamic_color),
                 stringResource(R.string.dynamic_color_sub, stringResource(R.string.app_name)),
-                trailing = { Switch(checked = ui.appearance.dynamicColor, onCheckedChange = actions.onDynamicColor) },
+                checked = ui.appearance.dynamicColor,
                 onClick = { actions.onDynamicColor(!ui.appearance.dynamicColor) },
             )
         }
@@ -286,7 +285,7 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
                 SectionCard {
                     SettingsRow(
                         Icons.Filled.Build, stringResource(R.string.dev_mode), stringResource(R.string.dev_mode_sub),
-                        trailing = { Switch(checked = ui.debugMode, onCheckedChange = actions.onDebugMode) },
+                        checked = ui.debugMode,
                         onClick = { actions.onDebugMode(!ui.debugMode) },
                     )
                 }
@@ -330,8 +329,9 @@ private fun CaloriesCard(ui: CaloriesUi, hcAvailable: Boolean, actions: Settings
     SectionCard {
         SettingsRow(
             Icons.Filled.Star, stringResource(R.string.estimate_calories), stringResource(R.string.estimate_calories_sub),
-            trailing = { Switch(checked = ui.enabled, enabled = hcAvailable, onCheckedChange = actions.onCalories) },
-            onClick = if (hcAvailable) ({ actions.onCalories(!ui.enabled) }) else null,
+            enabled = hcAvailable,
+            checked = ui.enabled,
+            onClick = { actions.onCalories(!ui.enabled) },
         )
         AnimatedVisibility(ui.enabled) {
             Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {

@@ -63,18 +63,7 @@ class ScreenshotTest {
         )
     }
 
-    private fun overview(running: Boolean = false, ready: Boolean = true) = OverviewUi(
-        availability = HealthConnectGateway.Availability.AVAILABLE,
-        permissionsOk = ready,
-        report = SampleData.report,
-        running = running,
-        nextAutoSyncMs = SampleData.nowMs + 5 * 3_600_000L,
-        ledger = SampleData.ledger,
-        windowDays = 30,
-        weight = WeightTile.FromHealthConnect(SampleData.weight),
-        today = SampleData.today,
-        nowMs = SampleData.nowMs,
-    )
+    private fun overview(running: Boolean = false, ready: Boolean = true) = SampleData.overview(running, ready)
 
     @Test
     fun overviewLight() = shot("overview_light") { OverviewContent(overview(), OverviewActions()) }
@@ -137,5 +126,15 @@ class ScreenshotTest {
     fun settingsGerman() {
         Locale.setDefault(Locale.GERMAN)
         shot("settings_de") { SettingsContent(settings(calories = true), SettingsActions()) }
+    }
+
+    @Test
+    fun trainings() = shot("trainings") {
+        TrainingsContent(SampleData.ledger, PreviewState.None, debugMode = false, onRunPreview = {}, onClearPreview = {})
+    }
+
+    @Test
+    fun trainingsEmpty() = shot("trainings_empty", ThemeMode.DARK) {
+        TrainingsContent(gdn.stieglitz.lanistasync.data.Ledger(), PreviewState.None, debugMode = false, onRunPreview = {}, onClearPreview = {})
     }
 }

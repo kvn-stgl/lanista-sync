@@ -46,6 +46,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -214,7 +218,14 @@ private fun StatusHero(ui: OverviewUi, actions: OverviewActions) {
                         ok == true -> R.string.status_ok
                         else -> R.string.status_failed
                     }
-                    AnimatedContent(status, transitionSpec = Motion.swapUp(), label = "status") {
+                    // One stable node with a polite live region, so TalkBack announces the new status
+                    // once; the old and new text both exist while they animate, so they are hidden from it
+                    val statusText = stringResource(status)
+                    AnimatedContent(
+                        status,
+                        Modifier.clearAndSetSemantics { liveRegion = LiveRegionMode.Polite; contentDescription = statusText; heading() },
+                        transitionSpec = Motion.swapUp(), label = "status",
+                    ) {
                         Text(stringResource(it), style = MaterialTheme.typography.headlineSmall, color = scheme.onPrimaryContainer)
                     }
                     report?.let {

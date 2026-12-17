@@ -56,13 +56,26 @@ import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrainingsScreen(vm: MainViewModel) {
     val ledger by vm.ledger.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val debugMode by vm.debugMode.collectAsStateWithLifecycle()
-    var mode by rememberSaveable { mutableIntStateOf(0) }
+    TrainingsContent(ledger, preview, debugMode, onRunPreview = vm::runPreview, onClearPreview = vm::clearPreview)
+}
+
+/** [initialMode] 0 shows what was transferred, 1 the preview straight from Lanista. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TrainingsContent(
+    ledger: Ledger,
+    preview: PreviewState,
+    debugMode: Boolean,
+    onRunPreview: () -> Unit,
+    onClearPreview: () -> Unit,
+    initialMode: Int = 0,
+) {
+    var mode by rememberSaveable { mutableIntStateOf(initialMode) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
     val shownLedger = if (mode == 0) ledger else (preview as? PreviewState.Ready)?.ledger ?: Ledger()
@@ -82,7 +95,7 @@ fun TrainingsScreen(vm: MainViewModel) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (mode == 1) item { PreviewHeader(vm, preview) }
+            if (mode == 1) item { PreviewHeader(preview, onRunPreview, onClearPreview) }
             val days = shownLedger.days.values.sortedByDescending { it.day }
             if (mode == 0 && days.isEmpty()) item {
                 EmptyState(R.drawable.avd_empty, stringResource(R.string.empty_trainings))
@@ -121,7 +134,7 @@ fun TrainingsScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun PreviewHeader(vm: MainViewModel, preview: PreviewState) {
+private fun PreviewHeader(preview: PreviewState, onRun: () -> Unit, onClear: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -151,10 +164,10 @@ private fun PreviewHeader(vm: MainViewModel, preview: PreviewState) {
                 PreviewState.None -> Unit
             }
             Row {
-                Button(onClick = { vm.runPreview() }, enabled = preview != PreviewState.Loading) {
+                Button(onClick = onRun, enabled = preview != PreviewState.Loading) {
                     Text(stringResource(if (preview is PreviewState.Ready) R.string.preview_reload else R.string.preview_load))
                 }
-                if (preview is PreviewState.Ready) TextButton(onClick = { vm.clearPreview() }) { Text(stringResource(R.string.preview_discard)) }
+                if (preview is PreviewState.Ready) TextButton(onClick = onClear) { Text(stringResource(R.string.preview_discard)) }
             }
         }
     }

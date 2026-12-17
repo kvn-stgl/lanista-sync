@@ -84,4 +84,18 @@ object SampleData {
     )
 
     val weight = WeightReading(81.9, nowMs - 9 * 3_600_000L, "com.example.scale", nowMs)
+
+    /** The overview after a normal sync; [ready] false means Health Connect permissions are missing. */
+    fun overview(running: Boolean = false, ready: Boolean = true) = OverviewUi(
+        availability = gdn.stieglitz.lanistasync.sync.HealthConnectGateway.Availability.AVAILABLE,
+        permissionsOk = ready,
+        report = report,
+        running = running,
+        nextAutoSyncMs = nowMs + 5 * 3_600_000L,
+        ledger = ledger,
+        windowDays = 30,
+        weight = WeightTile.FromHealthConnect(weight),
+        today = today,
+        nowMs = nowMs,
+    )
 }

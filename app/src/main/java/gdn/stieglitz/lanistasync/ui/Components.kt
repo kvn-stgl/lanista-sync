@@ -30,6 +30,11 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -51,7 +56,8 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = MaterialTheme.spacing.sm, bottom = MaterialTheme.spacing.xs),
+        // A heading for TalkBack, so users can jump from section to section
+        modifier = modifier.padding(top = MaterialTheme.spacing.sm, bottom = MaterialTheme.spacing.xs).semantics { heading() },
     )
 }
 
@@ -223,13 +229,21 @@ fun SettingsRow(
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.primary,
     trailing: (@Composable () -> Unit)? = null,
+    /** With a value the row is one switch (row and switch are a single TalkBack target) */
+    checked: Boolean? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val spacing = MaterialTheme.spacing
     val alpha = if (enabled) 1f else 0.38f
+    val action = when {
+        checked != null && onClick != null ->
+            Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
+        onClick != null -> Modifier.clickable(enabled = enabled, onClick = onClick)
+        else -> Modifier
+    }
     Row(
         Modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
+            .then(action)
             .padding(horizontal = spacing.lg, vertical = spacing.md)
             .graphicsLayer { this.alpha = alpha },
         verticalAlignment = Alignment.CenterVertically,
@@ -245,6 +259,7 @@ fun SettingsRow(
             if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         when {
+            checked != null -> { Spacer(Modifier.width(spacing.sm)); Switch(checked = checked, onCheckedChange = null, enabled = enabled) }
             trailing != null -> { Spacer(Modifier.width(spacing.sm)); trailing() }
             onClick != null -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
