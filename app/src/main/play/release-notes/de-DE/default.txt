@@ -1,4 +1,4 @@
-Erste Version im Play Store:
+Erste Version:
 • Überträgt deine Lanista-Trainings automatisch nach Health Connect
 • Übersicht der letzten 30 Tage, Details je Trainingstag, Vorschau ohne Schreiben
 • Geführte Einrichtung, helles und dunkles Design

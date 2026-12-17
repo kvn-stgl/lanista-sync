@@ -65,7 +65,7 @@ import gdn.stieglitz.lanistasync.ui.SettingsUi
 import gdn.stieglitz.lanistasync.ui.TrainingsContent
 import gdn.stieglitz.lanistasync.ui.WeightState
 import gdn.stieglitz.lanistasync.ui.theme.Brand
-import gdn.stieglitz.lanistasync.ui.theme.PensumTheme
+import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
 import java.util.Locale
 import java.util.TimeZone
 import org.junit.Before
@@ -86,7 +86,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-// Plain Application: PensumApp would schedule WorkManager
+// Plain Application: LanistaSyncApp would schedule WorkManager
 @Config(sdk = [36], qualifiers = "w360dp-h640dp-xxhdpi", application = android.app.Application::class)
 class StoreListingTest {
     @get:Rule
@@ -122,7 +122,7 @@ class StoreListingTest {
 
     private fun featureGraphic(locale: String, headline: String, tagline: String) {
         compose.setContent {
-            PensumTheme(mode = ThemeMode.LIGHT) {
+            LanistaSyncTheme(mode = ThemeMode.LIGHT) {
                 Box(Modifier.fillMaxSize().background(backdrop)) {
                     Glow()
                     Row(Modifier.fillMaxSize().padding(start = 64.dp, end = 32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -131,7 +131,7 @@ class StoreListingTest {
                                 Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.14f))) {
                                     Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize().scale(1.4f))
                                 }
-                                Text("Pensum", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                                Text("Lanista Sync", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
                             }
                             Text(headline, color = Color.White, fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold)
                             Text(tagline, color = Color.White.copy(alpha = 0.8f), fontSize = 22.sp, lineHeight = 28.sp)
@@ -196,7 +196,7 @@ class StoreListingTest {
     @Composable
     private fun Framed(caption: String, screen: @Composable () -> Unit) {
         CompositionLocalProvider(LocalStillIllustrations provides true) {
-            PensumTheme(mode = ThemeMode.LIGHT) {
+            LanistaSyncTheme(mode = ThemeMode.LIGHT) {
                 Box(Modifier.fillMaxSize().background(backdrop)) {
                     Glow()
                     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {

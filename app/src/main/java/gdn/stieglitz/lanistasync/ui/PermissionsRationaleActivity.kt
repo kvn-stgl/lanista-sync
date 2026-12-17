@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
 import gdn.stieglitz.lanistasync.container
 import gdn.stieglitz.lanistasync.data.Appearance
-import gdn.stieglitz.lanistasync.ui.theme.PensumTheme
+import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
 import gdn.stieglitz.lanistasync.ui.theme.spacing
 
 /** Privacy notice that Health Connect shows when the user taps "privacy policy". */
@@ -30,7 +30,7 @@ class PermissionsRationaleActivity : ComponentActivity() {
         val appearanceFlow = container.store.appearance
         setContent {
             val appearance = appearanceFlow.collectAsState(initial = Appearance()).value
-            PensumTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
+            LanistaSyncTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
                 // Surface: text colour and background both come from the scheme, in light and dark
                 Surface(Modifier.fillMaxSize()) {
                     Column(

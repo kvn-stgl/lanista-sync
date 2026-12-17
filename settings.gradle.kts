@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Pensum"
+rootProject.name = "LanistaSync"
 include(":app")

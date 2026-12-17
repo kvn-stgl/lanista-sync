@@ -83,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          name="pensum-${{ steps.version.outputs.name }}"
+          name="lanista-sync-${{ steps.version.outputs.name }}"
           "$build_tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
           # Captured first: grep -q in a pipe would end it early and fail the step with SIGPIPE
           aab_check="$(jarsigner -verify app/build/outputs/bundle/release/app-release.aab)"
@@ -92,6 +92,11 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$name.apk"
           cp app/build/outputs/bundle/release/app-release.aab "$name.aab"
           sha256sum "$name.apk" "$name.aab" > "$name.sha256"
+          # The release notes (also used for Google Play) become the text of the GitHub release
+          {
+            echo "### English"; echo; cat app/src/main/play/release-notes/en-US/default.txt; echo
+            echo "### Deutsch"; echo; cat app/src/main/play/release-notes/de-DE/default.txt
+          } > "$name-notes.md"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - name: Remove keystore
@@ -105,6 +110,7 @@ jobs:
             ${{ steps.files.outputs.name }}.apk
             ${{ steps.files.outputs.name }}.aab
             ${{ steps.files.outputs.name }}.sha256
+            ${{ steps.files.outputs.name }}-notes.md
           if-no-files-found: error
           retention-days: 7
 
@@ -120,12 +126,17 @@ jobs:
         with:
           name: release-files
 
+      - name: Find release notes
+        id: notes
+        run: echo "path=$(ls lanista-sync-*-notes.md)" >> "$GITHUB_OUTPUT"
+
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
-            pensum-*.apk
-            pensum-*.aab
-            pensum-*.sha256
+            lanista-sync-*.apk
+            lanista-sync-*.aab
+            lanista-sync-*.sha256
+          body_path: ${{ steps.notes.outputs.path }}
           generate_release_notes: true
           fail_on_unmatched_files: true
 
@@ -172,7 +183,7 @@ jobs:
           PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
         run: |
           mkdir -p "$RUNNER_TEMP/bundle"
-          mv "$RUNNER_TEMP"/release/pensum-*.aab "$RUNNER_TEMP/bundle/"
+          mv "$RUNNER_TEMP"/release/lanista-sync-*.aab "$RUNNER_TEMP/bundle/"
           # One invocation: Play Publisher puts the listing and the bundle into one edit and
           # commits it at the end, so both go live together or not at all. After a successful
           # upload a re-run fails on the used version code; to fix only the listing, run

@@ -47,7 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import gdn.stieglitz.lanistasync.ui.theme.PensumTheme
+import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
 
 private const val SPLASH_EXIT_MS = 300L
 
@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
                     navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                 )
             }
-            PensumTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
+            LanistaSyncTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     val loggedIn = vm.loggedIn.collectAsStateWithLifecycle().value
                     val onboardingDone = vm.onboardingDone.collectAsStateWithLifecycle().value

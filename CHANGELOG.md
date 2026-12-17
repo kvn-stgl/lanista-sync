@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Pensum. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to Lanista Sync. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
@@ -22,13 +22,12 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 - Releases also produce a signed App Bundle for Google Play; build and publish run as separate jobs with the least permissions.
 - Project website (German and English) with the privacy policy, and Google Play graphics rendered from the real screens.
 - The first-run guide fits small screens: the illustration shrinks so the buttons stay visible.
-- Google Play store listing in German and English; tagged releases upload the bundle and listing to the internal test track.
+- Google Play store listing in German and English, prepared for later; the app is distributed as a signed APK in the GitHub releases for now.
 - Month headers stay visible while scrolling through the trainings.
 - Appearance settings: light, dark or system theme, and optional wallpaper colours (Android 12 and later).
 
 ### Changed
 
-- The app is now called **Pensum** (formerly Lanista Sync). The application ID stays the same, so updates and existing Health Connect records are not affected.
 
 [Unreleased]: https://github.com/kvn-stgl/pensum/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/kvn-stgl/pensum/releases/tag/v0.1.0

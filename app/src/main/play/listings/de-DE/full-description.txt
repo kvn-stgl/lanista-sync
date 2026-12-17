@@ -1,7 +1,7 @@
-Pensum überträgt dein Trainingstagebuch aus Lanista nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio trainiert hast.
+Lanista Sync überträgt dein Trainingstagebuch aus Lanista nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio trainiert hast.
 
 AUTOMATISCH
-• Etwa alle sechs Stunden überträgt Pensum neue und geänderte Trainingstage, nur mit Netzverbindung
+• Etwa alle sechs Stunden überträgt Lanista Sync neue und geänderte Trainingstage, nur mit Netzverbindung
 • Auf Wunsch sofort per Knopfdruck
 • Änderungen und Löschungen in Lanista werden übernommen
 
@@ -23,8 +23,8 @@ OPTIONAL: KALORIEN
 DATENSCHUTZ
 • Kein eigener Server, kein Konto beim Entwickler, keine Werbung, keine Analyse
 • Dein Passwort dient nur der Anmeldung bei Lanista und wird nicht gespeichert
-• Pensum schreibt nie in Lanista und ändert in Health Connect nur, was es selbst geschrieben hat
+• Lanista Sync schreibt nie in Lanista und ändert in Health Connect nur, was es selbst geschrieben hat
 
 Du brauchst ein Konto in einem Studio, das Lanista nutzt.
 
-Pensum ist ein inoffizielles, quelloffenes Projekt und nicht mit Lanista verbunden. Es nutzt dieselbe Schnittstelle wie die Lanista-App, und nur für dein eigenes Konto. Ändert Lanista seine App, kann die Übertragung ohne Vorwarnung ausfallen.
+Lanista Sync ist ein inoffizielles, quelloffenes Projekt und nicht mit Lanista verbunden. Es nutzt dieselbe Schnittstelle wie die Lanista-App, und nur für dein eigenes Konto. Ändert Lanista seine App, kann die Übertragung ohne Vorwarnung ausfallen.

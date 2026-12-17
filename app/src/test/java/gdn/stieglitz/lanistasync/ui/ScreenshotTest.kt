@@ -14,7 +14,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
-import gdn.stieglitz.lanistasync.ui.theme.PensumTheme
+import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +33,7 @@ import java.util.TimeZone
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-// Plain Application: PensumApp would schedule WorkManager, which screenshots do not need
+// Plain Application: LanistaSyncApp would schedule WorkManager, which screenshots do not need
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
 class ScreenshotTest {
     @get:Rule
@@ -49,7 +49,7 @@ class ScreenshotTest {
     private fun shot(name: String, mode: ThemeMode = ThemeMode.LIGHT, content: @Composable () -> Unit) {
         compose.setContent {
             CompositionLocalProvider(LocalStillIllustrations provides true) {
-                PensumTheme(mode = mode) {
+                LanistaSyncTheme(mode = mode) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { content() }
                 }
             }

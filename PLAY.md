@@ -1,12 +1,14 @@
 # Google Play: one-time setup
 
-What the Play Console asks for Pensum and what to answer. The answers follow from the code. Play's forms change from time to time: check the wording in the console against the facts listed here, not the other way round.
+> **Not in use for now.** Lanista Sync is distributed only as a signed APK in the GitHub releases. This page and the Play job in the release workflow (skipped without credentials) are kept for a later Play release. Before that, check the app name: Play's metadata policy may object to a third-party brand (Lanista) in the title.
+
+What the Play Console asks for Lanista Sync and what to answer. The answers follow from the code. Play's forms change from time to time: check the wording in the console against the facts listed here, not the other way round.
 
 ## App
 
 | Field | Value |
 |---|---|
-| App name | Pensum |
+| App name | Lanista Sync |
 | Package | `gdn.stieglitz.lanistasync` (kept from the first builds; see README) |
 | Category | Health & Fitness |
 | Default language | German (de-DE), with English (en-US) as a translation |
@@ -17,7 +19,7 @@ What the Play Console asks for Pensum and what to answer. The answers follow fro
 
 ## Health Connect declaration
 
-Play asks for a reason per Health Connect permission. Pensum requests:
+Play asks for a reason per Health Connect permission. Lanista Sync requests:
 
 | Permission | Why the app needs it |
 |---|---|

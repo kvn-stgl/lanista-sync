@@ -1,4 +1,4 @@
-# Pensum
+# Lanista Sync
 
 **Lanista trainings to Health Connect.** Android app that copies your own training diary from **Lanista** to **Health Connect**. From there, Google Fit, Fitbit, Samsung Health and other apps can read it.
 
@@ -66,9 +66,7 @@ app/src/main/java/gdn/stieglitz/lanistasync/
 
 Stack: Kotlin 2.5, AGP 9.5 (built-in Kotlin), Compose BOM 2026.12, Health Connect 1.1, WorkManager 2.12, DataStore 1.3, Ktor 3.6, kotlinx.serialization. Versions live in [gradle/libs.versions.toml](gradle/libs.versions.toml).
 
-No DI framework: `AppContainer` in `PensumApp.kt` wires the dependencies by hand.
-
-The package and application ID stay `gdn.stieglitz.lanistasync` from the time the app was called Lanista Sync. Changing the application ID would make it a different app for Android and Health Connect, so installed versions could no longer update or remove what they wrote.
+No DI framework: `AppContainer` in `LanistaSyncApp.kt` wires the dependencies by hand.
 
 UI text lives in `app/src/main/res/values/strings.xml` (English, the default) and `values-de/strings.xml` (German). Lint fails the build if a string is missing in either.
 
@@ -92,7 +90,7 @@ JVM unit tests for the mapping and the sync engine against a simulated Lanista (
 | Workflow | Trigger | What happens |
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | push to `main`, pull requests, manual | Gradle wrapper validation, Android lint (warnings are errors), unit and screenshot tests with a summary in the run, debug APK as an artifact (14 days) |
-| [Release](.github/workflows/release.yml) | tag `vX.Y.Z` | lint, tests, signed release APK and App Bundle shrunk with R8, signature checks, GitHub release with APK, AAB and SHA-256, upload of the bundle and listing to the Google Play internal track (see [PLAY.md](PLAY.md)). Building and publishing are separate jobs: only the publish job may write to the repo, and it never sees the signing secrets. The release fails if `app/src/main/play/release-notes` is unchanged since the last tag. |
+| [Release](.github/workflows/release.yml) | tag `vX.Y.Z` | lint, tests, signed release APK and App Bundle shrunk with R8, signature checks, GitHub release with APK, AAB and SHA-256, upload of the bundle and listing to the Google Play internal track (see [PLAY.md](PLAY.md); skipped while no Play credentials are set: for now the app is distributed on GitHub only). Building and publishing are separate jobs: only the publish job may write to the repo, and it never sees the signing secrets. The release fails if `app/src/main/play/release-notes` is unchanged since the last tag. |
 | [Dependabot](.github/dependabot.yml) | weekly | grouped update PRs for Gradle dependencies and actions |
 
 The shared setup (JDK 21, Android SDK with platform 37.2, Gradle cache) lives in [.github/actions/setup](.github/actions/setup/action.yml).
@@ -101,7 +99,7 @@ The shared setup (JDK 21, Android SDK with platform 37.2, Gradle cache) lives in
 
 1. Create a keystore and **keep it safe**. For Google Play it is the *upload key*: Play App Signing keeps the actual app signing key, and a lost upload key can be reset through Play support. For APKs installed from GitHub it is the signing key itself; if it is lost, those installs can no longer be updated:
    ```bash
-   keytool -genkeypair -keystore release.jks -alias pensum \
+   keytool -genkeypair -keystore release.jks -alias lanista-sync \
      -keyalg RSA -keysize 4096 -validity 10000
    ```
 2. Under *Settings → Secrets and variables → Actions*, add four repository secrets:
@@ -110,7 +108,7 @@ The shared setup (JDK 21, Android SDK with platform 37.2, Gradle cache) lives in
    |---|---|
    | `SIGNING_KEYSTORE_BASE64` | output of `base64 -i release.jks` |
    | `SIGNING_STORE_PASSWORD` | keystore password |
-   | `SIGNING_KEY_ALIAS` | `pensum` (or the alias of an existing keystore, e.g. `lanista-sync`) |
+   | `SIGNING_KEY_ALIAS` | `lanista-sync` (or the alias of your keystore) |
    | `SIGNING_KEY_PASSWORD` | key password |
 
 3. Trigger a release:
@@ -127,7 +125,7 @@ Locally, without these environment variables, `./gradlew assembleRelease` produc
 - [docs/MAPPING.md](docs/MAPPING.md): how Lanista data is mapped to Health Connect.
 - [AGENTS.md](AGENTS.md): conventions for coding agents and contributors.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
-- [PLAY.md](PLAY.md): one-time Google Play Console setup (Health Connect declaration, data safety).
+- [PLAY.md](PLAY.md): Google Play Console setup, kept for later (the app is on GitHub only for now).
 - [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/PRIVACY.de.md](docs/PRIVACY.de.md): the privacy policy, published on the website.
 
 ## Website and store graphics

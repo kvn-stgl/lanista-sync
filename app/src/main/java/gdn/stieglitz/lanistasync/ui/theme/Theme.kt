@@ -54,7 +54,7 @@ val MaterialTheme.spacing: Spacing
  * the colours of the wallpaper.
  */
 @Composable
-fun PensumTheme(
+fun LanistaSyncTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,

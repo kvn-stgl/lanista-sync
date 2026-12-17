@@ -1,6 +1,6 @@
 ---
 permalink: /privacy/de/
-title: Pensum Datenschutzerklärung
+title: Lanista Sync Datenschutzerklärung
 lang: de
 ---
 
@@ -8,22 +8,22 @@ lang: de
 
 *Gültig ab 17. Dezember 2026. [English version](../)*
 
-Pensum überträgt das Trainingstagebuch deines eigenen Lanista-Kontos nach Health Connect auf deinem Handy. Diese Seite sagt genau, was die App liest, wozu, und wohin die Daten gehen. Sie ist auch die Datenschutzerklärung für den Vertrieb über Google Play.
+Lanista Sync überträgt das Trainingstagebuch deines eigenen Lanista-Kontos nach Health Connect auf deinem Handy. Diese Seite sagt genau, was die App liest, wozu, und wohin die Daten gehen. Sie ist auch die Datenschutzerklärung für den Vertrieb über Google Play.
 
-Pensum ist ein inoffizielles privates Projekt und nicht mit Lanista verbunden.
+Lanista Sync ist ein inoffizielles privates Projekt und nicht mit Lanista verbunden.
 
 ## Zusammenfassung
 
-- Pensum hat **keinen eigenen Server**: kein Konto beim Entwickler, keine Analyse, keine Absturzberichte, keine Werbung.
+- Lanista Sync hat **keinen eigenen Server**: kein Konto beim Entwickler, keine Analyse, keine Absturzberichte, keine Werbung.
 - Daten fließen nur **zwischen Lanista und Health Connect auf deinem Gerät**.
-- Pensum **schreibt nie in Lanista**. Es liest dort nur dein eigenes Trainingstagebuch.
-- In Health Connect schreibt Pensum deine Trainings und **ändert oder löscht nur Einträge, die es selbst geschrieben hat**. Lesen will es nur dein Körpergewicht, und nur wenn du es erlaubst.
+- Lanista Sync **schreibt nie in Lanista**. Es liest dort nur dein eigenes Trainingstagebuch.
+- In Health Connect schreibt Lanista Sync deine Trainings und **ändert oder löscht nur Einträge, die es selbst geschrieben hat**. Lesen will es nur dein Körpergewicht, und nur wenn du es erlaubst.
 
 ## Lanista
 
-Zur Anmeldung schickt Pensum deine E-Mail-Adresse, dein Passwort und bei manchen Studios die Studio-ID per HTTPS an Lanista (`mobile.lanista-training.com`). **Das Passwort wird nicht gespeichert.** Lanista gibt ein Anmelde-Token zurück; Pensum behält es auf dem Gerät, verschlüsselt mit AES-256-GCM unter einem Schlüssel im Android Keystore, der das Gerät nie verlässt.
+Zur Anmeldung schickt Lanista Sync deine E-Mail-Adresse, dein Passwort und bei manchen Studios die Studio-ID per HTTPS an Lanista (`mobile.lanista-training.com`). **Das Passwort wird nicht gespeichert.** Lanista gibt ein Anmelde-Token zurück; Lanista Sync behält es auf dem Gerät, verschlüsselt mit AES-256-GCM unter einem Schlüssel im Android Keystore, der das Gerät nie verlässt.
 
-Mit diesem Token liest Pensum aus deinem Lanista-Konto: deine Trainingstage, die Übungen und Sätze (Wiederholungen, Gewichte, Dauer, Strecken) und deine Körpergewichtseinträge. Es schickt nichts weiter an Lanista und ändert dort nichts. Für die Daten, die Lanista speichert, gilt die Datenschutzerklärung von Lanista.
+Mit diesem Token liest Lanista Sync aus deinem Lanista-Konto: deine Trainingstage, die Übungen und Sätze (Wiederholungen, Gewichte, Dauer, Strecken) und deine Körpergewichtseinträge. Es schickt nichts weiter an Lanista und ändert dort nichts. Für die Daten, die Lanista speichert, gilt die Datenschutzerklärung von Lanista.
 
 ## Berechtigungen in Health Connect
 
@@ -36,11 +36,11 @@ Mit diesem Token liest Pensum aus deinem Lanista-Konto: deine Trainingstage, die
 | `READ_WEIGHT` | Anzeige deines letzten Körpergewichts; Grundlage der optionalen Kalorienschätzung | Nein |
 | `READ_HEALTH_DATA_IN_BACKGROUND` | Lesen des Körpergewichts beim automatischen Sync, nur für die Kalorienschätzung | Nein |
 
-Andere Daten liest Pensum nicht aus Health Connect. Alle Berechtigungen kannst du jederzeit in den Einstellungen von Health Connect widerrufen.
+Andere Daten liest Lanista Sync nicht aus Health Connect. Alle Berechtigungen kannst du jederzeit in den Einstellungen von Health Connect widerrufen.
 
 ### Eingeschränkte Nutzung
 
-Die Nutzung der Daten aus Health Connect folgt der [Richtlinie für Health-Connect-Berechtigungen](https://support.google.com/googleplay/android-developer/answer/12991134), einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use). Pensum verwendet Gesundheitsdaten nur, um deine Trainings zu übertragen und dir anzuzeigen. Es verkauft sie nicht, nutzt sie nicht für Werbung, gibt sie an niemanden weiter, und kein Mensch liest sie.
+Die Nutzung der Daten aus Health Connect folgt der [Richtlinie für Health-Connect-Berechtigungen](https://support.google.com/googleplay/android-developer/answer/12991134), einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use). Lanista Sync verwendet Gesundheitsdaten nur, um deine Trainings zu übertragen und dir anzuzeigen. Es verkauft sie nicht, nutzt sie nicht für Werbung, gibt sie an niemanden weiter, und kein Mensch liest sie.
 
 ## Daten auf dem Gerät
 
@@ -56,15 +56,15 @@ Backups sind für die App ausgeschaltet; nichts davon landet in einer Cloud-Sich
 
 ## Netzwerk
 
-Pensum verbindet sich nur mit Lanista (`mobile.lanista-training.com`), per HTTPS. Der automatische Sync läuft etwa alle sechs Stunden und nur mit Netzverbindung.
+Lanista Sync verbindet sich nur mit Lanista (`mobile.lanista-training.com`), per HTTPS. Der automatische Sync läuft etwa alle sechs Stunden und nur mit Netzverbindung.
 
 ## Weitergabe
 
-Pensum gibt keine Daten weiter. Andere Apps sehen die Trainings in Health Connect nur, wenn du ihnen dort Zugriff gibst.
+Lanista Sync gibt keine Daten weiter. Andere Apps sehen die Trainings in Health Connect nur, wenn du ihnen dort Zugriff gibst.
 
 ## Kinder
 
-Pensum richtet sich nicht an Kinder.
+Lanista Sync richtet sich nicht an Kinder.
 
 ## Änderungen
 

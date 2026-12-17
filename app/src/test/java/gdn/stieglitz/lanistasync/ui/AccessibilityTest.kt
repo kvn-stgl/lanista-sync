@@ -17,7 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import gdn.stieglitz.lanistasync.data.Appearance
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
-import gdn.stieglitz.lanistasync.ui.theme.PensumTheme
+import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,7 +38,7 @@ class AccessibilityTest {
     private fun settings() {
         Locale.setDefault(Locale.ENGLISH)
         compose.setContent {
-            PensumTheme {
+            LanistaSyncTheme {
                 SettingsContent(
                     SettingsUi(
                         windowDays = 30,
@@ -85,7 +85,7 @@ class AccessibilityTest {
         Locale.setDefault(Locale.ENGLISH)
         compose.setContent {
             CompositionLocalProvider(LocalStillIllustrations provides true) {
-                PensumTheme { OverviewContent(SampleData.overview(), OverviewActions()) }
+                LanistaSyncTheme { OverviewContent(SampleData.overview(), OverviewActions()) }
             }
         }
         // Exactly one node carries the status, announced politely when it changes

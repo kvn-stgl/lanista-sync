@@ -1,4 +1,4 @@
-First release on Google Play:
+First release:
 • Copies your Lanista trainings to Health Connect automatically
 • Overview of the last 30 days, details per training day, preview without writing
 • Guided setup, light and dark design

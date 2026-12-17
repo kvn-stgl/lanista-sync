@@ -4,7 +4,7 @@
 The texts of both languages live here, so the pages stay in step. Run after editing:
     python3 scripts/site.py
 Images come from scripts/site-images.sh. The layout follows the site of Rapport, a sister
-project, with Pensum's colours (docs/assets/site.css).
+project, with Lanista Sync's colours (docs/assets/site.css).
 """
 from pathlib import Path
 
@@ -36,64 +36,64 @@ def icon(name):
 T = {
     "de": dict(
         lang="de", path="", other="en/", other_label="English", root="",
-        title="Pensum: Lanista-Trainings nach Health Connect",
-        description="Pensum überträgt dein Lanista-Trainingstagebuch automatisch nach Health Connect. Kostenlos, ohne Werbung, quelloffen.",
+        title="Lanista Sync: Lanista-Trainings nach Health Connect",
+        description="Lanista Sync überträgt dein Lanista-Trainingstagebuch automatisch nach Health Connect. Kostenlos, ohne Werbung, quelloffen.",
         nav=["Funktionen", "Screenshots", "Datenschutz"],
         eyebrow="Für Android, kostenlos und quelloffen",
         h1="Dein Lanista-Training in Health Connect.",
-        lead="Pensum überträgt die Trainings aus deinem Lanista-Tagebuch nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio geleistet hast.",
+        lead="Lanista Sync überträgt die Trainings aus deinem Lanista-Tagebuch nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio geleistet hast.",
         play="Bei Google Play laden" if PLAY_LIVE else "Herunterladen", source="Quellcode",
         facts=["Kostenlos", "Ohne Werbung", "Quelloffen"],
         alt_screens=["Übersicht mit Sync-Status und Statistik", "Liste der übertragenen Trainingstage", "Details eines Trainingstags mit Übungen und Sätzen", "Einrichtung von Health Connect", "Einstellungen"],
-        f_kicker="Funktionen", f_h2="Einmal einrichten, dann läuft es", f_lead="Pensum liest dein eigenes Trainingstagebuch in Lanista und schreibt es nach Health Connect, die Gesundheitsdatenbank von Android.",
+        f_kicker="Funktionen", f_h2="Einmal einrichten, dann läuft es", f_lead="Lanista Sync liest dein eigenes Trainingstagebuch in Lanista und schreibt es nach Health Connect, die Gesundheitsdatenbank von Android.",
         features=[
-            ("sync", "i-teal", "Automatisch", "Etwa alle sechs Stunden überträgt Pensum neue und geänderte Trainingstage. Auf Wunsch sofort per Knopfdruck."),
+            ("sync", "i-teal", "Automatisch", "Etwa alle sechs Stunden überträgt Lanista Sync neue und geänderte Trainingstage. Auf Wunsch sofort per Knopfdruck."),
             ("dumbbell", "i-coral", "Übungen und Sätze", "Ein Trainingstag wird eine Trainingseinheit mit einem Abschnitt je Satz: Übung, Wiederholungen, Strecken und Körpergewicht."),
             ("eye", "i-deep", "Nachvollziehbar", "Für jeden Tag siehst du, was aus Lanista kam, wie es in Health Connect steht und was sich nicht abbilden ließ. Mit Vorschau ohne Schreiben."),
-            ("heart", "i-amber", "Kalorien, wenn du willst", "Auf Wunsch schätzt Pensum die aktiven Kalorien je Trainingstag, bewusst vorsichtig und aus deinem Körpergewicht in Health Connect."),
+            ("heart", "i-amber", "Kalorien, wenn du willst", "Auf Wunsch schätzt Lanista Sync die aktiven Kalorien je Trainingstag, bewusst vorsichtig und aus deinem Körpergewicht in Health Connect."),
         ],
-        g_kicker="Screenshots", g_h2="So sieht Pensum aus", g_lead="Material Design 3, auf Deutsch und Englisch, hell und dunkel.",
+        g_kicker="Screenshots", g_h2="So sieht Lanista Sync aus", g_lead="Material Design 3, auf Deutsch und Englisch, hell und dunkel.",
         s_kicker="In drei Schritten", s_h2="Vom Studio nach Health Connect",
         steps=[("Anmelden", "Mit deinem Lanista-Konto, so wie in der Lanista-App. Das Passwort wird nicht gespeichert."),
-               ("Health Connect erlauben", "Pensum fragt einmal nach Schreibrechten für Training, Gewicht und Strecken."),
-               ("Fertig", "Der erste Sync überträgt deine letzten Trainings. Danach hält Pensum Health Connect selbst aktuell.")],
-        p_h2="Deine Daten bleiben bei dir", p_lead="Pensum hat keinen eigenen Server. Deine Trainings fließen nur zwischen Lanista und Health Connect auf deinem Handy.",
+               ("Health Connect erlauben", "Lanista Sync fragt einmal nach Schreibrechten für Training, Gewicht und Strecken."),
+               ("Fertig", "Der erste Sync überträgt deine letzten Trainings. Danach hält Lanista Sync Health Connect selbst aktuell.")],
+        p_h2="Deine Daten bleiben bei dir", p_lead="Lanista Sync hat keinen eigenen Server. Deine Trainings fließen nur zwischen Lanista und Health Connect auf deinem Handy.",
         p_more="Zur Datenschutzerklärung", privacy_href="privacy/de/",
         privacy=[("lock", "Kein eigener Server", "Kein Konto beim Entwickler, kein Tracking, keine Analyse, keine Werbung."),
                  ("key", "Passwort nicht gespeichert", "Es dient nur der Anmeldung bei Lanista. Die App behält ein Anmelde-Token, verschlüsselt im Android Keystore."),
-                 ("shield", "Nur eigene Einträge", "In Lanista schreibt Pensum nie. In Health Connect ändert und löscht es nur, was es selbst geschrieben hat.")],
-        c_h2="Probier es aus", c_lead="Pensum ist kostenlos, ohne Werbung und quelloffen. Du brauchst ein Konto in einem Studio, das Lanista nutzt.",
+                 ("shield", "Nur eigene Einträge", "In Lanista schreibt Lanista Sync nie. In Health Connect ändert und löscht es nur, was es selbst geschrieben hat.")],
+        c_h2="Probier es aus", c_lead="Lanista Sync ist kostenlos, ohne Werbung und quelloffen. Du brauchst ein Konto in einem Studio, das Lanista nutzt.",
         footer_note="Inoffizielles Projekt, nicht mit Lanista verbunden.", footer_links=["Datenschutz", "Quellcode", "Änderungen", "Fehler melden"],
     ),
     "en": dict(
         lang="en", path="en/", other="../", other_label="Deutsch", root="../",
-        title="Pensum: Lanista trainings to Health Connect",
-        description="Pensum copies your Lanista training diary to Health Connect, automatically. Free, no ads, open source.",
+        title="Lanista Sync: Lanista trainings to Health Connect",
+        description="Lanista Sync copies your Lanista training diary to Health Connect, automatically. Free, no ads, open source.",
         nav=["Features", "Screenshots", "Privacy"],
         eyebrow="For Android, free and open source",
         h1="Your Lanista training in Health Connect.",
-        lead="Pensum copies the trainings from your Lanista diary to Health Connect. There, Google Fit, Fitbit, Samsung Health and other apps see what you did at the gym.",
+        lead="Lanista Sync copies the trainings from your Lanista diary to Health Connect. There, Google Fit, Fitbit, Samsung Health and other apps see what you did at the gym.",
         play="Get it on Google Play" if PLAY_LIVE else "Download", source="Source code",
         facts=["Free", "No ads", "Open source"],
         alt_screens=["Overview with sync status and stats", "List of transferred training days", "Details of a training day with exercises and sets", "Setting up Health Connect", "Settings"],
-        f_kicker="Features", f_h2="Set it up once, then it runs", f_lead="Pensum reads your own training diary in Lanista and writes it to Health Connect, Android's health data store.",
+        f_kicker="Features", f_h2="Set it up once, then it runs", f_lead="Lanista Sync reads your own training diary in Lanista and writes it to Health Connect, Android's health data store.",
         features=[
-            ("sync", "i-teal", "Automatic", "About every six hours Pensum transfers new and changed training days. Or right away at the tap of a button."),
+            ("sync", "i-teal", "Automatic", "About every six hours Lanista Sync transfers new and changed training days. Or right away at the tap of a button."),
             ("dumbbell", "i-coral", "Exercises and sets", "A training day becomes one exercise session with a segment per set: exercise, repetitions, distances and body weight."),
             ("eye", "i-deep", "Transparent", "For every day you see what came from Lanista, how it is stored in Health Connect and what could not be represented. With a preview that writes nothing."),
-            ("heart", "i-amber", "Calories, if you like", "If you turn it on, Pensum estimates the active calories per training day, deliberately conservative and from your body weight in Health Connect."),
+            ("heart", "i-amber", "Calories, if you like", "If you turn it on, Lanista Sync estimates the active calories per training day, deliberately conservative and from your body weight in Health Connect."),
         ],
-        g_kicker="Screenshots", g_h2="What Pensum looks like", g_lead="Material Design 3, in English and German, light and dark.",
+        g_kicker="Screenshots", g_h2="What Lanista Sync looks like", g_lead="Material Design 3, in English and German, light and dark.",
         s_kicker="Three steps", s_h2="From the gym to Health Connect",
         steps=[("Log in", "With your Lanista account, as in the Lanista app. The password is not stored."),
-               ("Allow Health Connect", "Pensum asks once for write access for exercise, weight and distance."),
-               ("Done", "The first sync transfers your recent trainings. After that, Pensum keeps Health Connect up to date on its own.")],
-        p_h2="Your data stays with you", p_lead="Pensum has no server of its own. Your trainings flow only between Lanista and Health Connect on your phone.",
+               ("Allow Health Connect", "Lanista Sync asks once for write access for exercise, weight and distance."),
+               ("Done", "The first sync transfers your recent trainings. After that, Lanista Sync keeps Health Connect up to date on its own.")],
+        p_h2="Your data stays with you", p_lead="Lanista Sync has no server of its own. Your trainings flow only between Lanista and Health Connect on your phone.",
         p_more="Read the privacy policy", privacy_href="../privacy/",
         privacy=[("lock", "No server of its own", "No developer account, no tracking, no analytics, no ads."),
                  ("key", "Password not stored", "It is only used to log in to Lanista. The app keeps a login token, encrypted in the Android Keystore."),
-                 ("shield", "Only its own records", "Pensum never writes to Lanista. In Health Connect it changes and deletes only what it wrote itself.")],
-        c_h2="Give it a try", c_lead="Pensum is free, without ads and open source. You need an account at a gym that uses Lanista.",
+                 ("shield", "Only its own records", "Lanista Sync never writes to Lanista. In Health Connect it changes and deletes only what it wrote itself.")],
+        c_h2="Give it a try", c_lead="Lanista Sync is free, without ads and open source. You need an account at a gym that uses Lanista.",
         footer_note="Unofficial project, not affiliated with Lanista.", footer_links=["Privacy", "Source code", "Changelog", "Report a problem"],
     ),
 }
@@ -138,7 +138,7 @@ def page(t):
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./"><img src="{r}logo.svg" alt="">Pensum</a>
+      <a class="brand" href="./"><img src="{r}logo.svg" alt="">Lanista Sync</a>
       <nav>
         <a class="hide-sm" href="#features">{t["nav"][0]}</a>
         <a class="hide-sm" href="#screenshots">{t["nav"][1]}</a>
@@ -233,7 +233,7 @@ def page(t):
 
   <footer>
     <div class="wrap">
-      <span>© 2026 Pensum. {t["footer_note"]}</span>
+      <span>© 2026 Lanista Sync. {t["footer_note"]}</span>
       <nav>
         <a href="{privacy_href}">{fl[0]}</a>
         <a href="{REPO}">{fl[1]}</a>
