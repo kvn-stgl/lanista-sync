@@ -130,7 +130,7 @@ Locally, without these environment variables, `./gradlew assembleRelease` produc
 
 ## Website and store graphics
 
-The project site at https://kvn-stgl.github.io/pensum/ is served by GitHub Pages from `docs/` on `main` (German at the root, English under `en/`, privacy policy at `privacy/` and `privacy/de/`).
+The project site at https://kvn-stgl.github.io/lanista-sync/ is served by GitHub Pages from `docs/` on `main` (German at the root, English under `en/`, privacy policy at `privacy/` and `privacy/de/`).
 
 - `scripts/site.py` writes `docs/index.html` and `docs/en/index.html` from one template; the texts of both languages live there. Set `PLAY_LIVE = True` once the Play listing is public.
 - `StoreListingTest` renders the Google Play graphics (icon, feature graphic, phone screenshots in German and English) from the real screens into `app/src/main/play/`. `./gradlew recordRoborazziDebug` updates them; CI fails when a screen changed and they are out of date.

@@ -29,5 +29,5 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 ### Changed
 
 
-[Unreleased]: https://github.com/kvn-stgl/pensum/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/kvn-stgl/pensum/releases/tag/v0.1.0
+[Unreleased]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/kvn-stgl/lanista-sync/releases/tag/v0.1.0

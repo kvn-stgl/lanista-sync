@@ -8,7 +8,7 @@ project, with Lanista Sync's colours (docs/assets/site.css).
 """
 from pathlib import Path
 
-REPO = "https://github.com/kvn-stgl/pensum"
+REPO = "https://github.com/kvn-stgl/lanista-sync"
 PLAY = "https://play.google.com/store/apps/details?id=gdn.stieglitz.lanistasync"
 # Until the app is live on Google Play, the download button points to the GitHub releases.
 # Set to True once the listing is public, then run this script again.
@@ -128,11 +128,11 @@ def page(t):
   <meta name="description" content="{t["description"]}">
   <meta name="theme-color" content="#00483f">
   <link rel="icon" href="{r}logo.svg" type="image/svg+xml">
-  <link rel="alternate" hreflang="de" href="https://kvn-stgl.github.io/pensum/">
-  <link rel="alternate" hreflang="en" href="https://kvn-stgl.github.io/pensum/en/">
+  <link rel="alternate" hreflang="de" href="https://kvn-stgl.github.io/lanista-sync/">
+  <link rel="alternate" hreflang="en" href="https://kvn-stgl.github.io/lanista-sync/en/">
   <meta property="og:title" content="{t["title"]}">
   <meta property="og:description" content="{t["description"]}">
-  <meta property="og:image" content="https://kvn-stgl.github.io/pensum/assets/img/feature-{lang}.webp">
+  <meta property="og:image" content="https://kvn-stgl.github.io/lanista-sync/assets/img/feature-{lang}.webp">
   <link rel="stylesheet" href="{r}assets/site.css">
 </head>
 <body>

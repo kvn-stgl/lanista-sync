@@ -12,8 +12,8 @@ What the Play Console asks for Lanista Sync and what to answer. The answers foll
 | Package | `gdn.stieglitz.lanistasync` (kept from the first builds; see README) |
 | Category | Health & Fitness |
 | Default language | German (de-DE), with English (en-US) as a translation |
-| Contact website | https://kvn-stgl.github.io/pensum/ |
-| Privacy policy | https://kvn-stgl.github.io/pensum/privacy/ |
+| Contact website | https://kvn-stgl.github.io/lanista-sync/ |
+| Privacy policy | https://kvn-stgl.github.io/lanista-sync/privacy/ |
 | App access | Needs a Lanista account. Give review a test account or describe the app as "requires an account with a fitness studio that uses Lanista". |
 | Ads | No ads |
 

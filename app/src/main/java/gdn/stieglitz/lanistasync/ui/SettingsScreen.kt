@@ -410,11 +410,11 @@ private fun sourceLabel(ctx: android.content.Context, pkg: String, self: String)
     }.getOrDefault(pkg)
 }
 
-private const val URL_SOURCE = "https://github.com/kvn-stgl/pensum"
-private const val URL_ISSUES = "https://github.com/kvn-stgl/pensum/issues"
-private const val URL_CHANGELOG = "https://github.com/kvn-stgl/pensum/blob/main/CHANGELOG.md"
+private const val URL_SOURCE = "https://github.com/kvn-stgl/lanista-sync"
+private const val URL_ISSUES = "https://github.com/kvn-stgl/lanista-sync/issues"
+private const val URL_CHANGELOG = "https://github.com/kvn-stgl/lanista-sync/blob/main/CHANGELOG.md"
 
-private const val URL_SITE = "https://kvn-stgl.github.io/pensum/"
+private const val URL_SITE = "https://kvn-stgl.github.io/lanista-sync/"
 
 /** The website exists in German and English; the strings hold the paths for the app's language. */
 @Composable

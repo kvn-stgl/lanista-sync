@@ -68,8 +68,8 @@ Lanista Sync richtet sich nicht an Kinder.
 
 ## Änderungen
 
-Änderungen an dieser Erklärung erscheinen auf dieser Seite mit neuem Datum. Frühere Fassungen stehen in der [Historie des Repositorys](https://github.com/kvn-stgl/pensum/commits/main/docs/PRIVACY.de.md).
+Änderungen an dieser Erklärung erscheinen auf dieser Seite mit neuem Datum. Frühere Fassungen stehen in der [Historie des Repositorys](https://github.com/kvn-stgl/lanista-sync/commits/main/docs/PRIVACY.de.md).
 
 ## Kontakt
 
-Fragen und Anliegen: [Issue auf GitHub anlegen](https://github.com/kvn-stgl/pensum/issues) oder die Kontaktadresse im Google-Play-Eintrag nutzen.
+Fragen und Anliegen: [Issue auf GitHub anlegen](https://github.com/kvn-stgl/lanista-sync/issues) oder die Kontaktadresse im Google-Play-Eintrag nutzen.
