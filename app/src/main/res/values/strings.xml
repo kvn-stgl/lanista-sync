@@ -274,4 +274,24 @@
     <string name="theme_dark">Dark</string>
     <string name="dynamic_color">Wallpaper colours</string>
     <string name="dynamic_color_sub">Use the colours of your wallpaper instead of the %1$s palette</string>
+
+    <!-- Overview: activity strip -->
+    <plurals name="activity_description">
+        <item quantity="one">%d training day in the last 30 days</item>
+        <item quantity="other">%d training days in the last 30 days</item>
+    </plurals>
+
+    <!-- First-run guide -->
+    <string name="onboarding_welcome_title">Your training, everywhere</string>
+    <string name="onboarding_welcome_text">%1$s copies your Lanista training diary to Health Connect. Google Fit, Fitbit, Samsung Health and other apps can then show it.</string>
+    <string name="onboarding_hc_title">Allow Health Connect</string>
+    <string name="onboarding_hc_text">The app writes exercise sessions, body weight and distances. It only reads your body weight, and only if you allow it.</string>
+    <string name="onboarding_hc_granted">Permissions granted</string>
+    <string name="onboarding_ready_title">Ready to go</string>
+    <string name="onboarding_ready_text">The first sync transfers your recent trainings. After that the app keeps Health Connect up to date on its own, about every six hours.</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_first_sync">Start first sync</string>
+    <string name="onboarding_done">Done</string>
+    <string name="onboarding_page">Page %1$d of %2$d</string>
 </resources>

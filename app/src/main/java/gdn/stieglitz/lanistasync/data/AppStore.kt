@@ -88,6 +88,10 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     suspend fun setThemeMode(mode: ThemeMode) { ds.edit { it[KEY_THEME_MODE] = mode.name } }
     suspend fun setDynamicColor(on: Boolean) { ds.edit { it[KEY_DYNAMIC_COLOR] = on } }
 
+    /** The first-run guide was finished or skipped */
+    val onboardingDone: Flow<Boolean> = ds.data.map { it[KEY_ONBOARDING_DONE] ?: false }
+    suspend fun setOnboardingDone() { ds.edit { it[KEY_ONBOARDING_DONE] = true } }
+
     val estimateCalories: Flow<Boolean> = ds.data.map { it[KEY_CALORIES] ?: false }
     suspend fun setEstimateCalories(on: Boolean) { ds.edit { it[KEY_CALORIES] = on } }
 
@@ -150,6 +154,7 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
         private val KEY_DEBUG = androidx.datastore.preferences.core.booleanPreferencesKey("debug_mode")
         private val KEY_CALORIES = androidx.datastore.preferences.core.booleanPreferencesKey("estimate_calories")
         private val KEY_WEIGHT_CACHE = stringPreferencesKey("hc_weight_cache")
+        private val KEY_ONBOARDING_DONE = androidx.datastore.preferences.core.booleanPreferencesKey("onboarding_done")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_DYNAMIC_COLOR = androidx.datastore.preferences.core.booleanPreferencesKey("dynamic_color")
     }

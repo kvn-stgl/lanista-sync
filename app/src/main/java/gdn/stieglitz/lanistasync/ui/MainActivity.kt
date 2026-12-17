@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Stay on the splash until the theme and the login state are known: no flash of the
         // wrong theme or of the login screen for a logged-in user
-        splash.setKeepOnScreenCondition { vm.appearance.value == null || vm.loggedIn.value == null }
+        splash.setKeepOnScreenCondition { vm.appearance.value == null || vm.loggedIn.value == null || vm.onboardingDone.value == null }
         splash.setOnExitAnimationListener { provider ->
             // Let the icon animation finish first; data usually loads within a few ms.
             // Start time is epoch ms on Android 12+, 0 below (no icon animation there).
@@ -91,11 +91,21 @@ class MainActivity : ComponentActivity() {
             }
             PensumTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    AnimatedContent(vm.loggedIn.collectAsStateWithLifecycle().value, transitionSpec = Motion.screen(), label = "root") {
+                    val loggedIn = vm.loggedIn.collectAsStateWithLifecycle().value
+                    val onboardingDone = vm.onboardingDone.collectAsStateWithLifecycle().value
+                    val root = when {
+                        loggedIn == null || onboardingDone == null -> Root.LOADING
+                        !loggedIn -> Root.LOGIN
+                        // Only the stored flag decides (users with data at start count as done, see MainViewModel)
+                        !onboardingDone -> Root.ONBOARDING
+                        else -> Root.APP
+                    }
+                    AnimatedContent(root, transitionSpec = Motion.screen(), label = "root") {
                         when (it) {
-                            null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                            false -> LoginScreen(vm)
-                            true -> AppRoot(vm)
+                            Root.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                            Root.LOGIN -> LoginScreen(vm)
+                            Root.ONBOARDING -> OnboardingScreen(vm)
+                            Root.APP -> AppRoot(vm)
                         }
                     }
                 }
@@ -103,6 +113,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private enum class Root { LOADING, LOGIN, ONBOARDING, APP }
 
 enum class Tab(@StringRes val title: Int, val icon: ImageVector) {
     OVERVIEW(R.string.tab_overview, Icons.Filled.Home),

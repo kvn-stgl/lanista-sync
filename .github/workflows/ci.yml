@@ -24,8 +24,8 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Lint, unit tests, debug APK
-        run: ./gradlew --continue lintDebug testDebugUnitTest assembleDebug
+      - name: Lint, unit tests, screenshots, debug APK
+        run: ./gradlew --continue lintDebug verifyRoborazziDebug assembleDebug
 
       - name: Summarize test results
         if: always()
@@ -39,6 +39,7 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.*
+            app/build/outputs/roborazzi/
           if-no-files-found: ignore
 
       - name: Upload debug APK

@@ -30,6 +30,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val debugMode = c.store.debugMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val estimateCalories = c.store.estimateCalories.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val cachedWeight = c.store.cachedWeight.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /**
+     * Users who already had data when the app started (updated from a version without the
+     * guide) count as onboarded. Decided once at start, so a sync during the guide or a later
+     * purge does not change it.
+     */
+    private val hadDataAtStart = c.ledgerStore.flow.value.days.isNotEmpty()
+
+    /** null until read; the guide shows while this is false (see MainActivity) */
+    val onboardingDone: StateFlow<Boolean?> = c.store.onboardingDone.map { it || hadDataAtStart }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     /** null until read, so the first frame does not flash the wrong theme */
     val appearance: StateFlow<Appearance?> = c.store.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -65,6 +75,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshHealth()
         // Checks the stored token; if unusable it is removed and the login screen appears
         viewModelScope.launch { c.store.token() }
+        // Store it, so the decision holds after a purge empties the ledger
+        if (hadDataAtStart) viewModelScope.launch { c.store.setOnboardingDone() }
     }
 
     fun refreshHealth() {
@@ -96,6 +108,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun logout() = viewModelScope.launch { c.store.clearToken() }
     fun setWindow(days: Int) = viewModelScope.launch { c.store.setWindowDays(days) }
     fun setDebugMode(on: Boolean) = viewModelScope.launch { c.store.setDebugMode(on) }
+    /** Ends the first-run guide; [startSync] runs the first sync right away. */
+    fun finishOnboarding(startSync: Boolean) = viewModelScope.launch {
+        c.store.setOnboardingDone()
+        if (startSync && _permissionsOk.value) syncNow()
+    }
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { c.store.setThemeMode(mode) }
     fun setDynamicColor(on: Boolean) = viewModelScope.launch { c.store.setDynamicColor(on) }
     /** Reads the weight in the foreground and caches it for background runs. */

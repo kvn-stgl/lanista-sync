@@ -78,6 +78,13 @@ UI text lives in `app/src/main/res/values/strings.xml` (English, the default) an
 ./gradlew lintDebug testDebugUnitTest
 ```
 
+Screenshot tests render the screens with made-up sample data (light, dark, German) and compare them with the reference images in `app/src/test/screenshots`:
+
+```bash
+./gradlew verifyRoborazziDebug   # compare (CI)
+./gradlew recordRoborazziDebug   # after an intended UI change: update the references
+```
+
 JVM unit tests for the mapping and the sync engine against a simulated Lanista (Ktor `MockEngine`) and a simulated Health Connect. No requests go to real servers. Covered among others: change detection, deletions, time window, expired token, preview without writes, calorie estimate, and that the password and token never end up in the log.
 
 ## CI and release (GitHub Actions)

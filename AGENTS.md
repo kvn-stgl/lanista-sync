@@ -6,12 +6,16 @@ Guide for coding agents (and humans) working on Pensum. For what the app does, s
 
 ```bash
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # or any JDK 17+
-./gradlew lintDebug testDebugUnitTest assembleDebug
+./gradlew lintDebug verifyRoborazziDebug assembleDebug
 ```
+
+`verifyRoborazziDebug` runs all unit tests and compares the screenshots.
 
 - Run all three before you call a change done. CI runs the same tasks.
 - Lint treats **warnings as errors** (`app/build.gradle.kts`). Fix the cause; do not add suppressions or baseline entries without a reason in a comment.
 - Unit tests are plain JVM tests (`app/src/test`). There are no instrumented tests; anything that needs a device must be checked by hand and said so.
+- Screenshot tests (Roborazzi on Robolectric, `ScreenshotTest.kt`) render the screens with made-up `SampleData` in light, dark and German. CI runs `verifyRoborazziDebug`; after an intended UI change run `./gradlew recordRoborazziDebug`, look at the images in `app/src/test/screenshots` and commit them.
+- Screens are split into a stateless `...Content(ui, actions)` and a thin `...Screen(vm)` that wires the ViewModel, so they can be rendered without Lanista or Health Connect. Keep it that way for new screens.
 - `compileSdk` is 37.2 (`minorApiLevel = 2`), required by Compose 1.13. Do not lower it.
 
 ## Language

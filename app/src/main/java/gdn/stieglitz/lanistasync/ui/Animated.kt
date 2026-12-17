@@ -7,7 +7,11 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.res.painterResource
+import gdn.stieglitz.lanistasync.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -15,6 +19,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
+
+/**
+ * When true, [AnimatedIllustration] draws the finished still picture instead of animating.
+ * Screenshot tests set it: Robolectric does not run the drawable's animators.
+ */
+val LocalStillIllustrations = staticCompositionLocalOf { false }
+
+/** The still drawable behind each animation, i.e. its finished state. */
+@DrawableRes
+private fun stillOf(@DrawableRes avd: Int): Int = when (avd) {
+    R.drawable.avd_connect -> R.drawable.ill_connect
+    R.drawable.avd_success -> R.drawable.ill_success
+    R.drawable.avd_error -> R.drawable.ill_error
+    R.drawable.avd_empty -> R.drawable.ill_empty
+    R.drawable.avd_health -> R.drawable.ill_health
+    R.drawable.avd_splash -> R.drawable.ic_launcher_foreground
+    else -> avd
+}
 
 /**
  * Plays one of the generated animated vector drawables (tools/gen_anim.py), decorative.
@@ -32,6 +54,10 @@ fun AnimatedIllustration(
     aspectRatio: Float = 3f / 2f,
     playKey: Any? = null,
 ) {
+    if (LocalStillIllustrations.current) {
+        Image(painterResource(stillOf(avd)), contentDescription = null, modifier = modifier.aspectRatio(aspectRatio))
+        return
+    }
     val ctx = LocalContext.current
     // LocalResources follows configuration changes (and the app's night override)
     val res = LocalResources.current

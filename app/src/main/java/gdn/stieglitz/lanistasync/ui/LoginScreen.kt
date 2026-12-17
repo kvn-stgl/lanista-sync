@@ -50,6 +50,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun LoginScreen(vm: MainViewModel) {
     val state by vm.loginState.collectAsStateWithLifecycle()
+    LoginContent(state, vm::login)
+}
+
+@Composable
+fun LoginContent(state: LoginState, onLogin: (email: String, password: String, studioId: Int?) -> Unit) {
     val email = rememberTextFieldState()
     val password = rememberTextFieldState()
     val bu = rememberTextFieldState()
@@ -105,7 +110,7 @@ fun LoginScreen(vm: MainViewModel) {
                 }
                 Button(
                     onClick = {
-                        vm.login(email.text.toString(), password.text.toString(), bu.text.toString().toIntOrNull())
+                        onLogin(email.text.toString(), password.text.toString(), bu.text.toString().toIntOrNull())
                         password.clearText()
                     },
                     enabled = state !is LoginState.Running && email.text.isNotBlank() && password.text.isNotEmpty(),

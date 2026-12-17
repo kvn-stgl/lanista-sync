@@ -88,7 +88,12 @@ fun TrainingsScreen(vm: MainViewModel) {
                 EmptyState(R.drawable.avd_empty, stringResource(R.string.empty_trainings))
             }
             days.groupBy { it.day.take(7) }.forEach { (_, monthDays) ->
-                item(key = "h-${mode}-${monthDays.first().day.take(7)}") { SectionTitle(Fmt.month(monthDays.first().day), Modifier.animateItem()) }
+                // Month header stays at the top while its days scroll by
+                stickyHeader(key = "h-${mode}-${monthDays.first().day.take(7)}") {
+                    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+                        SectionTitle(Fmt.month(monthDays.first().day))
+                    }
+                }
                 items(monthDays, key = { "d-$mode-${it.day}" }) { d -> DayCard(d, Modifier.animateItem()) { selected = d.day } }
             }
             val weights = shownLedger.weights.values.sortedByDescending { it.date }

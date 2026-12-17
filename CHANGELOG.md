@@ -12,6 +12,9 @@ All notable changes to Pensum. The format follows [Keep a Changelog](https://kee
 - Animated illustrations: data travels to Health Connect while syncing, a check draws itself on success, the icon fills its ring on the login screen. They respect the system animation setting.
 - Animated splash screen: the ring fills around the dumbbell, then the app fades in. It stays until the theme and login state are loaded, so there is no flash of the wrong screen.
 - Motion: tabs slide in from the side you tapped, numbers count up, the sync status and button change smoothly, list entries move into place, cards respond to touch. All of it follows the system animation setting.
+- Redesigned overview: status card with illustration and a large sync button, a strip of the last 30 days, stats with icons. Stats appear once something was transferred.
+- First-run guide after the first login: what the app does, Health Connect permissions, first sync.
+- Month headers stay visible while scrolling through the trainings.
 - Appearance settings: light, dark or system theme, and optional wallpaper colours (Android 12 and later).
 
 ### Changed
