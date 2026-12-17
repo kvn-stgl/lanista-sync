@@ -6,12 +6,15 @@ on:
   push:
     tags: ['v*.*.*']
 
+# Least privilege: only the publish job can write to the repo, and it never sees the
+# signing secrets. Third-party actions, here and in .github/actions/setup, are pinned to
+# commit SHAs (Dependabot updates them).
 permissions:
-  contents: write   # to create the GitHub release
+  contents: read
 
 jobs:
-  release:
-    name: Signed release APK
+  build:
+    name: Signed release APK and AAB
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -21,14 +24,20 @@ jobs:
         id: version
         run: |
           tag="${GITHUB_REF_NAME}"
-          if [[ ! "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Tag '$tag' is not in the form vX.Y.Z"; exit 1
+          # Each part 0 to 99 without leading zeros, so versionCode = X*10000 + Y*100 + Z
+          # stays unique and increasing (v0.1.100 would collide with v0.2.0).
+          part='(0|[1-9][0-9]?)'
+          if [[ ! "$tag" =~ ^v${part}\.${part}\.${part}$ ]]; then
+            echo "::error::Tag '$tag' is not in the form vX.Y.Z with parts from 0 to 99"; exit 1
           fi
           code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
           echo "name=${tag#v}" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Version ${tag#v}, versionCode $code"
 
+      - uses: ./.github/actions/setup
+
+      # After the setup, so as little code as possible runs while the key file exists
       - name: Restore keystore from secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -39,37 +48,64 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - uses: ./.github/actions/setup
-
-      - name: Lint, tests, release APK
+      # verifyRoborazziDebug runs all unit tests and compares the screenshots
+      - name: Lint, tests, release APK and AAB
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: >
-          ./gradlew lintRelease testDebugUnitTest assembleRelease
+          ./gradlew lintRelease verifyRoborazziDebug assembleRelease bundleRelease
           -PversionName=${{ steps.version.outputs.name }}
           -PversionCode=${{ steps.version.outputs.code }}
 
-      - name: Verify signature and name files
-        id: apk
+      - name: Verify signatures and name files
+        id: files
         run: |
-          apksigner="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)/apksigner"
-          src=app/build/outputs/apk/release/app-release.apk
-          "$apksigner" verify --print-certs "$src"
-          out="pensum-${{ steps.version.outputs.name }}.apk"
-          cp "$src" "$out"
-          sha256sum "$out" > "$out.sha256"
-          echo "file=$out" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          name="pensum-${{ steps.version.outputs.name }}"
+          "$build_tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          # Captured first: grep -q in a pipe would end it early and fail the step with SIGPIPE
+          aab_check="$(jarsigner -verify app/build/outputs/bundle/release/app-release.aab)"
+          echo "$aab_check"
+          grep -q "jar verified" <<<"$aab_check"
+          cp app/build/outputs/apk/release/app-release.apk "$name.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$name.aab"
+          sha256sum "$name.apk" "$name.aab" > "$name.sha256"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
 
       - name: Remove keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
-      - uses: softprops/action-gh-release@v3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: |
+            ${{ steps.files.outputs.name }}.apk
+            ${{ steps.files.outputs.name }}.aab
+            ${{ steps.files.outputs.name }}.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # to create the GitHub release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
-            ${{ steps.apk.outputs.file }}
-            ${{ steps.apk.outputs.file }}.sha256
+            pensum-*.apk
+            pensum-*.aab
+            pensum-*.sha256
           generate_release_notes: true
           fail_on_unmatched_files: true

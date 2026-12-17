@@ -91,15 +91,15 @@ JVM unit tests for the mapping and the sync engine against a simulated Lanista (
 
 | Workflow | Trigger | What happens |
 |---|---|---|
-| [CI](.github/workflows/ci.yml) | push to `main`, pull requests, manual | Gradle wrapper validation, Android lint (warnings are errors), unit tests with a summary in the run, debug APK as an artifact (14 days) |
-| [Release](.github/workflows/release.yml) | tag `vX.Y.Z` | lint, tests, signed release APK shrunk with R8, signature check, GitHub release with APK and SHA-256 |
+| [CI](.github/workflows/ci.yml) | push to `main`, pull requests, manual | Gradle wrapper validation, Android lint (warnings are errors), unit and screenshot tests with a summary in the run, debug APK as an artifact (14 days) |
+| [Release](.github/workflows/release.yml) | tag `vX.Y.Z` | lint, tests, signed release APK and App Bundle shrunk with R8, signature checks, GitHub release with APK, AAB and SHA-256. Building and publishing are separate jobs: only the publish job may write to the repo, and it never sees the signing secrets. |
 | [Dependabot](.github/dependabot.yml) | weekly | grouped update PRs for Gradle dependencies and actions |
 
 The shared setup (JDK 21, Android SDK with platform 37.2, Gradle cache) lives in [.github/actions/setup](.github/actions/setup/action.yml).
 
 ### Set up releases (once)
 
-1. Create a keystore and **keep it safe**. If it is lost, installed versions can no longer be updated:
+1. Create a keystore and **keep it safe**. For Google Play it is the *upload key*: Play App Signing keeps the actual app signing key, and a lost upload key can be reset through Play support. For APKs installed from GitHub it is the signing key itself; if it is lost, those installs can no longer be updated:
    ```bash
    keytool -genkeypair -keystore release.jks -alias pensum \
      -keyalg RSA -keysize 4096 -validity 10000
@@ -117,7 +117,7 @@ The shared setup (JDK 21, Android SDK with platform 37.2, Gradle cache) lives in
    ```bash
    git tag v0.2.0 && git push origin v0.2.0
    ```
-   `versionName` becomes `0.2.0`, `versionCode` becomes `X*10000 + Y*100 + Z` (here 200).
+   `versionName` becomes `0.2.0`, `versionCode` becomes `X*10000 + Y*100 + Z` (here 200). Each part must be between 0 and 99, so version codes stay unique and increasing.
 
 Locally, without these environment variables, `./gradlew assembleRelease` produces an unsigned release APK. With `SIGNING_KEYSTORE_PATH`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` set, it is signed.
 
@@ -127,6 +127,7 @@ Locally, without these environment variables, `./gradlew assembleRelease` produc
 - [docs/MAPPING.md](docs/MAPPING.md): how Lanista data is mapped to Health Connect.
 - [AGENTS.md](AGENTS.md): conventions for coding agents and contributors.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [PLAY.md](PLAY.md): one-time Google Play Console setup (Health Connect declaration, data safety).
 
 ## Artwork
 

@@ -15,7 +15,8 @@ updates:
         patterns: ['com.android.tools.build*']
 
   - package-ecosystem: github-actions
-    directory: /
+    # The composite setup action pins its own actions; Dependabot only finds them when listed
+    directories: ['/', '/.github/actions/setup']
     schedule:
       interval: weekly
     groups:
