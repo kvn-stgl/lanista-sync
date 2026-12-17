@@ -4,11 +4,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -222,17 +219,7 @@ fun ClickableRow(text: String, sub: String? = null, icon: ImageVector? = null, o
     }
 }
 
-/** One of the generated illustrations (tools/gen_art.py), decorative, 3:2. */
-@Composable
-fun Illustration(@DrawableRes id: Int, modifier: Modifier = Modifier) {
-    Image(
-        painterResource(id),
-        contentDescription = null,
-        modifier = modifier.aspectRatio(3f / 2f),
-    )
-}
-
-/** Centred illustration with a short text, for lists that have nothing to show yet. */
+/** Centred animated illustration (an avd_* drawable) with a short text, for lists that have nothing to show yet. */
 @Composable
 fun EmptyState(@DrawableRes illustration: Int, text: String, modifier: Modifier = Modifier) {
     Column(
@@ -240,7 +227,7 @@ fun EmptyState(@DrawableRes illustration: Int, text: String, modifier: Modifier 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.md),
     ) {
-        Illustration(illustration, Modifier.widthIn(max = 240.dp).fillMaxWidth(0.7f))
+        AnimatedIllustration(illustration, Modifier.widthIn(max = 240.dp).fillMaxWidth(0.7f), loop = true)
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,

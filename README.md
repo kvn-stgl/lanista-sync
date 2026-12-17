@@ -127,9 +127,10 @@ The app icon and the illustrations (`app/src/main/res/drawable/ic_launcher_*.xml
 
 ```bash
 python3 tools/gen_art.py app/src/main/res build/art
+python3 tools/gen_anim.py app/src/main/res
 ```
 
-Change the scenes in the script and regenerate; do not edit the generated XML by hand.
+[tools/gen_anim.py](tools/gen_anim.py) writes the animated versions (`avd_*.xml`), which animate the named groups and paths of those drawables. Change the scenes in the scripts and regenerate; do not edit the generated XML by hand. The app plays them with `AnimatedIllustration` (`ui/Animated.kt`); with system animations off they show the finished picture.
 
 ## Known limitations
 

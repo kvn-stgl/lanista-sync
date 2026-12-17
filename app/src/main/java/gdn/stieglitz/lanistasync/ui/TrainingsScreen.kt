@@ -85,7 +85,7 @@ fun TrainingsScreen(vm: MainViewModel) {
             if (mode == 1) item { PreviewHeader(vm, preview) }
             val days = shownLedger.days.values.sortedByDescending { it.day }
             if (mode == 0 && days.isEmpty()) item {
-                EmptyState(R.drawable.ill_empty, stringResource(R.string.empty_trainings))
+                EmptyState(R.drawable.avd_empty, stringResource(R.string.empty_trainings))
             }
             days.groupBy { it.day.take(7) }.forEach { (_, monthDays) ->
                 item(key = "h-${mode}-${monthDays.first().day.take(7)}") { SectionTitle(Fmt.month(monthDays.first().day)) }

@@ -79,13 +79,16 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.weight(1f),
                     )
-                    Illustration(
+                    // Data in flight while syncing or before the first sync; check or wiggle once per result
+                    AnimatedIllustration(
                         when {
-                            running || report == null -> R.drawable.ill_connect
-                            ok == true -> R.drawable.ill_success
-                            else -> R.drawable.ill_error
+                            running || report == null -> R.drawable.avd_connect
+                            ok == true -> R.drawable.avd_success
+                            else -> R.drawable.avd_error
                         },
                         Modifier.width(120.dp),
+                        loop = running || report == null,
+                        playKey = report?.finishedAtEpochMs,
                     )
                 }
                 if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -140,7 +143,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
             SectionTitle(stringResource(R.string.recent_title), Modifier.weight(1f))
             if (ledger.days.isNotEmpty()) TextButton(onClick = openTrainings) { Text(stringResource(R.string.show_all)) }
         }
-        if (latest.isEmpty()) EmptyState(R.drawable.ill_empty, stringResource(R.string.nothing_transferred))
+        if (latest.isEmpty()) EmptyState(R.drawable.avd_empty, stringResource(R.string.nothing_transferred))
         latest.forEach { DayCard(it, onClick = openTrainings) }
         Spacer(Modifier.height(16.dp))
     }
@@ -179,7 +182,7 @@ fun HealthConnectCard(vm: MainViewModel, availability: HealthConnectGateway.Avai
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
         Column(Modifier.padding(16.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Illustration(R.drawable.ill_health, Modifier.fillMaxWidth(0.7f))
+            AnimatedIllustration(R.drawable.avd_health, Modifier.fillMaxWidth(0.7f), loop = true)
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.hc_setup_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer)

@@ -1,7 +1,6 @@
 package gdn.stieglitz.lanistasync.ui
 
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import gdn.stieglitz.lanistasync.ui.theme.Brand
-import androidx.compose.ui.res.painterResource
 import gdn.stieglitz.lanistasync.R
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -66,9 +64,9 @@ fun LoginScreen(vm: MainViewModel) {
             contentAlignment = Alignment.BottomStart,
         ) {
             Column(Modifier.statusBarsPadding().padding(24.dp)) {
-                // App icon foreground; its content sits in the inner third, hence the large size
-                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
-                    modifier = Modifier.size(96.dp).offset(x = (-20).dp, y = 8.dp))
+                // Icon foreground (ring fills, dumbbell pops in); its content sits in the inner
+                // two thirds, hence the size and the offset that aligns it with the text
+                AnimatedIllustration(R.drawable.avd_splash, Modifier.size(96.dp).offset(x = (-20).dp, y = 8.dp), aspectRatio = 1f)
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = Color.White)
                 Text(stringResource(R.string.login_tagline), style = MaterialTheme.typography.titleMedium,
                     color = Color.White.copy(alpha = 0.9f))
@@ -77,6 +75,7 @@ fun LoginScreen(vm: MainViewModel) {
 
         ElevatedCard(Modifier.padding(16.dp).fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AnimatedIllustration(R.drawable.avd_connect, Modifier.fillMaxWidth(0.6f).align(Alignment.CenterHorizontally), loop = true)
                 Text(stringResource(R.string.login_title), style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     state = email,
