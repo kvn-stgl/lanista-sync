@@ -1,8 +1,26 @@
-# Lanista Sync
+<p align="center">
+  <img src="docs/logo.svg" width="112" height="112" alt="Lanista Sync logo">
+</p>
+
+<h1 align="center">Lanista Sync</h1>
+
+<p align="center">
+  <a href="https://github.com/kvn-stgl/lanista-sync/releases/latest">Download the latest release</a>
+  ·
+  <a href="https://kvn-stgl.github.io/lanista-sync/">Website</a>
+</p>
 
 **Lanista trainings to Health Connect.** Android app that copies your own training diary from **Lanista** to **Health Connect**. From there, Google Fit, Fitbit, Samsung Health and other apps can read it.
 
 > Unofficial personal project, not affiliated with Lanista. The app uses the same interface as the Lanista app, and only for your own account. If Lanista changes its app, the sync may break without warning.
+
+> Status: v0.1, available as a signed APK on [GitHub Releases](https://github.com/kvn-stgl/lanista-sync/releases/latest). See [CHANGELOG.md](CHANGELOG.md).
+
+<p>
+  <img src="app/src/test/screenshots/overview_light.png" width="240" alt="Overview with sync status and recent trainings">
+  <img src="app/src/test/screenshots/trainings.png" width="240" alt="Trainings by month">
+  <img src="app/src/test/screenshots/settings.png" width="240" alt="Settings">
+</p>
 
 ## Features
 
