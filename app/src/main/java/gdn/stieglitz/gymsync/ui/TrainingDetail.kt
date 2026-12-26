@@ -43,7 +43,6 @@ import gdn.stieglitz.gymsync.data.LedgerDay
 import gdn.stieglitz.gymsync.data.LedgerExercise
 import gdn.stieglitz.gymsync.data.LedgerSet
 import gdn.stieglitz.gymsync.data.LedgerStatus
-import gdn.stieglitz.gymsync.data.MetricKind
 import gdn.stieglitz.gymsync.data.SourceId
 import gdn.stieglitz.gymsync.ui.theme.spacing
 
@@ -138,6 +137,7 @@ private fun ExerciseCard(ex: LedgerExercise, endurance: Boolean, debugMode: Bool
                 Text(ex.name ?: stringResource(R.string.exercise_fallback, ex.exerciseId), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (single != null) Text(Fmt.time(single.time), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
+            MetricCharts(ex.metrics)
             ex.sets.forEachIndexed { i, s ->
                 if (single != null) {
                     if (s.count != null) ValueRow(stringResource(if (s.trainingUnit == 0) R.string.metric_repetitions else R.string.metric_duration), countText(s))
@@ -154,11 +154,9 @@ private fun ExerciseCard(ex: LedgerExercise, endurance: Boolean, debugMode: Bool
             }
             ex.metrics.forEach { m ->
                 val label = metricLabel(m.kind)?.let { stringResource(it) } ?: m.name.orEmpty()
-                val unit = m.unit.ifEmpty { if (m.kind == MetricKind.ENERGY) "kcal" else "" }
-                fun text(v: Double) = "${metricNumber(m.kind, v)} $unit".trim()
-                val max = m.max?.let { stringResource(R.string.metric_max, text(it)) }
+                val max = m.max?.let { stringResource(R.string.metric_max, metricText(m, it)) }
                 val main = m.total ?: m.avg
-                if (main != null) ValueRow(label, text(main), max) else if (max != null) ValueRow(label, max)
+                if (main != null) ValueRow(label, metricText(m, main), max) else if (max != null) ValueRow(label, max)
             }
         }
     }

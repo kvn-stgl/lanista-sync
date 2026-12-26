@@ -65,7 +65,7 @@ Im privaten Speicher der App liegen:
 - das verschlüsselte Anmelde-Token für Lanista;
 - verschlüsselt E-Mail-Adresse und Passwort für Technogym, wenn du Technogym verbindest;
 - deine Einstellungen (Zeitraum, Darstellung, Kalorienschätzung an oder aus);
-- ein Protokoll der übertragenen Trainings (Übungen, Sätze, Durchschnitte der Gerätewerte und wie sie in Health Connect stehen), um Änderungen in den Diensten zu erkennen und dir zu zeigen, was übertragen wurde;
+- ein Protokoll der übertragenen Trainings (Übungen, Sätze, Durchschnitte und zeitlicher Verlauf der Gerätewerte, etwa der Herzfrequenz, und wie sie in Health Connect stehen), um Änderungen in den Diensten zu erkennen und dir zu zeigen, was übertragen wurde;
 - das zuletzt aus Health Connect gelesene Körpergewicht, für die Kalorienschätzung beim automatischen Sync;
 - ein Diagnoseprotokoll mit höchstens den letzten 1.000 Ereignissen und höchstens 1 MB (Anfragen an die Dienste und Sync-Entscheidungen), ohne Passwörter und Tokens. Du kannst es im Entwicklermodus ansehen.
 

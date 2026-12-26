@@ -4,6 +4,10 @@ All notable changes to Gym Sync. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- Training details show a graph of heart rate, power, cadence, speed, incline and level of a cardio machine, with average and maximum. Touch it to see time and value. For trainings already transferred, the next sync adds it within the sync period.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

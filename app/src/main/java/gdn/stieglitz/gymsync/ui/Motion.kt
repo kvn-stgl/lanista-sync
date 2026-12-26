@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -51,6 +52,9 @@ object Motion {
             (slideOutVertically(tween(SHORT)) { -it / 2 } + fadeOut(tween(SHORT))) using
             SizeTransform(clip = false)
     }
+
+    /** A graph that draws itself. */
+    fun <T> reveal(): FiniteAnimationSpec<T> = tween(LONG, easing = FastOutSlowInEasing)
 
     /** Whole screens (login, app): a soft fade with a slight zoom in. */
     fun <S> screen(): AnimatedContentTransitionScope<S>.() -> ContentTransform = {

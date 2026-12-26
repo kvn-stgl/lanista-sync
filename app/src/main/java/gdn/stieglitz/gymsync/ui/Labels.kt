@@ -13,6 +13,7 @@ import gdn.stieglitz.gymsync.data.Issue
 import gdn.stieglitz.gymsync.data.IssueKind
 import gdn.stieglitz.gymsync.data.LanistaException
 import gdn.stieglitz.gymsync.data.MfaRequiredException
+import gdn.stieglitz.gymsync.data.LedgerMetric
 import gdn.stieglitz.gymsync.data.MetricKind
 import gdn.stieglitz.gymsync.data.SourceId
 import gdn.stieglitz.gymsync.data.SourceReport
@@ -89,6 +90,10 @@ fun metricNumber(kind: MetricKind, value: Double): String = when (kind) {
     MetricKind.OTHER -> Fmt.num(value)
     else -> Fmt.num(Math.round(value).toDouble())
 }
+
+/** With its unit, if it has one. */
+fun metricText(m: LedgerMetric, value: Double): String =
+    "${metricNumber(m.kind, value)} ${m.unit.ifEmpty { if (m.kind == MetricKind.ENERGY) "kcal" else "" }}".trim()
 
 @Composable
 fun issueText(issue: Issue): String = when (issue.kind) {

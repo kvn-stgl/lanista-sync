@@ -106,6 +106,7 @@ One visit becomes one or more sessions in a row. Each cardio machine is its own 
 | floors | `FloorsClimbedRecord` | `technogym-floors-<idCr>-<n>` |
 
 - **No Health Connect type:** incline, level, stroke rate of a rower, turns of an elliptical, load per set. Average and maximum go into the session notes and the ledger.
+- **Graph:** the ledger keeps heart rate, power, cadence, speed, incline and level as up to 120 averages of equal parts of the exercise (the highest reading stays as it is). Parts without a reading, such as a strap without contact, stay empty. The app does not read them back from Health Connect.
 - **Only an average, no series:** goes into the notes. The app does not invent a series from it.
 - **Exercise type:** from `equipmentType`: treadmill, stair climber, elliptical, stationary bike, rower, else "other workout".
 - **Times:** `doneOn` is the end of an exercise. A cardio machine starts its duration earlier, everything else when the exercise before it ended. A set lasts 45 s (assumption), counted back from the end of the exercise with the recorded rests in between.

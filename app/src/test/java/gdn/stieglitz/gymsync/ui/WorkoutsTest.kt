@@ -1,6 +1,8 @@
 package gdn.stieglitz.gymsync.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -124,8 +126,9 @@ class WorkoutsTest {
     @Test
     fun `details show what the machine measured, and every session once opened`() {
         compose.setContent { GymSyncTheme { DayDetail(SampleData.technogym(0, strength = true), debugMode = false) } }
-        compose.onNodeWithText("Heart rate", substring = true).assertExists()
-        compose.onNodeWithText("138 bpm", substring = true).assertExists()
+        // Once to choose the graph, once with its numbers
+        compose.onAllNodesWithText("Heart rate").assertCountEquals(2)
+        compose.onNodeWithText("138 bpm").assertExists()
         compose.onNodeWithText("Not representable in Health Connect").assertDoesNotExist()
         compose.onNodeWithText("As stored in Health Connect").performScrollTo().performClick()
         compose.onNodeWithText("Stair climber,", substring = true).assertExists()

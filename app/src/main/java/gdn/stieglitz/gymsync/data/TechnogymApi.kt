@@ -298,6 +298,10 @@ data class TechnogymCardioLog(
     fun heartRate(): List<Reading> = analytics?.hr.orEmpty()
         .mapNotNull { h -> h.hr.number()?.takeIf { it in 1.0..300.0 }?.let { Reading(h.t, it) } }.clean()
 
+    /** When the strap had no contact: the last heart rate does not hold any longer from there. */
+    fun heartRateLost(): List<Double> = analytics?.hr.orEmpty()
+        .filter { h -> h.hr.number()?.takeIf { it in 1.0..300.0 } == null }.map { it.t }
+
     val channels: List<String> get() = analytics?.descriptor.orEmpty().mapNotNull { it.name }
 
     data class Reading(val t: Double, val value: Double)

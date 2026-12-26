@@ -5,6 +5,7 @@ import androidx.health.connect.client.records.ExerciseSegment as S
 import gdn.stieglitz.gymsync.data.Issue
 import gdn.stieglitz.gymsync.data.IssueKind
 import gdn.stieglitz.gymsync.data.Ledger
+import gdn.stieglitz.gymsync.data.LedgerCurve
 import gdn.stieglitz.gymsync.data.LedgerDay
 import gdn.stieglitz.gymsync.data.LedgerExercise
 import gdn.stieglitz.gymsync.data.LedgerMetric
@@ -83,6 +84,14 @@ object SampleData {
         version = Ledger.CURRENT_VERSION,
     )
 
+    /** 25 minutes: warming up, then intervals around [avg] with the peak at the end of the last one */
+    private fun curve(avg: Double, max: Double, swing: Double, gap: IntRange = IntRange.EMPTY) = LedgerCurve(1500, List(120) { i ->
+        val warm = 1 - 0.3 * kotlin.math.exp(-i / 10.0)
+        val v = avg * warm + swing * kotlin.math.sin(i / 7.0) + swing / 4 * kotlin.math.sin(i * 1.9)
+        val peak = kotlin.math.exp(-(i - 103) * (i - 103) / 60.0)
+        if (i in gap) null else Math.round((v + (max - v) * peak) * 10) / 10.0
+    })
+
     /** A visit in Technogym: the stair climber, and with [strength] also a machine with weights */
     fun technogym(daysAgo: Int, strength: Boolean = false, status: LedgerStatus = LedgerStatus.SYNCED): LedgerDay {
         val date = today.minusDays(daysAgo.toLong())
@@ -90,10 +99,10 @@ object SampleData {
         fun session(n: Int, type: Int, from: String, to: String, km: Double, notes: String?, segments: List<LedgerSegment> = emptyList()) = LedgerSession(
             "technogym-session-$daysAgo-$n", 1, type, from, to, segments, km * 1000, emptyList(), notes, endurance = segments.isEmpty())
         val stairs = LedgerExercise("stairs", "Excite Climb", sets = listOf(LedgerSet("stairs", at(17, 10), 25, 2, 1.8, "km", null, null, null)), metrics = listOf(
-            LedgerMetric(MetricKind.POWER, "W", 142.4, 210.0),
-            LedgerMetric(MetricKind.HEART_RATE, "bpm", 138.2, 161.0),
-            LedgerMetric(MetricKind.CADENCE, "spm", 84.6, 102.0),
-            LedgerMetric(MetricKind.LEVEL, "", 9.4, 12.0),
+            LedgerMetric(MetricKind.POWER, "W", 142.4, 210.0, curve = curve(142.4, 210.0, 18.0)),
+            LedgerMetric(MetricKind.HEART_RATE, "bpm", 138.2, 161.0, curve = curve(142.0, 161.0, 4.0, gap = 70..76)),
+            LedgerMetric(MetricKind.CADENCE, "spm", 84.6, 102.0, curve = curve(84.6, 102.0, 6.0)),
+            LedgerMetric(MetricKind.LEVEL, "", 9.4, 12.0, curve = LedgerCurve(1500, List(120) { if (it < 15) 6.0 else if (it / 15 % 2 == 0) 12.0 else 9.0 })),
             LedgerMetric(MetricKind.ASCENT, "m", total = 186.0),
             LedgerMetric(MetricKind.FLOORS, total = 62.0),
             LedgerMetric(MetricKind.ENERGY, total = 287.0),
