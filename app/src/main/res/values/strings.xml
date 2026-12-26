@@ -309,6 +309,8 @@
     <string name="seg_not_recorded">Type not recorded (older version)</string>
 
     <!-- Services -->
+    <string name="service_disconnecting">Being disconnected, trainings are being deleted</string>
+    <string name="onboarding_hc_partial">Some data types are not allowed yet. The rest is transferred without them.</string>
     <string name="status_partial">Partly in sync</string>
     <string name="connect_first">Where do you train?</string>
     <string name="service_lanista" translatable="false">Lanista</string>

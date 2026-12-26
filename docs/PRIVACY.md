@@ -37,7 +37,7 @@ The app asks only for what the connected services need. The optional types are l
 | Permission | Used for | Required |
 |---|---|---|
 | `WRITE_EXERCISE` | Your trainings as exercise sessions, with the sets as segments | Yes |
-| `WRITE_WEIGHT` | Body weight entries from Lanista | For Lanista |
+| `WRITE_WEIGHT` | Body weight entries from Lanista | No |
 | `WRITE_DISTANCE` | Distances of endurance exercises | Yes |
 | `WRITE_ACTIVE_CALORIES_BURNED` | Calories reported by Technogym; for Lanista an estimate per training day, only if you turn it on | No |
 | `WRITE_HEART_RATE` | Heart rate during a Technogym workout | No |

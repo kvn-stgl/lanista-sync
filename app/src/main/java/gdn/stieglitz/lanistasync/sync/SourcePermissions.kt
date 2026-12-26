@@ -8,19 +8,18 @@ import gdn.stieglitz.lanistasync.data.SourceId
 
 /** Which Health Connect permissions the connected services need. Only those are asked for. */
 object SourcePermissions {
-    /** Without these nothing can be synced. */
-    fun required(connected: Set<SourceId>): Set<String> = buildSet {
-        add(HealthPermission.getWritePermission(ExerciseSessionRecord::class))
-        add(HealthPermission.getWritePermission(DistanceRecord::class))
-        if (SourceId.LANISTA in connected) add(HealthPermission.getWritePermission(WeightRecord::class))
-    }
+    /** Without these nothing can be synced. The same for every service, so one never blocks another. */
+    val required: Set<String> = setOf(
+        HealthPermission.getWritePermission(ExerciseSessionRecord::class),
+        HealthPermission.getWritePermission(DistanceRecord::class),
+    )
 
     /** Data types that are left out if the user does not allow them. */
     fun optional(source: SourceId): Set<String> = when (source) {
-        SourceId.LANISTA -> emptySet()
-        SourceId.TECHNOGYM -> ExtraRecords.types.values.map { HealthPermission.getWritePermission(it) }.toSet() - required(emptySet())
+        SourceId.LANISTA -> setOf(HealthPermission.getWritePermission(WeightRecord::class))
+        SourceId.TECHNOGYM -> ExtraRecords.types.values.map { HealthPermission.getWritePermission(it) }.toSet() - required
     }
 
     /** Everything to ask for. */
-    fun requested(connected: Set<SourceId>): Set<String> = required(connected) + connected.flatMap(::optional)
+    fun requested(connected: Set<SourceId>): Set<String> = required + connected.flatMap(::optional)
 }

@@ -38,7 +38,7 @@ Die App fragt nur nach dem, was die verbundenen Dienste brauchen. Freiwillige Da
 | Berechtigung | Wofür | Nötig |
 |---|---|---|
 | `WRITE_EXERCISE` | Deine Trainings als Trainingseinheiten, die Sätze als Abschnitte | Ja |
-| `WRITE_WEIGHT` | Körpergewichtseinträge aus Lanista | Für Lanista |
+| `WRITE_WEIGHT` | Körpergewichtseinträge aus Lanista | Nein |
 | `WRITE_DISTANCE` | Strecken von Ausdauerübungen | Ja |
 | `WRITE_ACTIVE_CALORIES_BURNED` | Kalorien, die Technogym meldet; für Lanista eine Schätzung je Trainingstag, nur wenn du sie einschaltest | Nein |
 | `WRITE_HEART_RATE` | Herzfrequenz während eines Technogym-Trainings | Nein |

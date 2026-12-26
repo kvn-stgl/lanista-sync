@@ -42,14 +42,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         c.debugLog.log(DebugCategory.WORKER, "Worker started: force=$force, id=$id")
 
-        val connected = c.store.connected()
         // Not a failure, and no report: the last one may say why a service was logged out
-        if (connected.isEmpty()) return Result.success()
+        if (c.store.connected().isEmpty()) return Result.success()
         if (c.health.availability() != HealthConnectGateway.Availability.AVAILABLE) {
             report(SyncOutcome.HC_UNAVAILABLE)
             return Result.failure()
         }
-        if (!c.health.granted().containsAll(SourcePermissions.required(connected))) {
+        if (!c.health.granted().containsAll(SourcePermissions.required)) {
             report(SyncOutcome.PERMISSIONS_MISSING)
             return Result.failure()
         }

@@ -10,7 +10,6 @@ import gdn.stieglitz.lanistasync.data.DebugCategory
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.data.Ledger
-import gdn.stieglitz.lanistasync.data.ServiceState
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.TechnogymCredentials
 import gdn.stieglitz.lanistasync.data.WeightReading
@@ -70,16 +69,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _availability = MutableStateFlow(c.health.availability())
     val availability = _availability.asStateFlow()
     private val granted = MutableStateFlow<Set<String>>(emptySet())
-    private val connected = c.store.services.map { all -> all.filterValues { it == ServiceState.CONNECTED }.keys }
-    /** What the connected services cannot do without */
-    val permissionsOk = combine(granted, connected) { granted, connected -> granted.containsAll(SourcePermissions.required(connected)) }
+    /** What no service can do without */
+    val permissionsOk = granted.map { it.containsAll(SourcePermissions.required) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     /** null until read */
-    val services: StateFlow<Map<SourceId, ServiceUi>?> = combine(c.store.services, c.store.lastReport, granted) { states, report, granted ->
+    val services: StateFlow<Map<SourceId, ServiceUi>?> = combine(c.store.services, c.store.lastReport, granted, _availability) { states, report, granted, availability ->
         states.mapValues { (source, state) ->
             val own = report?.sources?.firstOrNull { it.source == source }
             ServiceUi(state, own, own?.let { report.finishedAtEpochMs },
-                permissionsMissing = !granted.containsAll(SourcePermissions.requested(setOf(source))))
+                permissionsMissing = availability == HealthConnectGateway.Availability.AVAILABLE && !granted.containsAll(SourcePermissions.requested(setOf(source))))
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -104,7 +102,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch {
                 val granted = runCatching { c.health.granted() }.getOrDefault(emptySet())
                 this@MainViewModel.granted.value = granted
-                if (thenSync && granted.containsAll(SourcePermissions.required(c.store.connected()))) syncNow()
+                if (thenSync && granted.containsAll(SourcePermissions.required)) syncNow()
                 _calorieGranted.value = granted.containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)
                 // Show the weight as soon as reading is allowed, even without the calorie estimate
                 _weightReadGranted.value = HealthConnectGateway.READ_WEIGHT in granted
@@ -147,26 +145,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _loginState.value = LoginState.Idle
     }
 
-    /** With [deleteData] also removes what the app wrote for this service. If that fails, the service stays connected. */
-    fun disconnect(source: SourceId, deleteData: Boolean) = viewModelScope.launch {
-        // First, so that a sync waiting for its turn does not write everything again
-        val undo = c.store.disconnect(source)
-        if (!deleteData) return@launch
-        try {
-            c.engine().purge(source)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            undo()
-            c.debugLog.log(DebugCategory.HEALTH, "$source: deleting before disconnecting failed: ${e.javaClass.simpleName}", e.message, error = true)
-            _disconnectFailed.value = source
-        }
-    }
-
-    private val _disconnectFailed = MutableStateFlow<SourceId?>(null)
-    /** A service whose data could not be deleted, until the user has seen it */
-    val disconnectFailed = _disconnectFailed.asStateFlow()
-    fun disconnectFailedSeen() { _disconnectFailed.value = null }
+    fun disconnect(source: SourceId, deleteData: Boolean) { c.disconnect(source, deleteData) }
+    val disconnectFailed = c.disconnectFailed
+    fun disconnectFailedSeen() = c.disconnectFailedSeen()
 
     fun setWindow(days: Int) = viewModelScope.launch { c.store.setWindowDays(days) }
     fun setDebugMode(on: Boolean) = viewModelScope.launch { c.store.setDebugMode(on) }
@@ -193,6 +174,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setEstimateCalories(on: Boolean) = viewModelScope.launch {
         c.store.setEstimateCalories(on)
         if (on) refreshWeight()
+        // A sync only gets to the services that are still connected
+        else c.removeCalorieEstimates()
         if (permissionsOk.value) SyncScheduler.syncNow(getApplication(), false)
     }
 

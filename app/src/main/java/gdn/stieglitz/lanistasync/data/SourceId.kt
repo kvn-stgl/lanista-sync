@@ -26,4 +26,6 @@ enum class ServiceState {
     CONNECTED,
     /** Was connected, but the service no longer accepts the stored login, or it became unreadable */
     LOGIN_NEEDED,
+    /** The user disconnected it and what the app wrote for it is being deleted */
+    DISCONNECTING,
 }

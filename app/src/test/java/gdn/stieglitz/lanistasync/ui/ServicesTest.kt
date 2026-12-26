@@ -20,6 +20,7 @@ import gdn.stieglitz.lanistasync.data.ServiceState
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
 import gdn.stieglitz.lanistasync.sync.SourcePermissions
+import gdn.stieglitz.lanistasync.technogymCulture
 import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -127,7 +128,25 @@ class ServicesTest {
         assertEquals(setOf("WRITE_EXERCISE", "WRITE_DISTANCE", "WRITE_WEIGHT"),
             SourcePermissions.requested(setOf(SourceId.LANISTA)).map { it.substringAfterLast('.') }.toSet())
         assertTrue(SourcePermissions.requested(setOf(SourceId.TECHNOGYM)).none { "WEIGHT" in it || "READ" in it })
-        // What was granted for Lanista alone in 0.1 still suffices, and Technogym's extras never block
-        assertEquals(SourcePermissions.required(setOf(SourceId.LANISTA)), SourcePermissions.required(SourceId.entries.toSet()))
+    }
+
+    @Test
+    fun `the guide still offers permissions when a service was connected after granting`() {
+        var asked = 0
+        compose.setContent {
+            LanistaSyncTheme {
+                OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, permissionsOk = true,
+                    SourceId.entries.associateWith { ServiceState.CONNECTED }, onConnect = {}, onGrantPermissions = { asked++ },
+                    onFinish = {}, initialPage = 3, permissionsMissing = true)
+            }
+        }
+        compose.onNodeWithText("Grant permissions").performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun `Technogym gets language and region without regional preferences`() {
+        assertEquals("de-DE", technogymCulture(Locale.forLanguageTag("de-DE-u-fw-mon-mu-celsius")))
+        assertEquals("en-US", technogymCulture(Locale.forLanguageTag("de")))
     }
 }

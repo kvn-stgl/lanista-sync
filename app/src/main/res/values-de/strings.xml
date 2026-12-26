@@ -306,6 +306,8 @@
     <string name="seg_not_recorded">Typ nicht gespeichert (ältere Version)</string>
 
     <!-- Services -->
+    <string name="service_disconnecting">Wird getrennt, Trainings werden gelöscht</string>
+    <string name="onboarding_hc_partial">Einige Datenarten sind noch nicht erlaubt. Der Rest wird ohne sie übertragen.</string>
     <string name="status_partial">Teilweise synchron</string>
     <string name="connect_first">Wo trainierst du?</string>
     <string name="connect">Verbinden</string>

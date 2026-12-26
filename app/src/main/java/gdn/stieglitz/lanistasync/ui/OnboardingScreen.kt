@@ -66,6 +66,7 @@ fun OnboardingScreen(vm: MainViewModel) {
     OnboardingContent(
         availability = availability,
         permissionsOk = permissionsOk,
+        permissionsMissing = services.values.any { it.state == ServiceState.CONNECTED && it.permissionsMissing },
         services = services.mapValues { it.value.state },
         onConnect = rememberServiceLogin(vm, askPermissions = false),
         onGrantPermissions = { launcher.launch(SourcePermissions.requested(services.connected())) },
@@ -91,6 +92,8 @@ fun OnboardingContent(
     onGrantPermissions: () -> Unit,
     onFinish: (startSync: Boolean) -> Unit,
     initialPage: Int = 0,
+    /** Some of the optional data types are not allowed */
+    permissionsMissing: Boolean = false,
 ) {
     val spacing = MaterialTheme.spacing
     val pager = rememberPagerState(initialPage) { pages.size }
@@ -125,7 +128,7 @@ fun OnboardingContent(
                 Page.HealthConnect -> GuidePage(stringResource(R.string.onboarding_hc_title),
                     stringResource(if (SourceId.TECHNOGYM in connected) R.string.onboarding_hc_text_technogym else R.string.onboarding_hc_text),
                     art = { Art(R.drawable.avd_health, active, loop = true) }) {
-                    HealthConnectStep(availability, permissionsOk, onGrantPermissions)
+                    HealthConnectStep(availability, permissionsOk, permissionsMissing, onGrantPermissions)
                 }
                 Page.Ready -> if (connected.isEmpty()) GuidePage(stringResource(R.string.no_service_title),
                     stringResource(R.string.onboarding_no_service_text), art = { Art(R.drawable.avd_empty, active, loop = true) })
@@ -188,13 +191,18 @@ private fun Done(text: String) = Row(verticalAlignment = Alignment.CenterVertica
 }
 
 @Composable
-private fun HealthConnectStep(availability: HealthConnectGateway.Availability, permissionsOk: Boolean, onGrant: () -> Unit) {
+private fun HealthConnectStep(availability: HealthConnectGateway.Availability, permissionsOk: Boolean, permissionsMissing: Boolean, onGrant: () -> Unit) {
     when {
         availability != HealthConnectGateway.Availability.AVAILABLE ->
             Text(
                 stringResource(if (availability == HealthConnectGateway.Availability.UNAVAILABLE) R.string.hc_unavailable else R.string.hc_update_required),
                 color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
             )
+        // A service connected after granting needs more; also reached by leaving some out on purpose
+        permissionsOk && permissionsMissing -> {
+            Text(stringResource(R.string.onboarding_hc_partial), textAlign = TextAlign.Center)
+            Button(onClick = onGrant) { Text(stringResource(R.string.grant_permissions)) }
+        }
         permissionsOk -> Done(stringResource(R.string.onboarding_hc_granted))
         else -> Button(onClick = onGrant) { Text(stringResource(R.string.grant_permissions)) }
     }

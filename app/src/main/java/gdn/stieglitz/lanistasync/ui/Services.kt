@@ -123,6 +123,7 @@ fun ServiceRow(source: SourceId, ui: ServiceUi, onClick: () -> Unit) {
     val sub = when (ui.state) {
         ServiceState.NOT_CONNECTED -> stringResource(R.string.service_not_connected)
         ServiceState.LOGIN_NEEDED -> stringResource(R.string.service_login_needed)
+        ServiceState.DISCONNECTING -> stringResource(R.string.service_disconnecting)
         ServiceState.CONNECTED -> when {
             ui.permissionsMissing -> stringResource(R.string.service_permissions_missing)
             ui.report == null || ui.syncedAtMs == null -> stringResource(R.string.service_connected)
@@ -136,7 +137,7 @@ fun ServiceRow(source: SourceId, ui: ServiceUi, onClick: () -> Unit) {
         title = stringResource(source.nameRes),
         sub = sub,
         trailing = when (ui.state) {
-            ServiceState.CONNECTED -> null
+            ServiceState.CONNECTED, ServiceState.DISCONNECTING -> null
             ServiceState.LOGIN_NEEDED -> {
                 { Pill(stringResource(R.string.service_action_needed), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer) }
             }
@@ -144,6 +145,7 @@ fun ServiceRow(source: SourceId, ui: ServiceUi, onClick: () -> Unit) {
                 { Pill(stringResource(R.string.connect), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) }
             }
         },
+        enabled = ui.state != ServiceState.DISCONNECTING,
         onClick = onClick,
     )
 }
@@ -352,7 +354,7 @@ fun ServicesCard(services: Map<SourceId, ServiceState>, onLogin: (SourceId) -> U
             if (expired.isEmpty()) {
                 Text(stringResource(R.string.connect_first), style = MaterialTheme.typography.titleLarge, color = scheme.onTertiaryContainer)
                 Text(stringResource(R.string.no_service_text), color = scheme.onTertiaryContainer)
-                services.keys.forEach { source ->
+                services.filterValues { it == ServiceState.NOT_CONNECTED }.keys.forEach { source ->
                     Button(onClick = { onLogin(source) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.connect_service, stringResource(source.nameRes)))
                     }

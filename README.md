@@ -60,7 +60,7 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 ## Usage
 
 1. The setup guide asks for each service (Lanista, Technogym) whether you want to connect it. The Lanista studio ID is only needed for some studios (e.g. `95`). Services can be connected and disconnected later under "Settings".
-2. Grant the Health Connect permissions. The app needs write access for exercise and distance, for Lanista also weight; for Technogym heart rate, power, speed, steps, ascent, floors and calories are optional. It reads only body weight, for the overview tile and the optional calorie estimate.
+2. Grant the Health Connect permissions. The app needs write access for exercise and distance; optional are body weight for Lanista, and for Technogym heart rate, power, speed, steps, ascent, floors and calories. It reads only body weight, for the overview tile and the optional calorie estimate.
 3. Optionally load the preview under "Trainings", then sync.
 4. Choose the period under "Settings" (7, 30 or 90 days, or 1 year). Older days in Health Connect stay untouched.
 
