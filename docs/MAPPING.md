@@ -25,6 +25,8 @@ Every record carries `metadata.clientRecordId` and, as `clientRecordVersion`, th
 | `weight` with `intensity_unit = 2` (km) | `DistanceRecord` | km × 1000 → m, time range of the set |
 | `Measurements.weights[]` | `WeightRecord` | kg 1:1, at 08:00 local time (time unknown), only 0 to 1000 kg |
 
+Title and notes are texts in the system language at the time of writing. A day that did not change is not written again, so after a change of the language (or of these rules) old days keep their texts until "Rewrite whole period" in the settings.
+
 ## Not representable
 
 | Lanista | Reason | Handling |

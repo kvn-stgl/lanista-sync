@@ -18,7 +18,7 @@ All notable changes to Gym Sync. The format follows [Keep a Changelog](https://k
 ### Changed
 
 - Lanista Sync is now called Gym Sync and has the package name `gdn.stieglitz.gymsync`. Android installs it as a new app, with a new login and settings. Remove the data of Lanista Sync from Health Connect first, otherwise trainings are in there twice: see [Moving from Lanista Sync](README.md#moving-from-lanista-sync). Gym Sync does not sync as long as the old app is installed. Files of a release are now named `gym-sync-*`.
-- Lanista trainings are now called "Strength training", "Endurance" or "Strength and endurance" in Health Connect instead of "Lanista".
+- Lanista trainings are now called "Strength training", "Endurance" or "Strength and endurance" in Health Connect instead of "Lanista", in the system language. After a change of the language, "Rewrite whole period" in the settings updates the trainings already transferred.
 - The preview moved from the trainings to the settings. How a training is stored in Health Connect, and what did not fit there, opens with a tap in its details.
 - The setup guide goes through the services one by one, each optional, and asks only for the Health Connect permissions they need. The app can be opened without any service.
 - An expired login no longer locks the app: the overview asks for a new login, everything else stays usable.
