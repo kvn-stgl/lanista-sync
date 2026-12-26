@@ -186,12 +186,29 @@ class MultiSourceTest {
         storage.ledger = Ledger(storage.ledger.days.filterKeys { "/" !in it }, version = 1)
         val token = storage.tokens.remove(SourceId.LANISTA)!!
         engine.run(30)
-        assertEquals("Lanista's old entries are still there", 1, storage.ledger.version)
+        assertEquals("Lanista's old entries are still there", setOf(SourceId.LANISTA), storage.ledger.outdatedSources())
         storage.tokens[SourceId.LANISTA] = token
         health.upserted.clear()
         engine.run(30)
         assertTrue("lanista-day-2026-12-15" in sessions())
         assertEquals(Ledger.CURRENT_VERSION, storage.ledger.version)
+        // Once is enough, also with entries of both sources
+        assertEquals(0, engine.run(30).total!!.daysWritten)
+    }
+
+    @Test fun `a mixed ledger is rewritten once per source`() = runTest {
+        storage.ledger = Ledger(mapOf("2026-12-10" to LedgerDay("2026-12-10", LedgerStatus.SYNCED, 0, emptyList())), version = 1)
+        val token = storage.tokens.remove(SourceId.LANISTA)!!
+        engine.run(30) // writes new entries of the other source next to the old ones
+        storage.tokens[SourceId.LANISTA] = token
+        engine.run(30)
+        assertEquals(0, engine.run(30).total!!.daysWritten)
+    }
+
+    @Test fun `a forced run can be limited to the sources that failed`() = runTest {
+        engine.run(30)
+        val r = engine.run(30, force = true, forceOnly = setOf(SourceId.TECHNOGYM))
+        assertEquals(listOf(0, 2), r.sources.map { it.result!!.daysWritten })
     }
 
     @Test fun `only errors that can go away are retried`() {

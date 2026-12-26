@@ -25,7 +25,7 @@ Legend: **[E]** evidence (recorded answer or working code of another project), *
 | `Training/User/{userId}/GetPerformedWorkoutSessionByIdCr` | one workout with all exercises and sets |
 | `Training/CardioLog/{analyticsId}/Details` | everything a cardio machine recorded, up to once per second |
 
-`ActivityHistory`: technogym-rs sends `startDay`, `endDay` (`yyyyMMdd`) and `justThisType`. gymsync saw a list that ignored its (differently named) period and always held the latest 20. The app copes with both: it asks for 30 days at a time and, when a list is full or does not keep to the period, deletes nothing older than what the list shows for certain.
+`ActivityHistory`: technogym-rs sends `startDay`, `endDay` (`yyyyMMdd`) and `justThisType`. gymsync saw a list that ignored its (differently named) period and always held the latest 20. The app copes with both: it asks for 30 days at a time, goes on from the oldest day when a list is full, and deletes nothing older than what the list shows for certain when the server ignores the period.
 
 ## Data model
 

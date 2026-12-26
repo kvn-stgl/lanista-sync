@@ -27,10 +27,17 @@ data class Ledger(
      * the engine rewrites the sync window once when it sees an older version.
      */
     val version: Int = 1,
+    /** Sources whose entries still have an older shape, because they have not been synced since the update */
+    val outdated: Set<SourceId> = emptySet(),
 ) {
+    /** As [outdated], also for a file written before the current version. */
+    fun outdatedSources(): Set<SourceId> =
+        if (version < CURRENT_VERSION) days.values.map { it.source }.toSet() else outdated
+
     /** Everything except the entries of one source. */
     fun without(source: SourceId): Ledger =
-        copy(days = days.filterValues { it.source != source }, weights = weights.filterValues { it.source != source })
+        copy(days = days.filterValues { it.source != source }, weights = weights.filterValues { it.source != source },
+            version = CURRENT_VERSION, outdated = outdatedSources() - source)
 
     companion object {
         const val CURRENT_VERSION = 2

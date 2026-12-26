@@ -38,6 +38,8 @@ data class SyncState(
     val dates: Map<String, String> = emptyMap(),
     /** Workout key -> further records, as "type:clientRecordId" (see ExtraRecords) */
     val extras: Map<String, List<String>> = emptyMap(),
+    /** Workout key -> types of further records left out for lack of permission (names in ExtraRecords) */
+    val leftOut: Map<String, Set<String>> = emptyMap(),
 ) {
     fun dayOf(key: String): String = dates[key] ?: key
 }

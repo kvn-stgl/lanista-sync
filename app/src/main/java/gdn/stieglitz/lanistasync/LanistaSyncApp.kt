@@ -17,9 +17,10 @@ class AppContainer(context: Context) {
     val ledgerStore = LedgerStore(context)
     val store = AppStore(context, ledgerStore)
     val lanista = LanistaApi(debug = debugLog)
-    private val sources = listOf(LanistaSource(lanista, store))
+    /** Built for every run, because the language of exercise names follows the system language */
+    private fun sources() = listOf(LanistaSource(lanista, store))
     val health = HealthConnectGateway(context)
-    fun engine() = SyncEngine(sources, store, health, debug = debugLog)
+    fun engine() = SyncEngine(sources(), store, health, debug = debugLog)
 }
 
 class LanistaSyncApp : Application() {

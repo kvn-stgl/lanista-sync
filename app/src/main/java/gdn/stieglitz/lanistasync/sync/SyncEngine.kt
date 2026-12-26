@@ -115,8 +115,12 @@ class SyncEngine(
         force: Boolean = false,
         dryRun: Boolean = false,
         calories: CalorieMode = CalorieMode.Off,
+        /** Limits [force] to these sources; null = all */
+        forceOnly: Set<SourceId>? = null,
     ): RunResult = lock.withLock {
-        val runs = sources.mapNotNull { runSource(it, windowDays, force || dryRun, dryRun, calories) }
+        val runs = sources.mapNotNull {
+            runSource(it, windowDays, dryRun || (force && (forceOnly == null || it.id in forceOnly)), dryRun, calories)
+        }
         if (runs.isEmpty()) throw NotLoggedInException()
         RunResult(runs)
     }
@@ -195,9 +199,9 @@ class SyncEngine(
         /** Where a workout or weight of this source sits in the shared ledger */
         fun inLedger(key: String) = source.id.ledgerKey(key)
         // A ledger from 0.1 holds German display text: rewrite the window once so it gets codes
-        val upgrade = !dryRun && oldLedger.version < Ledger.CURRENT_VERSION &&
-            oldLedger.days.values.any { it.source == source.id }
-        if (upgrade) debug.log(DebugCategory.ENGINE, "Ledger version ${oldLedger.version} < ${Ledger.CURRENT_VERSION}: rewriting the window")
+        val outdated = oldLedger.outdatedSources()
+        val upgrade = !dryRun && source.id in outdated
+        if (upgrade) debug.log(DebugCategory.ENGINE, "Ledger entries from an older version: rewriting the window")
         val force = forceRequested || upgrade
 
         // 1. Overview of the window
@@ -254,6 +258,7 @@ class SyncEngine(
         }
         // Heart rate, power and so on are optional: without permission they are left out, not an error
         val newExtras = state.extras.toMutableMap()
+        val newLeftOut = state.leftOut.toMutableMap()
         val deleteExtras = mutableListOf<String>()
         val writable = mutableMapOf<KClass<out Record>, Boolean>()
         suspend fun canWrite(type: KClass<out Record>) = writable.getOrPut(type) { health.canWrite(type) }
@@ -273,7 +278,9 @@ class SyncEngine(
         // 2. Changed or new workouts
         for ((key, item) in workouts) {
             val sig = item.signature
-            if (!force && state.days[key] == sig) {
+            // Types that were not allowed last time but are now: fetch again to add them
+            val nowAllowed = state.leftOut[key].orEmpty().any { canWrite(ExtraRecords.types.getValue(it)) }
+            if (!force && !nowAllowed && state.days[key] == sig) {
                 unchanged++
                 val old = ledgerDays[inLedger(key)]
                 val hc = old?.hc
@@ -323,12 +330,15 @@ class SyncEngine(
             if (dryRun) { previewDays[inLedger(key)] = entry; written++; continue }
             upserts += records.session
             upserts += records.distances
-            val extras = records.extras.filter { canWrite(it::class) }
+            val (extras, notAllowed) = records.extras.partition { canWrite(it::class) }
             upserts += extras
-            replaceExtras(key, keep = extras.map(ExtraRecords::ref))
+            // An incomplete workout does not say which of the earlier records are obsolete
+            val earlier = if (mapped.incomplete) state.extras[key].orEmpty() else emptyList()
+            replaceExtras(key, keep = (extras.map(ExtraRecords::ref) + earlier).distinct())
+            if (notAllowed.isEmpty()) newLeftOut.remove(key) else newLeftOut[key] = notAllowed.map(ExtraRecords::name).toSet()
             val distIds = records.distances.map { it.metadata.clientRecordId!! }
             deleteDistances += oldDist - distIds.toSet()
-            newDays[key] = sig
+            newDays[key] = if (mapped.incomplete) "$sig (incomplete)" else sig // differs, so the next run fetches it again
             if (key != item.day) newDates[key] = item.day
             if (distIds.isEmpty()) newDistances.remove(key) else newDistances[key] = distIds
             ledgerDays[inLedger(key)] = entry
@@ -407,10 +417,9 @@ class SyncEngine(
         if (allDeletes.isNotEmpty()) debug.log(DebugCategory.HEALTH, "deleteRecords: ${allDeletes.size} Records", allDeletes.joinToString("\n"))
         // A date is needed as long as the workout or a record of it (kept without write permission) is remembered
         val dates = newDates.filterKeys { it in newDays || it in newCalories || it in newExtras }
-        storage.saveSyncState(source.id, SyncState(newDays, newDistances, newWeights, newCalories, dates, newExtras))
-        // Another source may still have to rewrite its old entries: leave the version for it then
-        val current = oldLedger.version >= Ledger.CURRENT_VERSION || oldLedger.days.values.all { it.source == source.id }
-        storage.saveLedger(Ledger(ledgerDays, ledgerWeights, if (current) Ledger.CURRENT_VERSION else oldLedger.version))
+        storage.saveSyncState(source.id, SyncState(newDays, newDistances, newWeights, newCalories, dates, newExtras, newLeftOut.filterKeys { it in newDays }))
+        // Another source may still have to rewrite its old entries
+        storage.saveLedger(Ledger(ledgerDays, ledgerWeights, Ledger.CURRENT_VERSION, outdated - source.id))
 
         return SyncResult(written, deletedDays, weightsWritten, deleteWeights.size, unchanged, session.requests, daysSkipped = skipped)
     }

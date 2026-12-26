@@ -97,6 +97,6 @@ One visit becomes one or more sessions in a row. Each cardio machine is its own 
 - **Only an average, no series:** goes into the notes. The app does not invent a series from it.
 - **Exercise type:** from `equipmentType`: treadmill, stair climber, elliptical, stationary bike, rower, else "other workout".
 - **Times:** `doneOn` is the end of an exercise. A cardio machine starts its duration earlier, everything else when the exercise before it ended. A set lasts 45 s (assumption), counted back from the end of the exercise with the recorded rests in between.
-- **Permissions:** every type besides session and distance is optional. Without write permission it is left out.
+- **Permissions:** every type besides session and distance is optional. Without write permission it is left out, and added once the permission is there.
 - **No calorie estimate:** the machines report their own.
-- **Workouts the server cannot deliver** are skipped and tried again on the next run.
+- **Workouts the server cannot deliver** are skipped and tried again on the next run. If only the log of a cardio machine fails, the workout is written without it and completed on a later run (tried for 7 days).

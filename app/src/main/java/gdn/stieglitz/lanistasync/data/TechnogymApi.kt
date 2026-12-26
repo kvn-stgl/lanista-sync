@@ -50,7 +50,12 @@ class TechnogymApi(
         }
         // Neither body is ever logged: the request holds the password, the response name and email
         val (status, text) = post("Login", "$CORE/v2/enduser/authentication/login", body, token = null, logBodies = false)
-        val res = decode("Login", status, text, TechnogymLogin.serializer())
+        val res = try {
+            decode("Login", status, text, TechnogymLogin.serializer())
+        } catch (e: TechnogymException) {
+            if (status == 401) throw AuthExpiredException("Technogym login refused") // the status is enough
+            throw e
+        }
         if (res.result?.startsWith("Mfa") == true) throw MfaRequiredException()
         if (status == 401) throw AuthExpiredException("Technogym login refused: ${res.result}")
         if (status != 200 || res.result != "Success") throw TechnogymException("Login: HTTP $status, result ${res.result}")
@@ -86,16 +91,19 @@ class TechnogymApi(
 
     private suspend fun <T : Any> call(session: TechnogymSession, name: String, path: String, body: JsonObject, serializer: KSerializer<T>): T {
         val (status, text) = post(name, "$SERVICES/${session.facility}/$path", body, session.token, logBodies = true)
+        if (status == 401) throw rejected(name)
         val envelope = decode(name, status, text, TechnogymEnvelope.serializer(serializer))
         val errors = envelope.errors.orEmpty()
-        // Ends the run; the next one logs in again, so this is no reason to drop the credentials
-        if (status == 401 || errors.any { it.field == TOKEN_NOT_VALID || it.details == TOKEN_NOT_VALID }) throw IOException("Technogym $name: session rejected")
+        if (errors.any { it.field == TOKEN_NOT_VALID || it.details == TOKEN_NOT_VALID }) throw rejected(name)
         if (errors.isNotEmpty()) throw TechnogymException("$name: " + errors.joinToString("; ") { it.errorMessage ?: it.type ?: "?" })
         if (status !in 200..299) throw TechnogymException("$name: HTTP $status")
         // A token lasts one hour, but every answer brings a new one
         envelope.token?.takeIf { it.isNotEmpty() }?.let { session.token = it }
-        return envelope.data ?: throw TechnogymException("$name: answer without data")
+        return envelope.data ?: throw TechnogymNoDataException("$name: answer without data")
     }
+
+    /** Ends the run; the next one logs in again, so this is no reason to drop the credentials. */
+    private fun rejected(name: String) = IOException("Technogym $name: session rejected")
 
     private suspend fun post(name: String, url: String, body: JsonObject, token: String?, logBodies: Boolean): Pair<Int, String> {
         if (requestCount++ > 0 && pauseMillis > 0) delay(pauseMillis) // go easy on the server
@@ -149,7 +157,10 @@ class TechnogymApi(
 }
 
 /** The answer was not understood or reports an error; asking again will not help. */
-class TechnogymException(message: String) : Exception(message)
+open class TechnogymException(message: String) : Exception(message)
+
+/** How the server says that it does not know something. */
+class TechnogymNoDataException(message: String) : TechnogymException(message)
 
 /** The server failed on this request; it may work later, and others may work now. */
 class TechnogymServerException(message: String) : IOException(message)

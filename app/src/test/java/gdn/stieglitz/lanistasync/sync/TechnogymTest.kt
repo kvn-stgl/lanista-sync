@@ -239,11 +239,65 @@ class TechnogymTest {
         assertEquals(1, written<ExerciseSessionRecord>().size)
     }
 
+    @Test fun `more workouts in a month than fit into one answer are all found`() = runTest {
+        for (i in 1..28) server.workouts[i] = FakeTechnogym.Workout(20261100 + i, "2026-11-01 09:00:00 +01:00", listOf(
+            FakeTechnogym.strength("Leg press", "SelectorizedLegPress", "2026-11-01 09:10:00 +01:00", Triple(10, 100.0, 60))))
+        engine.run(90)
+        assertEquals(28, state.days.size)
+        engine.run(90)
+        assertTrue(health.deleted.isEmpty())
+    }
+
+    @Test fun `readings keep their time if the machine started before the visit`() = runTest {
+        stepper()
+        val w = server.workouts.getValue(7)
+        server.workouts[7] = FakeTechnogym.Workout(w.day, "2026-12-15 09:04:00 +01:00", w.exercises)
+        engine.run(30)
+        val power = written<PowerRecord>().single()
+        assertEquals(Instant.parse("2026-12-15T08:04:00Z"), power.startTime)
+        assertEquals(listOf("2026-12-15T08:05:00Z", "2026-12-15T08:09:59Z").map(Instant::parse), power.samples.map { it.time })
+    }
+
+    @Test fun `a performed exercise without a time is skipped, not deleted`() = runTest {
+        stepper()
+        engine.run(30)
+        val w = server.workouts.getValue(7)
+        server.workouts[7] = FakeTechnogym.Workout(w.day, w.startedOn, w.exercises.map { it.replace("doneOn", "finished") })
+        assertEquals(1, engine.run(30, force = true).total!!.daysSkipped)
+        assertTrue(health.deleted.isEmpty())
+    }
+
+    @Test fun `a permission granted later adds what was left out`() = runTest {
+        stepper()
+        health.denied += PowerRecord::class
+        engine.run(30)
+        assertEquals(0, engine.run(30).total!!.daysWritten)
+        health.denied.clear()
+        engine.run(30)
+        assertEquals(1, written<PowerRecord>().size)
+        assertEquals(0, engine.run(30).total!!.daysWritten)
+    }
+
+    @Test fun `a rejection without a JSON body is recognised`() = runTest {
+        stepper()
+        server.failing["CardioLog"] = HttpStatusCode.Unauthorized to ""
+        assertTrue(engine.run(30).error is IOException)
+        server.failing["/login"] = HttpStatusCode.Unauthorized to "<html>"
+        assertTrue(engine.run(30).error is AuthExpiredException)
+    }
+
+    @Test fun `an unreadable stored login never shows its content`() = runTest {
+        storage.tokens[SourceId.TECHNOGYM] = """{"email":"me@example.org","password":"hunter2""""
+        val e = engine.run(30).error!!
+        assertTrue(e is AuthExpiredException)
+        assertFalse("hunter2" in logged.toString() + e.stackTraceToString())
+    }
+
     @Test fun `a workout the server cannot deliver is skipped and retried, the rest is transferred`() = runTest {
         stepper()
         server.workouts[8] = FakeTechnogym.Workout(20261214, "2026-12-14 09:00:00 +01:00", listOf(
             FakeTechnogym.strength("Leg press", "SelectorizedLegPress", "2026-12-14 09:10:00 +01:00", Triple(10, 100.0, 60))))
-        server.failing["CardioLog"] = HttpStatusCode.InternalServerError to ""
+        server.failing["ActivityHistory"] = HttpStatusCode.OK to """{"data":{"items":[{"type":"WorkoutSession","partitionDate":20261215,"idCr":99},{"type":"WorkoutSession","partitionDate":20261214,"idCr":8}]}}"""
         val r = engine.run(30)
         assertNull(r.error)
         assertEquals(1, r.total!!.daysSkipped)
@@ -251,6 +305,19 @@ class TechnogymTest {
         server.failing.clear()
         engine.run(30)
         assertEquals(setOf("7", "8"), state.days.keys)
+    }
+
+    @Test fun `a failed cardio log is fetched again on the next run`() = runTest {
+        stepper()
+        for (status in listOf(HttpStatusCode.InternalServerError, HttpStatusCode.NotFound)) {
+            server.failing["CardioLog"] = status to """{"errors":[{"type":"x"}]}"""
+            assertEquals(1, engine.run(30).total!!.daysWritten)
+            assertTrue(written<PowerRecord>().isEmpty())
+        }
+        server.failing.clear()
+        engine.run(30)
+        assertEquals(1, written<PowerRecord>().size)
+        assertEquals(0, engine.run(30).total!!.daysWritten)
     }
 
     @Test fun `a machine without a log is transferred from its summary`() = runTest {

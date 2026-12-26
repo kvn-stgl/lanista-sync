@@ -99,10 +99,19 @@ object TechnogymMapper {
     }
 
     /** A performed exercise with its place in time. */
-    private class Done(val e: TechnogymExercise, val start: Instant, val end: Instant, val log: TechnogymCardioLog?) {
+    private class Done(
+        val e: TechnogymExercise,
+        val start: Instant,
+        val end: Instant,
+        /** When the machine started, on which the seconds of its log are based; [start] can be later */
+        val machineStart: Instant,
+        val log: TechnogymCardioLog?,
+    ) {
         val performed = checkNotNull(e.performedPhysicalActivity)
         val properties = performed.data?.data.orEmpty()
-        val seconds = Duration.between(start, end).seconds
+        /** What the machine recorded, even if part of it overlaps the exercise before */
+        val seconds = maxOf(1, Duration.between(machineStart, end).seconds)
+        fun at(r: Reading): Instant = machineStart.plusMillis((r.t * 1000).toLong())
         fun value(name: String) = properties.firstOrNull { it.physicalProperty == name }?.number
     }
 
@@ -151,15 +160,21 @@ object TechnogymMapper {
     private fun timeline(workout: TechnogymWorkout, logs: Map<String, TechnogymCardioLog>): List<Done> {
         var previous = time(workout.startedOn).toInstant()
         return workout.physicalActivities
-            .mapNotNull { e -> e.performedPhysicalActivity?.doneOn?.let { e to time(it).toInstant() } }
+            .mapNotNull { e ->
+                val p = e.performedPhysicalActivity ?: return@mapNotNull null
+                // Without an ID it was only planned. A performed one without a time is an answer we do not understand
+                if (p.doneOn == null) { require(p.id == null) { "Performed exercise without a time" }; return@mapNotNull null }
+                e to time(p.doneOn).toInstant()
+            }
             .sortedBy { it.second }
             .map { (e, doneOn) ->
                 val seconds = e.performedPhysicalActivity?.data?.data?.firstOrNull { it.physicalProperty == "Duration" }?.number
                     ?.takeIf { e.isCardio && it > 0 }?.roundToLong()
-                val start = maxOf(previous, seconds?.let { doneOn.minusSeconds(it) } ?: previous)
+                val machineStart = seconds?.let { doneOn.minusSeconds(it) } ?: previous
+                val start = maxOf(previous, machineStart)
                 val end = maxOf(doneOn, start.plusSeconds(1))
                 previous = end
-                Done(e, start, end, analyticsId(e)?.let(logs::get))
+                Done(e, start, end, machineStart, analyticsId(e)?.let(logs::get))
             }
     }
 
@@ -310,8 +325,9 @@ object TechnogymMapper {
             if (kcal > 0 && kcal <= MAX_KCAL) add(ActiveCaloriesBurnedRecord(start, startOffset, end, endOffset, kcal.kilocalories, meta(recordIds("kcal"))))
             if (cardio == null) return@buildList
 
-            fun at(r: Reading): Instant = start.plusMillis((r.t * 1000).toLong())
-            fun readings(kind: MetricKind, range: ClosedFloatingPointRange<Double>) = series(cardio, kind).filter { it.value in range }
+            fun at(r: Reading): Instant = cardio.at(r)
+            fun readings(kind: MetricKind, range: ClosedFloatingPointRange<Double>) =
+                series(cardio, kind).filter { it.value in range && at(it) >= start && at(it) < end }
 
             readings(MetricKind.HEART_RATE, 1.0..300.0).ifEmpty { null }?.let { r ->
                 add(HeartRateRecord(start, startOffset, end, endOffset, r.map { HeartRateRecord.Sample(at(it), it.value.roundToLong()) }, meta(recordIds("hr"))))

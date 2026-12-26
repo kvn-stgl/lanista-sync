@@ -74,7 +74,12 @@ fun interface RawWorkout {
 }
 
 /** Both sides of a workout: the records for Health Connect and the entry for the ledger. */
-data class MappedWorkout(val records: DayRecords, val entry: LedgerDay)
+data class MappedWorkout(
+    val records: DayRecords,
+    val entry: LedgerDay,
+    /** Part of the data could not be read this time: written as it is and fetched again on the next run */
+    val incomplete: Boolean = false,
+)
 
 /**
  * Record types a workout can bring besides its session and distances. The names are stored in the
@@ -94,7 +99,9 @@ object ExtraRecords {
     )
 
     fun ref(r: Record): String =
-        types.entries.first { it.value == r::class }.key + ":" + checkNotNull(r.metadata.clientRecordId)
+        name(r) + ":" + checkNotNull(r.metadata.clientRecordId)
+
+    fun name(r: Record): String = types.entries.first { it.value == r::class }.key
 
     fun type(ref: String): KClass<out Record> = types.getValue(ref.substringBefore(':'))
     fun id(ref: String): String = ref.substringAfter(':')

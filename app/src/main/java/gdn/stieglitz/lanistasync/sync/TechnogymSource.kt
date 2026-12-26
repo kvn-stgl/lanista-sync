@@ -1,5 +1,6 @@
 package gdn.stieglitz.lanistasync.sync
 
+import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.TechnogymApi
@@ -7,9 +8,12 @@ import gdn.stieglitz.lanistasync.data.TechnogymCardioLog
 import gdn.stieglitz.lanistasync.data.TechnogymCredentials
 import gdn.stieglitz.lanistasync.data.TechnogymException
 import gdn.stieglitz.lanistasync.data.TechnogymHistoryItem
+import gdn.stieglitz.lanistasync.data.TechnogymNoDataException
 import gdn.stieglitz.lanistasync.data.TechnogymServerException
 import gdn.stieglitz.lanistasync.data.TechnogymSession
+import java.time.Instant
 import java.time.LocalDate
+import kotlinx.serialization.SerializationException
 
 /** Technogym (mywellness): one workout per visit, identified by its idCr. */
 class TechnogymSource(private val api: TechnogymApi, private val storage: SyncStorage) : TrainingSource {
@@ -17,7 +21,14 @@ class TechnogymSource(private val api: TechnogymApi, private val storage: SyncSt
 
     /** The stored "token" holds the credentials: Technogym's own token lasts only an hour. */
     override suspend fun connect(): SourceSession? = storage.token(id)
-        ?.let { Session(api.login(LanistaApi.json.decodeFromString<TechnogymCredentials>(it))) }
+        ?.let { Session(api.login(credentials(it))) }
+
+    private fun credentials(stored: String): TechnogymCredentials = try {
+        LanistaApi.json.decodeFromString(stored)
+    } catch (_: SerializationException) {
+        // Its message quotes the input, that is the password: it must not get into the log or the report
+        throw AuthExpiredException("Stored Technogym login is unreadable")
+    }
 
     override suspend fun logout() = storage.clearToken(id)
 
@@ -31,13 +42,12 @@ class TechnogymSource(private val api: TechnogymApi, private val storage: SyncSt
             private set
 
         /**
-         * Asks for [CHUNK_DAYS] at a time, because one answer may hold no more than [PAGE] workouts.
-         * According to one source the server ignores the period and always sends the latest [PAGE];
-         * both cases are recognised by the dates.
+         * Asks for [CHUNK_DAYS] at a time, because one answer holds no more than [PAGE] workouts, and
+         * goes on from the oldest day of a full answer. According to one source the server ignores the
+         * period and always sends the latest [PAGE]: then nothing older than the list is certain.
          */
         override suspend fun overview(start: LocalDate, end: LocalDate): SourceOverview {
             val items = LinkedHashMap<String, OverviewItem>()
-            var coveredFrom = start
             var to = end
             while (to >= start) {
                 val from = maxOf(start, to.minusDays(CHUNK_DAYS - 1))
@@ -50,15 +60,16 @@ class TechnogymSource(private val api: TechnogymApi, private val storage: SyncSt
                     }
                 }
                 val oldest = page.minOfOrNull { it.day }
-                // Full page: older workouts may be missing, possibly even some of its oldest day
-                if (page.size >= PAGE && oldest != null && oldest >= from) coveredFrom = maxOf(coveredFrom, oldest.plusDays(1))
-                if (page.any { it.day !in from..to }) {
-                    if (page.size >= PAGE && oldest != null && oldest >= start) coveredFrom = maxOf(coveredFrom, oldest.plusDays(1))
-                    break // period ignored: more requests would bring the same answer
+                // One day of tolerance, in case the server counts days in another time zone
+                val periodIgnored = page.any { it.day > to.plusDays(1) }
+                val full = page.size >= PAGE
+                if (oldest != null && (periodIgnored || (full && oldest >= to))) {
+                    // Asking again brings nothing new, and even the oldest day may be incomplete
+                    return SourceOverview(items.values.toList(), maxOf(start, oldest.plusDays(1)))
                 }
-                to = from.minusDays(1)
+                to = if (full && oldest != null) oldest else from.minusDays(1)
             }
-            return SourceOverview(items.values.toList(), coveredFrom)
+            return SourceOverview(items.values.toList(), start)
         }
 
         /** A workout the server cannot deliver is skipped and tried again on the next run; the others go on. */
@@ -74,16 +85,25 @@ class TechnogymSource(private val api: TechnogymApi, private val storage: SyncSt
             val partition = TechnogymApi.partition(LocalDate.parse(item.day))
             val workout = api.workout(session, item.key.toLong(), partition).also { requests++ }
             val logs = mutableMapOf<String, TechnogymCardioLog>()
+            var failed = false
             for (e in workout.physicalActivities) {
                 if (!e.isCardio || e.performedPhysicalActivity == null) continue
                 val analyticsId = TechnogymMapper.analyticsId(e) ?: continue
                 try {
                     logs[analyticsId] = api.cardioLog(session, analyticsId).also { requests++ }
+                } catch (_: TechnogymNoDataException) {
+                    // Not every machine records a log; the summary is still worth transferring
                 } catch (_: TechnogymException) {
-                    // Not every machine records a log; the summary is still worth transferring (already logged)
+                    failed = true
+                } catch (_: TechnogymServerException) {
+                    failed = true
                 }
             }
-            return RawWorkout { zone, now -> TechnogymMapper.map(item, workout, logs, zone, now) }
+            return RawWorkout { zone, now ->
+                // Try again for a while, but not for ever if the log of this machine is simply broken
+                val recent = LocalDate.parse(item.day) > Instant.ofEpochMilli(now).atZone(zone).toLocalDate().minusDays(RETRY_LOG_DAYS)
+                TechnogymMapper.map(item, workout, logs, zone, now)?.copy(incomplete = failed && recent)
+            }
         }
 
         /** Not known yet how to read body measurements, see docs/API-TECHNOGYM.md */
@@ -93,6 +113,7 @@ class TechnogymSource(private val api: TechnogymApi, private val storage: SyncSt
     private companion object {
         const val PAGE = 20
         const val CHUNK_DAYS = 30L
+        const val RETRY_LOG_DAYS = 7L
 
         /** Kept in the sync state: any change here makes every workout look changed once */
         fun signature(w: TechnogymHistoryItem) =

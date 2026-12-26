@@ -51,7 +51,10 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         return try {
             val mode = calorieMode(c)
-            val r = c.engine().run(c.store.windowDays.first(), force, calories = mode)
+            // A retry must not rewrite again what the first attempt already did
+            val failed = if (runAttemptCount == 0) null else c.store.lastReport.first()?.sources
+                ?.filter { it.outcome != SyncOutcome.SUCCESS }?.map { it.source }?.toSet()
+            val r = c.engine().run(c.store.windowDays.first(), force, calories = mode, forceOnly = failed)
             report(r.error.outcome(), r.error, r, weightMissing = mode is CalorieMode.On && mode.weight == null)
             // Any source worth another try repeats the run; for the others that costs only the overview
             val errors = r.sources.mapNotNull { it.error }
