@@ -1,12 +1,11 @@
 package gdn.stieglitz.lanistasync.ui
 
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import gdn.stieglitz.lanistasync.R
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
@@ -24,7 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -37,18 +36,21 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.ui.theme.spacing
 
@@ -136,7 +138,7 @@ fun RowScope.StatTile(
 fun StatusPill(status: LedgerStatus) {
     val (text, bg, fg) = when (status) {
         LedgerStatus.SYNCED -> Triple(stringResource(R.string.status_in_hc), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-        LedgerStatus.PREVIEW -> Triple(stringResource(R.string.mode_preview), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+        LedgerStatus.PREVIEW -> Triple(stringResource(R.string.preview), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
         LedgerStatus.DUPLICATE -> Triple(stringResource(R.string.status_duplicate), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
         LedgerStatus.DELETED -> Triple(stringResource(R.string.status_deleted), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
     }
@@ -171,54 +173,36 @@ fun Pill(text: String, bg: Color, fg: Color) {
     )
 }
 
+/** Card whose [content] opens with a tap on the title, for details that few people need. */
 @Composable
-fun DayCard(day: LedgerDay, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val scale = rememberPressScale(interaction)
-    ElevatedCard(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().graphicsLayer { scaleX = scale.value; scaleY = scale.value },
-        interactionSource = interaction,
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            DateBadge(day.day)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(Fmt.dayShort(day.day), style = MaterialTheme.typography.titleMedium)
-                val time = day.hc?.let { stringResource(R.string.time_range, Fmt.time(it.start), Fmt.time(it.end)) }
-                Text(
-                    listOfNotNull(
-                        time,
-                        pluralStringResource(R.plurals.exercises_count, day.exercises.size, day.exercises.size),
-                        pluralStringResource(R.plurals.sets_count, day.setCount, day.setCount),
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StatusPill(day.status)
-                    if (day.volumeKg > 0) Text(stringResource(R.string.volume_moved, Fmt.num(day.volumeKg)),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    day.calories?.let { Text("≈ ${Fmt.num(it.kcal)} kcal",
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
-                }
+fun ExpandableCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    sub: String? = null,
+    initiallyExpanded: Boolean = false,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val spacing = MaterialTheme.spacing
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    val state = stringResource(if (expanded) R.string.state_expanded else R.string.state_collapsed)
+    val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "arrow")
+    SectionCard(modifier, color) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { heading(); stateDescription = state }
+                .padding(horizontal = spacing.lg, vertical = spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.graphicsLayer { rotationZ = turn }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun DateBadge(day: String) {
-    val d = runCatching { java.time.LocalDate.parse(day) }.getOrNull()
-    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-        Column(Modifier.width(52.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(d?.dayOfMonth?.toString() ?: "?", style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Text(
-                d?.month?.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())?.uppercase() ?: "",
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+        AnimatedVisibility(expanded) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = spacing.lg).padding(bottom = spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm), content = content)
         }
     }
 }

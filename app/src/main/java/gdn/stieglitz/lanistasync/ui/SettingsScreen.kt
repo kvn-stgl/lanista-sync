@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -91,6 +92,7 @@ data class CaloriesUi(
 class SettingsActions(
     val onWindow: (Int) -> Unit = {},
     val onRewrite: () -> Unit = {},
+    val onPreview: () -> Unit = {},
     val onOpenHealthConnect: () -> Unit = {},
     val onGrantPermissions: () -> Unit = {},
     val onCalories: (Boolean) -> Unit = {},
@@ -120,6 +122,8 @@ fun SettingsScreen(vm: MainViewModel) {
     val cached by vm.cachedWeight.collectAsStateWithLifecycle()
     val services = vm.services.collectAsStateWithLifecycle().value.orEmpty()
     val login = rememberServiceLogin(vm, askPermissions = true)
+    var showPreview by rememberSaveable { mutableStateOf(false) }
+    if (showPreview) PreviewSheet(vm) { showPreview = false }
     val disconnectFailed by vm.disconnectFailed.collectAsStateWithLifecycle()
     disconnectFailed?.let {
         AlertDialog(
@@ -166,6 +170,7 @@ fun SettingsScreen(vm: MainViewModel) {
             onThemeMode = vm::setThemeMode,
             onDynamicColor = vm::setDynamicColor,
             onDebugMode = vm::setDebugMode,
+            onPreview = { showPreview = true },
             service = ServiceActions(
                 onLogin = login,
                 onPermissions = { permissions.launch(SourcePermissions.requested(services.connected())) },
@@ -222,6 +227,8 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
                 Text(stringResource(R.string.older_days_untouched),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            SettingsRow(Icons.Filled.Search, stringResource(R.string.preview), stringResource(R.string.preview_sub),
+                enabled = ui.services.connected().isNotEmpty(), onClick = actions.onPreview)
             SettingsRow(Icons.Filled.Refresh, stringResource(R.string.rewrite), stringResource(R.string.rewrite_sub),
                 enabled = ui.permissionsOk && ui.services.connected().isNotEmpty() && !ui.running) { confirmRewrite = true }
         }

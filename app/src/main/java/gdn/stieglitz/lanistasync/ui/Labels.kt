@@ -12,6 +12,7 @@ import gdn.stieglitz.lanistasync.data.Issue
 import gdn.stieglitz.lanistasync.data.IssueKind
 import gdn.stieglitz.lanistasync.data.LanistaException
 import gdn.stieglitz.lanistasync.data.MfaRequiredException
+import gdn.stieglitz.lanistasync.data.MetricKind
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.SourceReport
 import gdn.stieglitz.lanistasync.data.SyncOutcome
@@ -62,6 +63,29 @@ fun exerciseTypeLabel(type: Int): String = when (type) {
     ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE -> stringResource(R.string.type_rower)
     ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT -> stringResource(R.string.type_other)
     else -> stringResource(R.string.type_n, type)
+}
+
+/** null for values that only have the name the machine gives them. */
+@StringRes
+fun metricLabel(kind: MetricKind): Int? = when (kind) {
+    MetricKind.POWER -> R.string.metric_power
+    MetricKind.HEART_RATE -> R.string.metric_heart_rate
+    MetricKind.CADENCE -> R.string.metric_cadence
+    MetricKind.SPEED -> R.string.metric_speed
+    MetricKind.GRADE -> R.string.metric_grade
+    MetricKind.LEVEL -> R.string.metric_level
+    MetricKind.ASCENT -> R.string.metric_ascent
+    MetricKind.FLOORS -> R.string.metric_floors
+    MetricKind.ENERGY -> R.string.metric_energy
+    MetricKind.MOVES -> R.string.metric_moves
+    MetricKind.OTHER -> null
+}
+
+/** As precise as people read such a value: averages come with many decimals. */
+fun metricNumber(kind: MetricKind, value: Double): String = when (kind) {
+    MetricKind.SPEED, MetricKind.GRADE, MetricKind.LEVEL -> Fmt.num(Math.round(value * 10) / 10.0)
+    MetricKind.OTHER -> Fmt.num(value)
+    else -> Fmt.num(Math.round(value).toDouble())
 }
 
 @Composable

@@ -444,6 +444,18 @@ def with_palette(overrides, fn):
         g.update(saved)
 
 
+def kind_strength():
+    return [P(dumbbell(12, 12, 22), fill="#000000")]
+
+
+def kind_endurance():
+    return [P(pulse(1.5, 22.5, 12.5, 8), stroke="#000000", width=2.2)]
+
+
+# Small one-colour icons, tinted by the UI
+ICONS = {"ic_kind_strength": kind_strength, "ic_kind_endurance": kind_endurance}
+
+
 def main():
     d = os.path.join(RES, "drawable")
     write(os.path.join(d, "ic_launcher_background.xml"), vector_xml(108, 108, icon_background(), comment=GENERATED))
@@ -453,6 +465,9 @@ def main():
     write(os.path.join(SVG, "icon-foreground.svg"), svg(108, 108, icon_foreground(), px=(512, 512)))
     # Rounded logo tile for the homepage
     write(os.path.join(SVG, "logo.svg"), svg(108, 108, [P(rrect(0, 0, 108, 108, 26), fill=Gradient(0, 0, 108, 108, [(0, TEAL), (1, TEAL_DEEP)]))] + icon_foreground()))
+    for name, scene in ICONS.items():
+        write(os.path.join(d, f"{name}.xml"), vector_xml(24, 24, scene(), comment=GENERATED))
+        write(os.path.join(SVG, f"{name}.svg"), svg(24, 24, scene(), px=(480, 480)))
     for name, scene in ILLUSTRATIONS.items():
         # Intrinsic size 180 x 120 dp (lint VectorRaster caps it at 200); the UI scales it anyway
         write(os.path.join(d, f"{name}.xml"), vector_xml(W, H, scene(), dp_w=180, dp_h=120, comment=GENERATED))
