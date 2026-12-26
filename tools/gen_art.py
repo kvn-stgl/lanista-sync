@@ -1,4 +1,4 @@
-"""Generates Lanista Sync's artwork: the adaptive app icon and the illustrations.
+"""Generates Gym Sync's artwork: the adaptive app icon and the illustrations.
 
 Every picture is described once as a small scene (paths and named groups) and written both as
 an Android vector drawable and as an SVG. The SVGs are previews and the source for the

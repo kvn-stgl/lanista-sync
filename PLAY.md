@@ -1,14 +1,14 @@
 # Google Play: one-time setup
 
-> **Not in use for now.** Lanista Sync is distributed only as a signed APK in the GitHub releases. This page and the Play job in the release workflow (skipped without credentials) are kept for a later Play release. Before that, check Technogym's and Lanista's terms of use and the app name: Play's metadata policy may object to a third-party brand (Lanista) in the title.
+> **Not in use for now.** Gym Sync is distributed only as a signed APK in the GitHub releases. This page and the Play job in the release workflow (skipped without credentials) are kept for a later Play release. Before that, check Technogym's and Lanista's terms of use and the app name: Play's metadata policy may object to third-party brands (Lanista, Technogym) in the title; then use "Gym Sync" alone. There is also an unrelated project called GymSync, so check for conflicts.
 
-What the Play Console asks for Lanista Sync and what to answer. The answers follow from the code. Play's forms change from time to time: check the wording in the console against the facts listed here, not the other way round.
+What the Play Console asks for Gym Sync and what to answer. The answers follow from the code. Play's forms change from time to time: check the wording in the console against the facts listed here, not the other way round.
 
 ## App
 
 | Field | Value |
 |---|---|
-| App name | Lanista Sync |
+| App name | Gym Sync (Lanista, Technogym) (under the launcher icon: Gym Sync) |
 | Package | `gdn.stieglitz.lanistasync` (kept from the first builds; see README) |
 | Category | Health & Fitness |
 | Default language | German (de-DE), with English (en-US) as a translation |
@@ -19,7 +19,7 @@ What the Play Console asks for Lanista Sync and what to answer. The answers foll
 
 ## Health Connect declaration
 
-Play asks for a reason per Health Connect permission. Lanista Sync requests:
+Play asks for a reason per Health Connect permission. Gym Sync requests:
 
 | Permission | Why the app needs it |
 |---|---|

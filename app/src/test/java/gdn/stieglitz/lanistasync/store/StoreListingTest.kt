@@ -56,6 +56,8 @@ import gdn.stieglitz.lanistasync.ui.DayDetail
 import gdn.stieglitz.lanistasync.ui.LocalStillIllustrations
 import gdn.stieglitz.lanistasync.data.ServiceState
 import gdn.stieglitz.lanistasync.data.SourceId
+import gdn.stieglitz.lanistasync.data.SourceReport
+import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.ui.OnboardingContent
 import gdn.stieglitz.lanistasync.ui.OverviewActions
 import gdn.stieglitz.lanistasync.ui.OverviewContent
@@ -115,11 +117,11 @@ class StoreListingTest {
 
     @Test
     @Config(qualifiers = "w1024dp-h500dp-mdpi")
-    fun feature_graphic_de() = featureGraphic("de-DE", "Lanista-Trainings nach Health Connect", "Automatisch, nachvollziehbar, ohne Werbung.")
+    fun feature_graphic_de() = featureGraphic("de-DE", "Lanista und Technogym nach Health Connect", "Automatisch, nachvollziehbar, ohne Werbung.")
 
     @Test
     @Config(qualifiers = "w1024dp-h500dp-mdpi")
-    fun feature_graphic_en() = featureGraphic("en-US", "Lanista trainings to Health Connect", "Automatic, transparent, no ads.")
+    fun feature_graphic_en() = featureGraphic("en-US", "Lanista and Technogym to Health Connect", "Automatic, transparent, no ads.")
 
     private fun featureGraphic(locale: String, headline: String, tagline: String) {
         compose.setContent {
@@ -132,7 +134,7 @@ class StoreListingTest {
                                 Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.14f))) {
                                     Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize().scale(1.4f))
                                 }
-                                Text("Lanista Sync", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                                Text("Gym Sync", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
                             }
                             Text(headline, color = Color.White, fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.SemiBold)
                             Text(tagline, color = Color.White.copy(alpha = 0.8f), fontSize = 22.sp, lineHeight = 28.sp)
@@ -161,12 +163,17 @@ class StoreListingTest {
     fun screenshots_en() = screenshots("en-US", CAPTIONS_EN)
 
     private fun screenshots(locale: String, captions: List<String>) {
-        val day = SampleData.ledger.days.values.maxBy { it.day }
+        // Both services, without a duplicate: what most people with both will see
+        val day = SampleData.technogym(0, strength = true)
+        val lanista = SampleData.ledger.days.filterValues { it.day != day.day }
+        val ledger = SampleData.ledger.copy(days = lanista + listOf(day, SampleData.technogym(3)).associateBy { it.id })
+        val connected = SourceId.entries.associateWith { ServiceState.CONNECTED }
+        val report = SampleData.report.copy(sources = SourceId.entries.map { SourceReport(it, SyncOutcome.SUCCESS, SampleData.report.counts) })
         val screens: List<@Composable () -> Unit> = listOf(
-            { OverviewContent(SampleData.overview(), OverviewActions()) },
-            { TrainingsContent(SampleData.ledger, debugMode = false) },
+            { OverviewContent(SampleData.overview().copy(ledger = ledger, services = connected, report = report), OverviewActions()) },
+            { TrainingsContent(ledger, debugMode = false) },
             { DayDetail(day, debugMode = false) },
-            { OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, permissionsOk = false, services = mapOf(SourceId.LANISTA to ServiceState.CONNECTED),
+            { OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, permissionsOk = false, services = connected,
                 onConnect = {}, onGrantPermissions = {}, onFinish = {}, initialPage = 3) },
             { SettingsContent(settings, SettingsActions()) },
         )
@@ -181,7 +188,7 @@ class StoreListingTest {
     }
 
     private val settings = SettingsUi(
-        services = SampleData.services,
+        services = SampleData.services.mapValues { SampleData.services.getValue(SourceId.LANISTA) },
         windowDays = 30,
         availability = HealthConnectGateway.Availability.AVAILABLE,
         permissionsOk = true,
@@ -264,15 +271,15 @@ class StoreListingTest {
 
         val CAPTIONS_DE = listOf(
             "Dein Training im Blick",
-            "Jeder Trainingstag in Health Connect",
-            "Übungen, Sätze und Gewichte im Detail",
+            "Jedes Training in Health Connect",
+            "Übungen, Sätze und Messwerte im Detail",
             "Einmal verbinden, dann läuft es von selbst",
             "Einstellungen, die man versteht",
         )
         val CAPTIONS_EN = listOf(
             "Your training at a glance",
-            "Every training day in Health Connect",
-            "Exercises, sets and loads in detail",
+            "Every training in Health Connect",
+            "Exercises, sets and measurements in detail",
             "Connect once, then it runs by itself",
             "Settings that make sense",
         )

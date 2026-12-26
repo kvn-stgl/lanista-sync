@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English UI text, the default. German lives in values-de/strings.xml; lint fails if a key is missing there. -->
 <resources>
-    <string name="app_name" translatable="false">Lanista Sync</string>
+    <string name="app_name" translatable="false">Gym Sync</string>
 
     <!-- Tabs -->
     <string name="tab_overview">Overview</string>

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.svg" width="112" height="112" alt="Lanista Sync logo">
+  <img src="docs/logo.svg" width="112" height="112" alt="Gym Sync logo">
 </p>
 
-<h1 align="center">Lanista Sync</h1>
+<h1 align="center">Gym Sync (Lanista, Technogym)</h1>
 
 <p align="center">
   <a href="https://github.com/kvn-stgl/lanista-sync/releases/latest">Download the latest release</a>
@@ -10,15 +10,18 @@
   <a href="https://kvn-stgl.github.io/lanista-sync/">Website</a>
 </p>
 
-**Lanista trainings to Health Connect.** Android app that copies your own training diary from **Lanista** to **Health Connect**. From there, Google Fit, Fitbit, Samsung Health and other apps can read it.
+**Your gym trainings in Health Connect.** Android app that copies your own trainings from **Lanista** and **Technogym** to **Health Connect**. From there, Google Fit, Fitbit, Samsung Health and other apps can read them.
+
+> Formerly **Lanista Sync**. The package name, the signing key and the address of this repository are unchanged, so the app updates in place.
 
 > Unofficial personal project, not affiliated with Lanista or Technogym. The app uses the same interfaces as their apps, and only for your own accounts. If one of them changes its app, the sync may break without warning.
 
-> Status: v0.1, available as a signed APK on [GitHub Releases](https://github.com/kvn-stgl/lanista-sync/releases/latest). See [CHANGELOG.md](CHANGELOG.md).
+> Status: v0.2, available as a signed APK on [GitHub Releases](https://github.com/kvn-stgl/lanista-sync/releases/latest). See [CHANGELOG.md](CHANGELOG.md).
 
 <p>
   <img src="app/src/test/screenshots/overview_light.png" width="240" alt="Overview with sync status and recent trainings">
-  <img src="app/src/test/screenshots/trainings.png" width="240" alt="Trainings by month">
+  <img src="app/src/test/screenshots/trainings_both.png" width="240" alt="Trainings of both services">
+  <img src="app/src/test/screenshots/day_technogym.png" width="240" alt="Details of a training with the values of a cardio machine">
   <img src="app/src/test/screenshots/settings.png" width="240" alt="Settings">
 </p>
 
@@ -27,12 +30,13 @@
 - **Two services, each optional:** Lanista and Technogym (Technogym not yet tested with a real account).
 - **No duplicates:** a training that both services have is transferred once, from Technogym unless you choose otherwise for that training.
 - **Automatic sync** every 6 hours, only with a network connection, plus a "Sync now" button.
-- **One training day = one exercise session** in Health Connect: strength training with one segment per set (exercise type, repetitions), distances, body weight. Whatever Health Connect cannot represent (e.g. the load per set in kg) goes into the session notes as text.
-- **Transparent:** for every day the app shows what came from Lanista, how it is stored in Health Connect, and what could not be transferred.
+- **Strength** as exercise sessions in Health Connect (from Lanista one per training day): strength training with one segment per set (exercise type, repetitions), distances, body weight. Whatever Health Connect cannot represent (e.g. the load per set in kg) goes into the session notes as text.
+- **Transparent:** for every training the app shows what came from the service, how it is stored in Health Connect, and what could not be transferred.
 - **Body weight** in the overview: the latest value in Health Connect, whichever app wrote it (scale, Fitbit, ...).
 - **Preview (dry run):** shows what would be transferred without writing anything.
-- **Edits and deletions** in Lanista are carried over, detected cheaply from the daily overview.
-- **Optional: estimated active calories** (off by default, deliberately conservative). Body weight comes from Health Connect. See [docs/MAPPING.md](docs/MAPPING.md#calories-optional-off-by-default).
+- **Cardio machines** (Technogym): heart rate, power, cadence, speed, ascent, floors and calories, each session on its own.
+- **Edits and deletions** in the services are carried over.
+- **Optional: estimated active calories** for Lanista (off by default, deliberately conservative). Body weight comes from Health Connect. See [docs/MAPPING.md](docs/MAPPING.md#calories-optional-off-by-default).
 - **Developer mode** (tap the version in the settings seven times): log of all requests (redacted), sync decisions, raw data, token claims.
 - **German and English UI**, following the system language.
 
@@ -80,8 +84,8 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 app/src/main/java/gdn/stieglitz/lanistasync/
 ├── data/        LanistaApi (GraphQL via Ktor), AppStore (DataStore + Keystore),
 │                Ledger (what was transferred), DebugLog
-├── sync/        TrainingSource (one per service: LanistaSource; TechnogymSource, not in use yet), Mapper (Lanista ->
-│                Health Connect, pure functions), SyncEngine, SyncWorker (WorkManager),
+├── sync/        TrainingSource (one per service: LanistaSource, TechnogymSource), Mapper and
+│                TechnogymMapper (to Health Connect, pure functions), SyncEngine, SyncWorker (WorkManager),
 │                HealthConnectGateway
 └── ui/          Jetpack Compose, Material 3: Overview, Trainings, Settings, Debug
 ```
@@ -144,7 +148,7 @@ Locally, without these environment variables, `./gradlew assembleRelease` produc
 ## Documentation
 
 - [docs/API.md](docs/API.md): the Lanista interface used, data model, open questions.
-- [docs/API-TECHNOGYM.md](docs/API-TECHNOGYM.md): the Technogym interface, prepared but not in use yet.
+- [docs/API-TECHNOGYM.md](docs/API-TECHNOGYM.md): the Technogym interface used.
 - [docs/MAPPING.md](docs/MAPPING.md): how Lanista and Technogym data is mapped to Health Connect.
 - [AGENTS.md](AGENTS.md): conventions for coding agents and contributors.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
@@ -178,10 +182,11 @@ python3 tools/gen_anim.py app/src/main/res
 ## Known limitations
 
 - Set times are derived. Lanista stores no set duration, and the time zone of `execution_date` is unresolved (see [docs/API.md](docs/API.md#open-questions)).
-- Endurance data (heart rate, watts, pace) and measurements other than weight have not been tested with real data yet.
+- Technogym has not been tested with a real account yet.
+- Endurance data from Lanista (heart rate, watts, pace) and measurements other than weight have not been tested with real data yet.
 - The release APK is shrunk with R8. Building and signing are verified, but it has not been tried on a device yet. If something is missing, keep rules belong in `app/proguard-rules.pro`.
 - Exercise names come from Lanista in German; segment type labels and the session notes are German regardless of the UI language.
 
 ## License
 
-[MIT](LICENSE). The bundled typeface [Manrope](https://github.com/googlefonts/manrope) is licensed under the SIL Open Font License 1.1 (`app/src/main/assets/licenses/manrope-OFL.txt`). "Lanista" is a name of its respective owner; this project is not affiliated with them.
+[MIT](LICENSE). The bundled typeface [Manrope](https://github.com/googlefonts/manrope) is licensed under the SIL Open Font License 1.1 (`app/src/main/assets/licenses/manrope-OFL.txt`). "Lanista" and "Technogym" are names of their respective owners; this project is not affiliated with them.

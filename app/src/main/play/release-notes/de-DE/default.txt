@@ -1,2 +1,6 @@
-• Ein Tipp auf einen Tag unter „Zuletzt übertragen“ öffnet jetzt direkt dessen Details
-• Tage aus einer sehr frühen Version zeigten „Typ 0“ statt der Übungsart; das ist behoben
+• Lanista Sync heißt jetzt Gym Sync
+• Neu: Technogym, auch mit den Messwerten der Ausdauergeräte (noch nicht mit einem echten Konto erprobt)
+• Dienste einzeln verbinden und trennen
+• Trainings, die beide Dienste haben, werden nur einmal übertragen
+• Liste mit Filter für Kraft und Ausdauer, mehr Details zu jedem Training
+• Die Vorschau ist jetzt in den Einstellungen
