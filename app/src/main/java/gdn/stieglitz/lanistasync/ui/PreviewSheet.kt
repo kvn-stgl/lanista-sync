@@ -59,8 +59,8 @@ fun PreviewContent(preview: PreviewState, debugMode: Boolean, onRun: () -> Unit,
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         item(key = "header") { PreviewHeader(preview, onRun, onClear) }
-        workouts(ledger.days.values) { selected = it.id }
-        weights(ledger.weights.values)
+        workouts(ledger.days.values, inSheet = true) { selected = it.id }
+        weights(ledger.weights.values, inSheet = true)
     }
     selected?.let { ledger.days[it] }?.let { DayDetailSheet(it, debugMode) { selected = null } }
 }

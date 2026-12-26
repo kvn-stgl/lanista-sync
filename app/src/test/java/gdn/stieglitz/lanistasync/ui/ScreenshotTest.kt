@@ -207,9 +207,11 @@ class ScreenshotTest {
     }
 
     @Test
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     fun preview() = shot("preview") {
-        PreviewContent(PreviewState.Ready(gdn.stieglitz.lanistasync.data.Ledger(
-            listOf(SampleData.technogym(0, true, LedgerStatus.PREVIEW), SampleData.day(2, LedgerStatus.PREVIEW)).associateBy { it.id }), 7), debugMode = false, onRun = {}, onClear = {})
+        // On the background of the sheet it is shown in
+        Surface(color = androidx.compose.material3.BottomSheetDefaults.ContainerColor) { PreviewContent(PreviewState.Ready(gdn.stieglitz.lanistasync.data.Ledger(
+            listOf(SampleData.technogym(0, true, LedgerStatus.PREVIEW), SampleData.day(2, LedgerStatus.PREVIEW)).associateBy { it.id }, SampleData.ledger.weights), 7), debugMode = false, onRun = {}, onClear = {}) }
     }
 
     @Test
@@ -218,7 +220,7 @@ class ScreenshotTest {
         OverviewContent(overview().copy(
             ledger = SampleData.bothLedger, services = SourceId.entries.associateWith { ServiceState.CONNECTED },
             report = SampleData.report.copy(ok = false, outcome = SyncOutcome.NETWORK_ERROR, sources = listOf(
-                SourceReport(SourceId.LANISTA, SyncOutcome.SUCCESS, counts),
+                SourceReport(SourceId.LANISTA, SyncOutcome.SUCCESS, counts?.copy(daysDeleted = 1, daysSkipped = 2)),
                 SourceReport(SourceId.TECHNOGYM, SyncOutcome.NETWORK_ERROR, detail = "timeout"))),
         ), OverviewActions())
     }

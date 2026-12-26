@@ -101,7 +101,7 @@ internal fun DayDetail(
             Text(workoutTitle(day), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Text(Fmt.dayLong(day.day), style = MaterialTheme.typography.bodyLarge)
             val time = day.timeRange?.let { (start, end) -> stringResource(R.string.time_range, Fmt.time(start), Fmt.time(end)) }
-            Text(listOfNotNull(time, figuresText(day)).joinToString("\n"),
+            Text(listOfNotNull(time, figuresText(day).ifEmpty { null }).joinToString("\n"),
                 style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             StatusPill(day.status)
         }
@@ -110,7 +110,7 @@ internal fun DayDetail(
 
         // ---- What the service has ----
         SectionTitle(stringResource(R.string.from_service, stringResource(day.source.nameRes)))
-        day.exercises.forEach { ExerciseCard(it, debugMode) }
+        day.exercises.forEach { ExerciseCard(it, day.isEndurance(it), debugMode) }
 
         // ---- Calories ----
         day.calories?.let { CaloriesDetail(it, debugMode) }
@@ -127,20 +127,20 @@ internal fun DayDetail(
 }
 
 @Composable
-private fun ExerciseCard(ex: LedgerExercise, debugMode: Boolean) {
+private fun ExerciseCard(ex: LedgerExercise, endurance: Boolean, debugMode: Boolean) {
     val spacing = MaterialTheme.spacing
     val scheme = MaterialTheme.colorScheme
     SectionCard(color = scheme.surfaceContainerHigh) {
         Column(Modifier.padding(horizontal = spacing.lg, vertical = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             // One stretch on a machine reads better as a list of values than as "set 1"
-            val single = ex.sets.singleOrNull()?.takeIf { ex.isEndurance }
+            val single = ex.sets.singleOrNull()?.takeIf { endurance }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(ex.name ?: stringResource(R.string.exercise_fallback, ex.exerciseId), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (single != null) Text(Fmt.time(single.time), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
             ex.sets.forEachIndexed { i, s ->
                 if (single != null) {
-                    if (s.count != null) ValueRow(stringResource(R.string.metric_duration), countText(s))
+                    if (s.count != null) ValueRow(stringResource(if (s.trainingUnit == 0) R.string.metric_repetitions else R.string.metric_duration), countText(s))
                     s.value?.let { ValueRow(stringResource(unitLabel(s.unit)), "${Fmt.num(it)} ${s.unit}") }
                 } else Row {
                     Text(stringResource(R.string.set_n, i + 1), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp),

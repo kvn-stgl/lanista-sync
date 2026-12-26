@@ -378,6 +378,7 @@
     <string name="state_expanded">Ausgeklappt</string>
     <string name="state_collapsed">Eingeklappt</string>
     <string name="metric_duration">Dauer</string>
+    <string name="metric_repetitions">Wiederholungen</string>
     <string name="metric_distance">Distanz</string>
     <string name="metric_value">Wert</string>
     <string name="metric_power">Leistung</string>

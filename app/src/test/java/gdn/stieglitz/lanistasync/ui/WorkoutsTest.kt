@@ -12,6 +12,10 @@ import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerExercise
 import gdn.stieglitz.lanistasync.data.LedgerSet
 import gdn.stieglitz.lanistasync.data.MetricKind
+import gdn.stieglitz.lanistasync.data.SourceId
+import gdn.stieglitz.lanistasync.data.SourceReport
+import gdn.stieglitz.lanistasync.data.SyncCounts
+import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,9 +61,37 @@ class WorkoutsTest {
     }
 
     @Test
+    fun `endurance without units stays endurance and adds nothing to the volume`() {
+        // What the mapper writes if Lanista leaves the units empty
+        val noUnits = SampleData.day(0).copy(exercises = listOf(
+            LedgerExercise("a", "Laufband", sets = listOf(set(30, 0, 8.0, "kg"))),
+            LedgerExercise("b", "Rad", sets = listOf(set(30, 2, 8.0, "kg")))))
+        assertEquals(setOf(WorkoutKind.ENDURANCE), noUnits.kinds)
+        assertEquals(Figures(enduranceSeconds = 30 * 60), noUnits.figures)
+    }
+
+    @Test
     fun `timed strength sets and entries from the first version are no endurance`() {
-        assertFalse(LedgerExercise("p", "Plank", segment = 41, sets = listOf(set(60, 1, 0.0, "kg"))).isEndurance)
-        assertFalse(LedgerExercise("b", "Bankdrücken", segment = null, sets = listOf(set(10, 0, 60.0, "kg"))).isEndurance)
+        val day = SampleData.day(0)
+        assertFalse(day.isEndurance(LedgerExercise("p", "Plank", segment = 41, sets = listOf(set(60, 1, 0.0, "kg")))))
+        val old = day.copy(hc = day.hc!!.let { hc -> hc.copy(segments = hc.segments.map { it.copy(segmentType = 0) }) })
+        assertFalse(old.isEndurance(LedgerExercise("b", "Bankdrücken", segment = null, sets = listOf(set(10, 0, 60.0, "kg")))))
+    }
+
+    @Test
+    fun `repetitions of an endurance exercise are not called a duration`() {
+        val day = SampleData.day(0).copy(exercises = listOf(LedgerExercise("a", "Laufband", sets = listOf(set(1, 0, 5.0, "km")))))
+        compose.setContent { LanistaSyncTheme { DayDetail(day, debugMode = false) } }
+        compose.onNodeWithText("Repetitions", substring = true).assertExists()
+        compose.onNodeWithText("Duration", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the line of a service says what was deleted and skipped`() {
+        compose.setContent {
+            LanistaSyncTheme { androidx.compose.material3.Text(sourceReportText(SourceReport(SourceId.LANISTA, SyncOutcome.SUCCESS, SyncCounts(0, 1, 14, 0, 0, 2)))) }
+        }
+        compose.onNodeWithText("0 trainings written, 1 deleted, 14 unchanged, 2 days skipped (see debug log)").assertExists()
     }
 
     @Test

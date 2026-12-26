@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -43,13 +45,17 @@ enum class WorkoutKind(@DrawableRes val icon: Int) {
     STRENGTH(R.drawable.ic_kind_strength), ENDURANCE(R.drawable.ic_kind_endurance)
 }
 
-/** Entries from 0.1 have no segment type for strength either, but their sets are in kg. */
-val LedgerExercise.isEndurance: Boolean get() = segment == null && sets.none { it.trainingUnit == 0 && it.unit == "kg" }
+/**
+ * An exercise without a segment type. Entries from 0.1 have none for strength either; they are known
+ * by their segments of type 0, which the app does not write, and there kg and repetitions mean strength.
+ */
+fun LedgerDay.isEndurance(ex: LedgerExercise): Boolean = ex.segment == null &&
+    !(sessions.any { s -> s.segments.any { it.segmentType == 0 } } && ex.sets.any { it.trainingUnit == 0 && it.unit == "kg" })
 
 val LedgerDay.sessions: List<LedgerSession> get() = listOfNotNull(hc) + moreSessions
 
 val LedgerDay.kinds: Set<WorkoutKind>
-    get() = exercises.map { if (it.isEndurance) WorkoutKind.ENDURANCE else WorkoutKind.STRENGTH }.toSet()
+    get() = exercises.map { if (isEndurance(it)) WorkoutKind.ENDURANCE else WorkoutKind.STRENGTH }.toSet()
 
 /** Start and end of the whole visit (ISO 8601), null for entries without a session. */
 val LedgerDay.timeRange: Pair<String, String>?
@@ -82,11 +88,11 @@ data class Figures(
 
 val LedgerDay.figures: Figures
     get() {
-        val (endurance, strength) = exercises.partition { it.isEndurance }
+        val (endurance, strength) = exercises.partition(::isEndurance)
         return Figures(
             exercises = strength.size,
             sets = strength.sumOf { it.sets.size },
-            volumeKg = volumeKg,
+            volumeKg = strength.sumOf { it.volumeKg },
             enduranceSeconds = endurance.sumOf { e -> e.sets.sumOf { it.seconds ?: 0L } },
             distanceMeters = sessions.sumOf { it.distanceMeters },
         )
@@ -128,7 +134,7 @@ fun figuresText(day: LedgerDay): String {
 
 /** One workout in a list. The status only shows if the workout is not simply in Health Connect. */
 @Composable
-fun WorkoutCard(day: LedgerDay, modifier: Modifier = Modifier, showDate: Boolean = false, onClick: () -> Unit) {
+fun WorkoutCard(day: LedgerDay, modifier: Modifier = Modifier, showDate: Boolean = false, color: Color = MaterialTheme.colorScheme.surfaceContainerLow, onClick: () -> Unit) {
     val spacing = MaterialTheme.spacing
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -137,6 +143,7 @@ fun WorkoutCard(day: LedgerDay, modifier: Modifier = Modifier, showDate: Boolean
         onClick = onClick,
         modifier = modifier.fillMaxWidth().graphicsLayer { scaleX = scale.value; scaleY = scale.value },
         interactionSource = interaction,
+        colors = CardDefaults.elevatedCardColors(containerColor = color),
     ) {
         Row(Modifier.padding(spacing.lg), verticalAlignment = Alignment.CenterVertically) {
             KindBadge(day.kinds)
@@ -150,7 +157,8 @@ fun WorkoutCard(day: LedgerDay, modifier: Modifier = Modifier, showDate: Boolean
                     listOfNotNull(if (showDate) Fmt.dayShort(day.day) else null, time, stringResource(day.source.nameRes)).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
                 )
-                Text(figuresText(day), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                val figures = figuresText(day)
+                if (figures.isNotEmpty()) Text(figures, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
                 if (day.status != LedgerStatus.SYNCED) StatusPill(day.status)
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = scheme.onSurfaceVariant)

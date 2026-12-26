@@ -383,6 +383,7 @@
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
     <string name="metric_duration">Duration</string>
+    <string name="metric_repetitions">Repetitions</string>
     <string name="metric_distance">Distance</string>
     <string name="metric_value">Value</string>
     <string name="metric_power">Power</string>

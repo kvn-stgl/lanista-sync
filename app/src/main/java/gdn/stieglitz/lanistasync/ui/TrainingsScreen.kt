@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -86,28 +87,33 @@ fun TrainingsContent(
     }
 }
 
-/** Newest first, under their month and day. */
-internal fun LazyListScope.workouts(days: Collection<LedgerDay>, onOpen: (LedgerDay) -> Unit) {
+/** Newest first, under their month and day. In a bottom sheet the background is another one. */
+@OptIn(ExperimentalMaterial3Api::class)
+internal fun LazyListScope.workouts(days: Collection<LedgerDay>, inSheet: Boolean = false, onOpen: (LedgerDay) -> Unit) {
     days.sortedByDescending { it.sortKey }.groupBy { it.day.take(7) }.forEach { (month, inMonth) ->
         // Month header stays at the top while its days scroll by
         stickyHeader(key = "m-$month") {
-            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) { SectionTitle(Fmt.month(inMonth.first().day)) }
+            Surface(Modifier.fillMaxWidth(), color = if (inSheet) BottomSheetDefaults.ContainerColor else MaterialTheme.colorScheme.surface) { SectionTitle(Fmt.month(inMonth.first().day)) }
         }
         inMonth.groupBy { it.day }.forEach { (day, workouts) ->
             item(key = "h-$day") {
                 Text(Fmt.dayShort(day), style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.animateItem().padding(top = MaterialTheme.spacing.sm).semantics { heading() })
             }
-            items(workouts, key = { "d-${it.id}" }) { d -> WorkoutCard(d, Modifier.animateItem()) { onOpen(d) } }
+            items(workouts, key = { "d-${it.id}" }) { d -> WorkoutCard(d, Modifier.animateItem(), color = cardColor(inSheet)) { onOpen(d) } }
         }
     }
 }
 
-internal fun LazyListScope.weights(weights: Collection<LedgerWeight>) {
+@Composable
+private fun cardColor(inSheet: Boolean) =
+    if (inSheet) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow
+
+internal fun LazyListScope.weights(weights: Collection<LedgerWeight>, inSheet: Boolean = false) {
     if (weights.isEmpty()) return
     item(key = "weights") { SectionTitle(stringResource(R.string.stat_body_weight)) }
     items(weights.sortedByDescending { it.date }, key = { "w-${it.ledgerId}" }) { w ->
-        SectionCard(Modifier.animateItem()) {
+        SectionCard(Modifier.animateItem(), cardColor(inSheet)) {
             CardListItem(
                 content = { Text("${Fmt.num(w.kg)} kg") },
                 supportingContent = { Text(Fmt.dayLong(w.date)) },
