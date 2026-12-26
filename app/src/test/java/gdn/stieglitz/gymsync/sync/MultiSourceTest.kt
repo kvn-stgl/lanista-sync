@@ -89,7 +89,7 @@ class MultiSourceTest {
     private val storage = FakeStorage()
     private val health = FakeHealth()
     private val clock = Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneId.of("UTC"))
-    private val engine = SyncEngine(listOf(LanistaSource(LanistaApi(lanista.client, pauseMillis = 0), storage, "DE"), other),
+    private val engine = SyncEngine(listOf(LanistaSource(LanistaApi(lanista.client, pauseMillis = 0), storage, TITLES, "DE"), other),
         storage, health, ZoneId.of("Europe/Berlin"), clock)
     private fun sessions() = health.upserted.filterIsInstance<ExerciseSessionRecord>().map { it.metadata.clientRecordId }.toSet()
     private val deletedIds get() = health.deleted.map { it.second }.toSet()

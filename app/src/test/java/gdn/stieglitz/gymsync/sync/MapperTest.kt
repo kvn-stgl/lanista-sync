@@ -13,6 +13,8 @@ import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
 
+internal val TITLES = Mapper.Titles(strength = "Strength", mixed = "Both", endurance = "Endurance")
+
 class MapperTest {
     private val zone = ZoneId.of("Europe/Berlin")
 
@@ -44,7 +46,7 @@ class MapperTest {
             set("3", "b", null, kg = 20.0),
         )
         val names = mapOf("a" to "Bankdrücken Langhantel", "b" to "Rudern am Kabel")
-        val r = Mapper.mapDay("2026-12-15", sets, names, zone, version = 7, locale = Locale.GERMANY)!!
+        val r = Mapper.mapDay("2026-12-15", sets, names, zone, version = 7, titles = TITLES, locale = Locale.GERMANY)!!
         val s = r.session
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, s.exerciseType)
         assertEquals("lanista-day-2026-12-15", s.metadata.clientRecordId)
@@ -59,8 +61,16 @@ class MapperTest {
         assertTrue(s.notes!!, s.notes!!.contains("Bankdrücken Langhantel: 12 × 60 kg, 12 × 62,5 kg"))
         assertTrue(r.distances.isEmpty())
         // notes follow the device language
-        val en = Mapper.mapDay("2026-12-15", sets, names, zone, version = 7, locale = Locale.US)!!.session.notes!!
+        val en = Mapper.mapDay("2026-12-15", sets, names, zone, version = 7, titles = TITLES, locale = Locale.US)!!.session.notes!!
         assertTrue(en, en.contains("12 × 62.5 kg"))
+    }
+
+    @Test fun `title says what kind of training it was`() {
+        fun title(vararg endurance: Boolean) = Mapper.mapDay("2026-12-15",
+            endurance.mapIndexed { i, e -> set("$i", "a", null, endurance = e) }, emptyMap(), zone, 1, TITLES)!!.session.title
+        assertEquals("Strength", title(false, false))
+        assertEquals("Both", title(false, true))
+        assertEquals("Endurance", title(true, true))
     }
 
     @Test fun `every mapped segment type is accepted in a strength session`() {
@@ -78,7 +88,7 @@ class MapperTest {
 
     @Test fun `cardio day without segments, distance in meters, duration from minutes`() {
         val p = set("9", "c", ms("2026-12-15T06:20:00Z"), reps = 20, kg = 4.2, tu = 2, iu = 2, endurance = true)
-        val r = Mapper.mapDay("2026-12-15", listOf(p), mapOf("c" to "Laufband"), zone, 1)!!
+        val r = Mapper.mapDay("2026-12-15", listOf(p), mapOf("c" to "Laufband"), zone, 1, TITLES)!!
         assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, r.session.exerciseType)
         assertTrue(r.session.segments.isEmpty())
         assertEquals(1200L, r.session.endTime.epochSecond - r.session.startTime.epochSecond)
@@ -87,7 +97,7 @@ class MapperTest {
     }
 
     @Test fun `empty day maps to null`() {
-        assertNull(Mapper.mapDay("2026-12-15", emptyList(), emptyMap(), zone, 1))
+        assertNull(Mapper.mapDay("2026-12-15", emptyList(), emptyMap(), zone, 1, TITLES))
     }
 
     @Test fun `weight record at 08 local and plausibility check`() {

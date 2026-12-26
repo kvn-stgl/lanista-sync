@@ -17,13 +17,15 @@ Every record carries `metadata.clientRecordId` and, as `clientRecordVersion`, th
 
 | Lanista | Health Connect | Rule |
 |---|---|---|
-| all sets of a day | `ExerciseSessionRecord`, 1 per day, title "Lanista" | `EXERCISE_TYPE_STRENGTH_TRAINING`. If all sets are endurance: `EXERCISE_TYPE_OTHER_WORKOUT` without segments |
+| all sets of a day | `ExerciseSessionRecord`, 1 per day, title "Strength training", "Strength and endurance" or "Endurance" in the system language | `EXERCISE_TYPE_STRENGTH_TRAINING`. If all sets are endurance: `EXERCISE_TYPE_OTHER_WORKOUT` without segments |
 | set time | `segments[].startTime` | `last_change` if on the same day, else `execution_date` as local time (U2). Segments never overlap |
 | set duration | `segments[].endTime` | `training_unit` 1/2/3: amount in s/min/h. For repetitions **45 s assumed**, because Lanista stores no duration |
 | `repetitions` with `training_unit = 0` | `segments[].repetitions` | 1:1 |
 | exercise name | `segments[].segmentType` | German/English keywords (e.g. "Bankdrücken" → `BENCH_PRESS`, "Kniebeuge" → `SQUAT`), else `WEIGHTLIFTING`. "Rudern" (rows) deliberately stays `WEIGHTLIFTING`, because `ROWING_MACHINE` is an ergometer |
 | `weight` with `intensity_unit = 2` (km) | `DistanceRecord` | km × 1000 → m, time range of the set |
 | `Measurements.weights[]` | `WeightRecord` | kg 1:1, at 08:00 local time (time unknown), only 0 to 1000 kg |
+
+Title and notes are texts in the system language at the time of writing. A day that did not change is not written again, so after a change of the language (or of these rules) old days keep their texts until "Rewrite whole period" in the settings.
 
 ## Not representable
 
