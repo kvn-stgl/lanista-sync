@@ -77,7 +77,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 data class Appearance(val mode: ThemeMode = ThemeMode.SYSTEM, val dynamicColor: Boolean = false)
 
 @Serializable
-enum class SyncOutcome { SUCCESS, HC_UNAVAILABLE, PERMISSIONS_MISSING, NOT_LOGGED_IN, AUTH_EXPIRED, NETWORK_ERROR, ERROR }
+enum class SyncOutcome { SUCCESS, HC_UNAVAILABLE, PERMISSIONS_MISSING, NOT_LOGGED_IN, AUTH_EXPIRED, MFA_REQUIRED, NETWORK_ERROR, ERROR }
 
 @Serializable
 data class SyncCounts(
@@ -93,8 +93,16 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     private val ds get() = context.dataStore
     private val cipher = TokenCipher()
 
-    /** Logged in to at least one source */
-    val isLoggedIn: Flow<Boolean> = ds.data.map { p -> SourceId.entries.any { p[tokenKey(it)] != null } }
+    val services: Flow<Map<SourceId, ServiceState>> = ds.data.map { p ->
+        SourceId.entries.associateWith {
+            when {
+                p[tokenKey(it)] != null -> ServiceState.CONNECTED
+                p[loginNeededKey(it)] == true -> ServiceState.LOGIN_NEEDED
+                else -> ServiceState.NOT_CONNECTED
+            }
+        }
+    }
+    suspend fun connected(): Set<SourceId> = services.first().filterValues { it == ServiceState.CONNECTED }.keys
     val windowDays: Flow<Int> = ds.data.map { it[KEY_WINDOW] ?: DEFAULT_WINDOW_DAYS }
     val debugMode: Flow<Boolean> = ds.data.map { it[KEY_DEBUG] ?: false }
 
@@ -143,14 +151,33 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
         val key = tokenKey(source)
         val enc = ds.data.first()[key] ?: return null
         return runCatching { cipher.decrypt(enc) }.getOrElse {
-            ds.edit { p -> if (p[key] == enc) p.remove(key) }
+            ds.edit { p -> if (p[key] == enc) { p.remove(key); p[loginNeededKey(source)] = true } }
             null
         }
     }
-    suspend fun saveToken(source: SourceId, token: String) { ds.edit { it[tokenKey(source)] = cipher.encrypt(token) } }
+    suspend fun saveToken(source: SourceId, token: String) {
+        ds.edit { it[tokenKey(source)] = cipher.encrypt(token); it.remove(loginNeededKey(source)) }
+    }
 
-    /** Log out: drop the token, keep the sync state so no duplicates are written later. */
-    override suspend fun clearToken(source: SourceId) { ds.edit { it.remove(tokenKey(source)) } }
+    /** The service rejected the login: drop it and remember to ask for a new one. The sync state stays. */
+    override suspend fun clearToken(source: SourceId) {
+        // Not if the user has disconnected the service in the meantime
+        ds.edit { if (tokenKey(source) in it) { it.remove(tokenKey(source)); it[loginNeededKey(source)] = true } }
+    }
+
+    /**
+     * The user disconnected the service: drop the login, keep the sync state so no duplicates are written later.
+     * Returns what undoes it.
+     */
+    suspend fun disconnect(source: SourceId): suspend () -> Unit {
+        var token: String? = null
+        var loginNeeded = false
+        ds.edit {
+            token = it.remove(tokenKey(source))
+            loginNeeded = it.remove(loginNeededKey(source)) == true
+        }
+        return { ds.edit { p -> token?.let { p[tokenKey(source)] = it }; if (loginNeeded) p[loginNeededKey(source)] = true } }
+    }
 
     suspend fun setWindowDays(days: Int) { ds.edit { it[KEY_WINDOW] = days } }
 
@@ -174,6 +201,7 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
         const val DEFAULT_WINDOW_DAYS = 30
         // Kept per source; for Lanista these are the names 0.1 used, so its data needs no migration
         private fun tokenKey(source: SourceId) = stringPreferencesKey(source.storageKey("token_enc"))
+        private fun loginNeededKey(source: SourceId) = androidx.datastore.preferences.core.booleanPreferencesKey(source.storageKey("login_needed"))
         private fun stateKey(source: SourceId) = stringPreferencesKey(source.storageKey("sync_state"))
         private fun namesKey(source: SourceId) = stringPreferencesKey(source.storageKey("exercise_names"))
         private val KEY_WINDOW = intPreferencesKey("window_days")

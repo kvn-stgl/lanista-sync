@@ -6,17 +6,17 @@ lang: de
 
 # Datenschutzerklärung
 
-*Gültig ab 17. Dezember 2026. [English version](../)*
+*Gültig ab 26. Dezember 2026. [English version](../)*
 
-Lanista Sync überträgt das Trainingstagebuch deines eigenen Lanista-Kontos nach Health Connect auf deinem Handy. Diese Seite sagt genau, was die App liest, wozu, und wohin die Daten gehen. Sie ist auch die Datenschutzerklärung für den Vertrieb über Google Play.
+Lanista Sync überträgt deine eigenen Trainings aus den Diensten, die du verbindest (Lanista und Technogym), nach Health Connect auf deinem Handy. Diese Seite sagt genau, was die App liest, wozu, und wohin die Daten gehen. Sie ist auch die Datenschutzerklärung für den Vertrieb über Google Play.
 
-Lanista Sync ist ein inoffizielles privates Projekt und nicht mit Lanista verbunden.
+Lanista Sync ist ein inoffizielles privates Projekt und weder mit Lanista noch mit Technogym verbunden.
 
 ## Zusammenfassung
 
 - Lanista Sync hat **keinen eigenen Server**: kein Konto beim Entwickler, keine Analyse, keine Absturzberichte, keine Werbung.
-- Daten fließen nur **zwischen Lanista und Health Connect auf deinem Gerät**.
-- Lanista Sync **schreibt nie in Lanista**. Es liest dort nur dein eigenes Trainingstagebuch.
+- Daten fließen nur **zwischen den verbundenen Diensten und Health Connect auf deinem Gerät**. Jeder Dienst ist freiwillig.
+- Lanista Sync **schreibt nie in Lanista oder Technogym**. Es liest dort nur deine eigenen Trainings.
 - In Health Connect schreibt Lanista Sync deine Trainings und **ändert oder löscht nur Einträge, die es selbst geschrieben hat**. Lesen will es nur dein Körpergewicht, und nur wenn du es erlaubst.
 
 ## Lanista
@@ -25,14 +25,28 @@ Zur Anmeldung schickt Lanista Sync deine E-Mail-Adresse, dein Passwort und bei m
 
 Mit diesem Token liest Lanista Sync aus deinem Lanista-Konto: deine Trainingstage, die Übungen und Sätze (Wiederholungen, Gewichte, Dauer, Strecken) und deine Körpergewichtseinträge. Es schickt nichts weiter an Lanista und ändert dort nichts. Für die Daten, die Lanista speichert, gilt die Datenschutzerklärung von Lanista.
 
+## Technogym
+
+Nur wenn du Technogym verbindest: Zur Anmeldung schickt Lanista Sync deine E-Mail-Adresse und dein Passwort per HTTPS an Technogym (`core.mywellness.com` und `services.mywellness.com`, der Dienst mywellness von Technogym). Eine solche Anmeldung gilt nur eine Stunde, deshalb muss sich die App für jeden automatischen Sync neu anmelden. **Dafür werden E-Mail-Adresse und Passwort auf dem Gerät gespeichert**, verschlüsselt auf dieselbe Weise wie das Lanista-Token. Die App fragt vor der Anmeldung nach deinem Einverständnis, und beim Trennen von Technogym wird beides gelöscht.
+
+Lanista Sync liest aus deinem Technogym-Konto deinen Trainingsverlauf: die Trainings mit Übungen und Sätzen, Dauer, Strecken und Kalorien, und was Ausdauergeräte während des Trainings aufzeichnen, etwa Herzfrequenz, Leistung, Geschwindigkeit, Trittfrequenz, Steigung, Stufe, Höhenmeter und Stockwerke. Es ändert dort nichts. Für die Daten, die Technogym speichert, gilt die Datenschutzerklärung von Technogym.
+
 ## Berechtigungen in Health Connect
+
+Die App fragt nur nach dem, was die verbundenen Dienste brauchen. Freiwillige Datenarten lässt sie weg, wenn du sie nicht erlaubst.
 
 | Berechtigung | Wofür | Nötig |
 |---|---|---|
-| `WRITE_EXERCISE` | Jeder Trainingstag als eine Trainingseinheit, die Sätze als Abschnitte | Ja |
-| `WRITE_WEIGHT` | Körpergewichtseinträge aus Lanista | Ja |
+| `WRITE_EXERCISE` | Deine Trainings als Trainingseinheiten, die Sätze als Abschnitte | Ja |
+| `WRITE_WEIGHT` | Körpergewichtseinträge aus Lanista | Für Lanista |
 | `WRITE_DISTANCE` | Strecken von Ausdauerübungen | Ja |
-| `WRITE_ACTIVE_CALORIES_BURNED` | Eine Schätzung der aktiven Kalorien je Trainingstag, nur wenn du sie einschaltest | Nein |
+| `WRITE_ACTIVE_CALORIES_BURNED` | Kalorien, die Technogym meldet; für Lanista eine Schätzung je Trainingstag, nur wenn du sie einschaltest | Nein |
+| `WRITE_HEART_RATE` | Herzfrequenz während eines Technogym-Trainings | Nein |
+| `WRITE_POWER` | Leistung an Ausdauergeräten von Technogym | Nein |
+| `WRITE_SPEED` | Geschwindigkeit an Ausdauergeräten von Technogym | Nein |
+| `WRITE_STEPS` | Schrittfrequenz an Ausdauergeräten von Technogym | Nein |
+| `WRITE_ELEVATION_GAINED` | Höhenmeter an Ausdauergeräten von Technogym | Nein |
+| `WRITE_FLOORS_CLIMBED` | Stockwerke an Steppern von Technogym | Nein |
 | `READ_WEIGHT` | Anzeige deines letzten Körpergewichts; Grundlage der optionalen Kalorienschätzung | Nein |
 | `READ_HEALTH_DATA_IN_BACKGROUND` | Lesen des Körpergewichts beim automatischen Sync, nur für die Kalorienschätzung | Nein |
 
@@ -47,16 +61,17 @@ Die Nutzung der Daten aus Health Connect folgt der [Richtlinie für Health-Conne
 Im privaten Speicher der App liegen:
 
 - das verschlüsselte Anmelde-Token für Lanista;
+- verschlüsselt E-Mail-Adresse und Passwort für Technogym, wenn du Technogym verbindest;
 - deine Einstellungen (Zeitraum, Darstellung, Kalorienschätzung an oder aus);
-- ein Protokoll der übertragenen Tage (Übungen, Sätze und wie sie in Health Connect stehen), um Änderungen in Lanista zu erkennen und dir zu zeigen, was übertragen wurde;
+- ein Protokoll der übertragenen Trainings (Übungen, Sätze, Durchschnitte der Gerätewerte und wie sie in Health Connect stehen), um Änderungen in den Diensten zu erkennen und dir zu zeigen, was übertragen wurde;
 - das zuletzt aus Health Connect gelesene Körpergewicht, für die Kalorienschätzung beim automatischen Sync;
-- ein Diagnoseprotokoll mit höchstens den letzten 1.000 Ereignissen und höchstens 1 MB (Anfragen an Lanista und Sync-Entscheidungen), ohne Passwörter und Tokens. Du kannst es im Entwicklermodus ansehen.
+- ein Diagnoseprotokoll mit höchstens den letzten 1.000 Ereignissen und höchstens 1 MB (Anfragen an die Dienste und Sync-Entscheidungen), ohne Passwörter und Tokens. Du kannst es im Entwicklermodus ansehen.
 
-Backups sind für die App ausgeschaltet; nichts davon landet in einer Cloud-Sicherung. **Abmelden** löscht das Anmelde-Token. **Deinstallieren** löscht alles, was die App gespeichert hat. Daten, die schon in Health Connect stehen, bleiben dort, bis du sie in Health Connect löschst.
+Backups sind für die App ausgeschaltet; nichts davon landet in einer Cloud-Sicherung. **Trennen** eines Dienstes löscht dessen Anmeldung. Du entscheidest, ob die schon übertragenen Trainings in Health Connect bleiben (Standard) oder mit gelöscht werden. **Deinstallieren** löscht alles, was die App gespeichert hat. Daten, die schon in Health Connect stehen, bleiben dort, bis du sie in Health Connect löschst.
 
 ## Netzwerk
 
-Lanista Sync verbindet sich nur mit Lanista (`mobile.lanista-training.com`), per HTTPS. Der automatische Sync läuft etwa alle sechs Stunden und nur mit Netzverbindung.
+Lanista Sync verbindet sich nur mit den Diensten, die du verbindest: Lanista (`mobile.lanista-training.com`) und Technogym (`core.mywellness.com`, `services.mywellness.com`), per HTTPS. Der automatische Sync läuft etwa alle sechs Stunden und nur mit Netzverbindung.
 
 ## Weitergabe
 

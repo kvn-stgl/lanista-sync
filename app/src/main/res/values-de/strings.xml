@@ -73,7 +73,7 @@
     <string name="hc_unavailable">Health Connect ist auf diesem Gerät nicht verfügbar.</string>
     <string name="hc_update_required">Health Connect muss installiert oder aktualisiert werden.</string>
     <string name="open_play_store">Im Play Store öffnen</string>
-    <string name="hc_grant_hint">Erlaube der App, Trainings, Körpergewicht und Distanzen zu schreiben. Lesen ist optional.</string>
+    <string name="hc_grant_hint">Erlaube der App, deine Trainingsdaten zu schreiben. Lesen ist optional.</string>
     <string name="grant_permissions">Berechtigungen erteilen</string>
 
     <!-- Sync report -->
@@ -105,10 +105,10 @@
     <string name="report_hc_unavailable">Health Connect ist nicht verfügbar</string>
     <string name="report_permissions_missing">Health-Connect-Berechtigungen fehlen</string>
     <string name="report_not_logged_in">Nicht angemeldet</string>
-    <string name="report_auth_expired">Lanista-Anmeldung abgelaufen, bitte neu anmelden</string>
-    <string name="report_network">Netzwerkfehler, neuer Versuch folgt: %1$s</string>
+    <string name="report_auth_expired">%1$s-Anmeldung abgelaufen, bitte neu anmelden</string>
+    <string name="report_network">Keine Verbindung zu %1$s, neuer Versuch folgt: %2$s</string>
     <string name="report_error">Fehler: %1$s</string>
-    <string name="error_network">Keine Verbindung zu Lanista: %1$s</string>
+    <string name="error_network">Keine Verbindung zu %1$s: %2$s</string>
     <string name="error_lanista">Lanista meldet: %1$s</string>
 
     <!-- Trainings -->
@@ -116,14 +116,13 @@
     <string name="mode_preview">Vorschau</string>
     <string name="empty_trainings">Noch keine Trainings übertragen. Starte in der Übersicht einen Sync oder sieh dir die Vorschau an.</string>
     <string name="preview_title">Was würde übertragen?</string>
-    <string name="preview_text">Die Vorschau liest deine Einträge aus Lanista und zeigt, wie sie in Health Connect ankommen würden. Es wird nichts geschrieben.</string>
-    <string name="preview_loading">Lese Lanista …</string>
-    <string name="preview_result">%1$s und %2$s gefunden (%3$s an Lanista).</string>
+    <string name="preview_text">Die Vorschau liest deine Einträge aus den verbundenen Diensten und zeigt, wie sie in Health Connect ankommen würden. Es wird nichts geschrieben.</string>
+    <string name="preview_loading">Lese deine Trainings …</string>
+    <string name="preview_result">%1$s und %2$s gefunden (%3$s).</string>
     <string name="preview_reload">Neu laden</string>
     <string name="preview_load">Vorschau laden</string>
     <string name="preview_discard">Verwerfen</string>
     <string name="volume_moved">%1$s kg bewegt</string>
-    <string name="from_lanista">Aus Lanista</string>
     <string name="exercise_fallback">Übung %1$s</string>
     <string name="to_hc">→ Health Connect: %1$s</string>
     <string name="set_n">Satz %1$d</string>
@@ -155,7 +154,7 @@
     <string name="issue_intensity_in_notes">Puls, Watt oder Tempo: nur in den Notizen</string>
     <string name="issue_muscle_group">Muskelgruppe</string>
     <string name="issue_round_field">Feld „round“ (vermutlich Planwert)</string>
-    <string name="issue_duration_assumed">Echte Satzdauer (Lanista speichert keine; %1$s angenommen)</string>
+    <string name="issue_duration_assumed">Echte Satzdauer (nicht erfasst; %1$s angenommen)</string>
     <string name="issue_duration_capped">Satz %1$s: Dauer auf %2$s begrenzt (Lanista: %3$s)</string>
     <string name="issue_distance_implausible">Satz %1$s: Distanz %2$s km unplausibel, nicht übertragen</string>
     <string name="issue_machine_values_in_notes">Steigung, Widerstandsstufe und ähnliche Gerätewerte (stehen in den Notizen)</string>
@@ -188,29 +187,23 @@
     <string name="older_days_untouched">Ältere Tage in Health Connect bleiben unverändert.</string>
     <string name="hc_status">Status</string>
     <string name="hc_status_unavailable">Nicht verfügbar oder Update nötig</string>
-    <string name="hc_status_ready">Bereit: Schreibrechte für Training, Gewicht, Distanz</string>
+    <string name="hc_status_ready">Bereit: Die nötigen Berechtigungen sind erteilt</string>
     <string name="hc_status_missing">Berechtigungen fehlen (siehe Übersicht)</string>
     <string name="open_hc">Health Connect öffnen</string>
     <string name="open_hc_sub">Daten ansehen, Berechtigungen verwalten</string>
     <string name="rewrite">Zeitraum komplett neu schreiben</string>
     <string name="rewrite_sub">Hilft, wenn in Health Connect etwas fehlt</string>
     <string name="section_calories">Kalorien</string>
-    <string name="section_account">Konto</string>
-    <string name="logout_row">Von Lanista abmelden</string>
-    <string name="logout_sub">Bereits übertragene Daten bleiben in Health Connect</string>
     <string name="section_developer">Entwickler</string>
     <string name="dev_mode">Entwicklermodus</string>
     <string name="dev_mode_sub">Zeigt den Debug-Tab mit Anfragen, Antworten, Sync-Entscheidungen und Rohdaten.</string>
     <string name="section_about">Über</string>
-    <string name="about_text">%1$s nutzt die inoffizielle Schnittstelle der Lanista-App für dein eigenes Konto. Ändert Lanista die App, kann der Sync ohne Vorwarnung ausfallen.</string>
+    <string name="about_text">%1$s nutzt die inoffiziellen Schnittstellen von Lanista und Technogym für deine eigenen Konten und ist mit keinem der beiden verbunden. Ändert einer davon seine App, kann der Sync ohne Vorwarnung ausfallen.</string>
     <string name="rewrite_confirm_title">Zeitraum neu schreiben?</string>
-    <string name="rewrite_confirm_text">Alle Trainingstage der letzten %1$s werden erneut aus Lanista gelesen und in Health Connect ersetzt. Das braucht mehr Anfragen als ein normaler Sync.</string>
+    <string name="rewrite_confirm_text">Alle Trainings der letzten %1$s werden erneut aus den verbundenen Diensten gelesen und in Health Connect ersetzt. Das braucht mehr Anfragen als ein normaler Sync.</string>
     <string name="rewrite_confirm">Neu schreiben</string>
-    <string name="logout_title">Abmelden?</string>
-    <string name="logout_text">Der automatische Sync stoppt, bis du dich wieder anmeldest.</string>
-    <string name="logout">Abmelden</string>
     <string name="estimate_calories">Kalorien schätzen</string>
-    <string name="estimate_calories_sub">Schreibt geschätzte Aktivkalorien pro Trainingstag nach Health Connect.</string>
+    <string name="estimate_calories_sub">Schreibt geschätzte aktive Kalorien je Lanista-Trainingstag nach Health Connect. Technogym liefert eigene Werte.</string>
     <string name="weight_from_hc_title">Körpergewicht aus Health Connect</string>
     <string name="weight_permission_missing">Die Berechtigung zum Lesen des Gewichts fehlt.</string>
     <string name="grant_permission">Berechtigung erteilen</string>
@@ -231,7 +224,7 @@
     <string name="debug_actions">Aktionen</string>
     <string name="errors_only">Nur Fehler</string>
     <string name="no_entries">Keine Einträge. Starte einen Sync oder die Vorschau.</string>
-    <string name="login_section">Anmeldung (Token geschwärzt)</string>
+    <string name="login_section">Lanista-Anmeldung (Token geschwärzt)</string>
     <string name="token_present">vorhanden, %1$s, verschlüsselt</string>
     <string name="window">Fenster</string>
     <string name="next_run_label">Nächster Lauf</string>
@@ -241,7 +234,7 @@
     <string name="perms_missing">fehlen</string>
     <string name="last_report">Letzter Bericht</string>
     <string name="raw_state">SyncState (roh)</string>
-    <string name="actions_hint">Alle Aktionen betreffen nur dieses Gerät. Die Vorschau sendet nur Lese-Anfragen an Lanista.</string>
+    <string name="actions_hint">Alle Aktionen betreffen nur dieses Gerät. Die Vorschau sendet nur Lese-Anfragen an die Dienste.</string>
     <string name="action_preview">Vorschau (Dry Run) ausführen</string>
     <string name="action_sync">Sync jetzt (inkrementell)</string>
     <string name="action_force">Sync erzwingen (alles neu schreiben)</string>
@@ -252,18 +245,16 @@
     <string name="action_clear">Protokoll leeren</string>
 
     <!-- Login -->
-    <string name="login_tagline">Dein Trainingstagebuch in Health Connect</string>
-    <string name="login_title">Mit deinem Lanista-Konto anmelden</string>
+    <string name="login_title">Bei %1$s anmelden</string>
     <string name="email">E-Mail</string>
     <string name="password">Passwort</string>
     <string name="studio_id">Studio-ID (z. B. 95 für basefit)</string>
     <string name="studio_id_show">Studio-ID angeben (nur für manche Studios)</string>
-    <string name="login">Anmelden</string>
-    <string name="login_privacy">Dein Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Die App behält ein Anmelde-Token, verschlüsselt im Android Keystore. Daten fließen nur zwischen Lanista und Health Connect auf diesem Gerät.</string>
+    <string name="login_privacy">Dein Passwort wird nur für die Anmeldung bei %1$s verwendet und nicht gespeichert. Die App behält ein Anmelde-Token, verschlüsselt auf diesem Gerät.</string>
 
     <!-- Privacy notice shown by Health Connect -->
     <string name="privacy_title">Datenschutz</string>
-    <string name="privacy_text">%1$s überträgt deine eigenen Trainingseinträge und Gewichtswerte aus deinem Lanista-Konto nach Health Connect. Aus Health Connect liest die App nur dein Körpergewicht, um es anzuzeigen und, wenn du es einschaltest, Kalorien zu schätzen. Es werden keine Daten an Dritte gesendet; die einzige Gegenstelle ist der Lanista-Server (mobile.lanista-training.com), bei dem du dich selbst anmeldest.</string>
+    <string name="privacy_text">%1$s überträgt deine eigenen Trainings und, aus Lanista, Gewichtswerte aus den Diensten, die du verbindest, nach Health Connect. Aus Health Connect liest die App nur dein Körpergewicht, um es anzuzeigen und, wenn du es einschaltest, Kalorien zu schätzen. Es werden keine Daten an Dritte gesendet; Gegenstellen sind nur die Dienste, bei denen du dich selbst anmeldest: Lanista (mobile.lanista-training.com) und Technogym (core.mywellness.com, services.mywellness.com).</string>
 
     <!-- Appearance -->
     <string name="section_appearance">Darstellung</string>
@@ -282,13 +273,13 @@
 
     <!-- First-run guide -->
     <string name="onboarding_welcome_title">Dein Training, überall</string>
-    <string name="onboarding_welcome_text">%1$s überträgt dein Lanista-Trainingstagebuch nach Health Connect. Google Fit, Fitbit, Samsung Health und andere Apps können es dann anzeigen.</string>
+    <string name="onboarding_welcome_text">%1$s überträgt deine Trainings aus dem Studio nach Health Connect. Google Fit, Fitbit, Samsung Health und andere Apps können sie dann anzeigen.</string>
     <string name="onboarding_hc_title">Health Connect erlauben</string>
-    <string name="onboarding_hc_text">Die App schreibt Trainingseinheiten, Körpergewicht und Strecken. Lesen will sie nur dein Körpergewicht, und nur wenn du es erlaubst.</string>
+    <string name="onboarding_hc_text">Die App schreibt deine Trainings, Strecken und dein Körpergewicht. Lesen will sie nur dein Körpergewicht, und nur wenn du es erlaubst.</string>
     <string name="onboarding_hc_granted">Berechtigungen erteilt</string>
     <string name="onboarding_ready_title">Alles bereit</string>
     <string name="onboarding_ready_text">Der erste Sync überträgt deine letzten Trainings. Danach hält die App Health Connect selbst aktuell, etwa alle sechs Stunden.</string>
-    <string name="onboarding_skip">Überspringen</string>
+    <string name="onboarding_skip">Einrichtung überspringen</string>
     <string name="onboarding_next">Weiter</string>
     <string name="onboarding_first_sync">Ersten Sync starten</string>
     <string name="onboarding_done">Fertig</string>
@@ -313,4 +304,58 @@
     <string name="url_privacy_path">privacy/de/</string>
     <string name="no_browser">Keine App gefunden, die den Link öffnen kann.</string>
     <string name="seg_not_recorded">Typ nicht gespeichert (ältere Version)</string>
+
+    <!-- Services -->
+    <string name="status_partial">Teilweise synchron</string>
+    <string name="connect_first">Wo trainierst du?</string>
+    <string name="connect">Verbinden</string>
+    <string name="connect_service">%1$s verbinden</string>
+    <string name="section_services">Verbundene Dienste</string>
+    <string name="service_not_connected">Nicht verbunden</string>
+    <string name="service_connected">Verbunden</string>
+    <string name="service_synced">Verbunden, letzter Sync %1$s</string>
+    <string name="service_failed">Verbunden, letzter Sync fehlgeschlagen (%1$s)</string>
+    <string name="service_permissions_missing">Verbunden, aber nicht alle Datenarten sind erlaubt</string>
+    <string name="service_permissions_missing_text">Health Connect erlaubt noch nicht alle diese Datenarten. Der Rest wird ohne sie übertragen.</string>
+    <string name="service_login_needed">Anmeldung abgelaufen</string>
+    <string name="service_action_needed">Anmelden</string>
+    <string name="service_login_needed_title">Neu bei %1$s anmelden</string>
+    <string name="service_login_needed_text">%1$s akzeptiert die gespeicherte Anmeldung nicht mehr. Neue Trainings werden erst wieder übertragen, wenn du dich neu anmeldest.</string>
+    <string name="login_again">Neu anmelden</string>
+    <string name="last_sync">Letzter Sync</string>
+    <string name="service_data_title">Was übertragen wird</string>
+    <string name="service_data_lanista">Übungen und Sätze, Strecken und Körpergewicht.</string>
+    <string name="service_data_technogym">Übungen und Sätze, Strecken und Kalorien. Von Ausdauergeräten auch Herzfrequenz, Leistung, Geschwindigkeit, Trittfrequenz, Höhenmeter und Stockwerke, soweit das Gerät sie aufzeichnet.</string>
+    <string name="disconnect">Verbindung trennen</string>
+    <string name="disconnect_title">%1$s trennen?</string>
+    <string name="disconnect_text">Die gespeicherte Anmeldung wird gelöscht und aus %1$s nichts mehr übertragen. Was soll mit den Trainings passieren, die schon in Health Connect stehen?</string>
+    <string name="disconnect_keep">Behalten</string>
+    <string name="disconnect_delete">Auch löschen</string>
+    <string name="disconnect_failed_title">Nicht getrennt</string>
+    <string name="disconnect_failed_text">Die Trainings aus %1$s konnten nicht aus Health Connect gelöscht werden. Prüfe dort die Berechtigungen und versuche es erneut.</string>
+    <string name="no_service_title">Noch kein Dienst verbunden</string>
+    <string name="no_service_text">Verbinde mindestens einen Dienst, damit deine Trainings übertragen werden.</string>
+    <string name="keep_login">Mein Passwort auf diesem Gerät speichern</string>
+    <string name="keep_login_sub">Eine Anmeldung bei %1$s gilt nur eine Stunde. Für den automatischen Sync muss sich die App jedes Mal neu anmelden.</string>
+    <string name="login_privacy_stored">E-Mail und Passwort werden verschlüsselt auf diesem Gerät gespeichert und nur an %1$s gesendet. Beim Trennen werden sie gelöscht.</string>
+    <string name="from_service">Aus %1$s</string>
+    <string name="type_bike">Ergometer</string>
+    <string name="type_treadmill">Laufband</string>
+    <string name="type_stairs">Stepper</string>
+    <string name="type_elliptical">Crosstrainer</string>
+    <string name="type_rower">Rudergerät</string>
+    <string name="onboarding_service_title">Nutzt du %1$s?</string>
+    <string name="onboarding_service_connected">%1$s verbunden</string>
+    <string name="onboarding_lanista_text">Dann verbinde dein Konto, und dein Trainingstagebuch mit Übungen, Sätzen und Körpergewicht wird übertragen.</string>
+    <string name="onboarding_technogym_text">Dann verbinde dein Konto, und deine Trainings an Technogym-Geräten werden übertragen, bei Ausdauergeräten auch Herzfrequenz und Leistung.</string>
+    <string name="onboarding_hc_text_technogym">Die App schreibt deine Trainings mit allem, was die Geräte messen, zum Beispiel Herzfrequenz, Leistung und Kalorien. Lesen will sie nur dein Körpergewicht, und nur wenn du es erlaubst.</string>
+    <string name="onboarding_no_service_text">Du kannst dich erst umsehen und später in den Einstellungen einen Dienst verbinden.</string>
+    <string name="onboarding_without">Ohne weiter</string>
+    <string name="status_no_service">Kein Dienst verbunden</string>
+    <string name="error_mfa">Dein %1$s-Konto nutzt die Zwei-Faktor-Anmeldung. Das unterstützt die App nicht.</string>
+    <string name="login_wrong">E-Mail oder Passwort ist falsch.</string>
+    <plurals name="report_trainings_written">
+        <item quantity="one">%d Training geschrieben</item>
+        <item quantity="other">%d Trainings geschrieben</item>
+    </plurals>
 </resources>

@@ -127,9 +127,11 @@ class SyncEngine(
 
     /**
      * Deletes every record this app wrote according to its state, then clears state and ledger.
-     * Works without a login. Replaces the old plain state reset, which left orphaned records behind.
+     * With [only] just for that source. Works without a login. Replaces the old plain state reset, which left orphaned records behind.
      */
-    suspend fun purge(): Int = lock.withLock { sources.sumOf { purgeSource(it) } }
+    suspend fun purge(only: SourceId? = null): Int = lock.withLock {
+        sources.filter { only == null || it.id == only }.sumOf { purgeSource(it) }
+    }
 
     private suspend fun purgeSource(source: TrainingSource): Int {
         val state = storage.syncState(source.id)

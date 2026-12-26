@@ -64,7 +64,7 @@ fun TrainingsScreen(vm: MainViewModel) {
     TrainingsContent(ledger, preview, debugMode, onRunPreview = vm::runPreview, onClearPreview = vm::clearPreview)
 }
 
-/** [initialMode] 0 shows what was transferred, 1 the preview straight from Lanista. */
+/** [initialMode] 0 shows what was transferred, 1 the preview straight from the services. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrainingsContent(
@@ -155,7 +155,7 @@ private fun PreviewHeader(preview: PreviewState, onRun: () -> Unit, onClear: () 
                     CircularProgressIndicator(Modifier.padding(end = 12.dp))
                     Text(stringResource(R.string.preview_loading))
                 }
-                is PreviewState.Error -> Text(errorText(preview.error), color = MaterialTheme.colorScheme.error)
+                is PreviewState.Error -> Text(errorText(preview.error, preview.source), color = MaterialTheme.colorScheme.error)
                 is PreviewState.Ready -> Text(
                     stringResource(
                         R.string.preview_result,
@@ -197,8 +197,8 @@ internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
             StatusPill(day.status)
         }
 
-        // ---- Lanista side ----
-        SectionTitle(stringResource(R.string.from_lanista))
+        // ---- What the service has ----
+        SectionTitle(stringResource(R.string.from_service, stringResource(day.source.nameRes)))
         day.exercises.forEach { ex ->
             SectionCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

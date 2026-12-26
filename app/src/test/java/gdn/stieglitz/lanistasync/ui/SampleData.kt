@@ -10,6 +10,9 @@ import gdn.stieglitz.lanistasync.data.LedgerSession
 import gdn.stieglitz.lanistasync.data.LedgerSet
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.LedgerWeight
+import gdn.stieglitz.lanistasync.data.ServiceState
+import gdn.stieglitz.lanistasync.data.SourceId
+import gdn.stieglitz.lanistasync.data.SourceReport
 import gdn.stieglitz.lanistasync.data.SyncCounts
 import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.SyncReport
@@ -81,6 +84,11 @@ object SampleData {
         ok = true,
         outcome = SyncOutcome.SUCCESS,
         counts = SyncCounts(daysWritten = 1, daysDeleted = 0, daysUnchanged = 14, weightsWritten = 0, weightsDeleted = 0, daysSkipped = 0),
+    )
+
+    val services = mapOf(
+        SourceId.LANISTA to ServiceUi(ServiceState.CONNECTED, SourceReport(SourceId.LANISTA, SyncOutcome.SUCCESS, report.counts), report.finishedAtEpochMs),
+        SourceId.TECHNOGYM to ServiceUi(),
     )
 
     val weight = WeightReading(81.9, nowMs - 9 * 3_600_000L, "com.example.scale", nowMs)

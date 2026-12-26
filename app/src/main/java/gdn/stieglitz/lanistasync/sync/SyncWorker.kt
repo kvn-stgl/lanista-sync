@@ -16,6 +16,7 @@ import gdn.stieglitz.lanistasync.container
 import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.DebugCategory
 import gdn.stieglitz.lanistasync.data.SourceReport
+import gdn.stieglitz.lanistasync.data.MfaRequiredException
 import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.SyncReport
 import kotlinx.coroutines.flow.first
@@ -41,11 +42,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         c.debugLog.log(DebugCategory.WORKER, "Worker started: force=$force, id=$id")
 
+        val connected = c.store.connected()
+        // Not a failure, and no report: the last one may say why a service was logged out
+        if (connected.isEmpty()) return Result.success()
         if (c.health.availability() != HealthConnectGateway.Availability.AVAILABLE) {
             report(SyncOutcome.HC_UNAVAILABLE)
             return Result.failure()
         }
-        if (!c.health.hasAllPermissions()) {
+        if (!c.health.granted().containsAll(SourcePermissions.required(connected))) {
             report(SyncOutcome.PERMISSIONS_MISSING)
             return Result.failure()
         }
@@ -96,6 +100,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 internal fun Exception?.outcome(): SyncOutcome = when (this) {
     null -> SyncOutcome.SUCCESS
     is NotLoggedInException -> SyncOutcome.NOT_LOGGED_IN
+    is MfaRequiredException -> SyncOutcome.MFA_REQUIRED
     is AuthExpiredException -> SyncOutcome.AUTH_EXPIRED
     is IOException -> SyncOutcome.NETWORK_ERROR
     else -> SyncOutcome.ERROR

@@ -57,9 +57,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        // Stay on the splash until the theme and the login state are known: no flash of the
-        // wrong theme or of the login screen for a logged-in user
-        splash.setKeepOnScreenCondition { vm.appearance.value == null || vm.loggedIn.value == null || vm.onboardingDone.value == null }
+        // Stay on the splash until the theme and the services are known: no flash of the
+        // wrong theme or of "nothing connected"
+        splash.setKeepOnScreenCondition { vm.appearance.value == null || vm.services.value == null || vm.onboardingDone.value == null }
         splash.setOnExitAnimationListener { provider ->
             // Let the icon animation finish first; data usually loads within a few ms.
             // Start time is epoch ms on Android 12+, 0 below (no icon animation there).
@@ -91,11 +91,10 @@ class MainActivity : ComponentActivity() {
             }
             LanistaSyncTheme(mode = appearance.mode, dynamicColor = appearance.dynamicColor) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    val loggedIn = vm.loggedIn.collectAsStateWithLifecycle().value
+                    val services = vm.services.collectAsStateWithLifecycle().value
                     val onboardingDone = vm.onboardingDone.collectAsStateWithLifecycle().value
                     val root = when {
-                        loggedIn == null || onboardingDone == null -> Root.LOADING
-                        !loggedIn -> Root.LOGIN
+                        services == null || onboardingDone == null -> Root.LOADING
                         // Only the stored flag decides (users with data at start count as done, see MainViewModel)
                         !onboardingDone -> Root.ONBOARDING
                         else -> Root.APP
@@ -103,7 +102,6 @@ class MainActivity : ComponentActivity() {
                     AnimatedContent(root, transitionSpec = Motion.screen(), label = "root") {
                         when (it) {
                             Root.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                            Root.LOGIN -> LoginScreen(vm)
                             Root.ONBOARDING -> OnboardingScreen(vm)
                             Root.APP -> AppRoot(vm)
                         }
@@ -114,7 +112,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Root { LOADING, LOGIN, ONBOARDING, APP }
+private enum class Root { LOADING, ONBOARDING, APP }
 
 enum class Tab(@StringRes val title: Int, val icon: ImageVector) {
     OVERVIEW(R.string.tab_overview, Icons.Filled.Home),

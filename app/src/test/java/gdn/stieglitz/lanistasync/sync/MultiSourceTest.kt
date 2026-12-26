@@ -211,6 +211,14 @@ class MultiSourceTest {
         assertEquals(listOf(0, 2), r.sources.map { it.result!!.daysWritten })
     }
 
+    @Test fun `disconnecting can delete the records of one source only`() = runTest {
+        engine.run(30)
+        engine.purge(SourceId.TECHNOGYM)
+        assertEquals(setOf("fake-session-1374", "fake-session-1375"), deletedIds)
+        assertEquals(setOf("2026-12-15", "2026-12-10"), storage.ledger.days.keys)
+        assertTrue(storage.state.days.isNotEmpty())
+    }
+
     @Test fun `only errors that can go away are retried`() {
         assertTrue(IOException().worthRetry(attempt = 10))
         assertTrue(IllegalStateException().worthRetry(attempt = 2))

@@ -54,6 +54,8 @@ import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
 import gdn.stieglitz.lanistasync.ui.CaloriesUi
 import gdn.stieglitz.lanistasync.ui.DayDetail
 import gdn.stieglitz.lanistasync.ui.LocalStillIllustrations
+import gdn.stieglitz.lanistasync.data.ServiceState
+import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.ui.OnboardingContent
 import gdn.stieglitz.lanistasync.ui.OverviewActions
 import gdn.stieglitz.lanistasync.ui.OverviewContent
@@ -165,7 +167,8 @@ class StoreListingTest {
             { OverviewContent(SampleData.overview(), OverviewActions()) },
             { TrainingsContent(SampleData.ledger, PreviewState.None, debugMode = false, onRunPreview = {}, onClearPreview = {}) },
             { DayDetail(day, debugMode = false) },
-            { OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, permissionsOk = false, onGrantPermissions = {}, onFinish = {}, initialPage = 1) },
+            { OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, permissionsOk = false, services = mapOf(SourceId.LANISTA to ServiceState.CONNECTED),
+                onConnect = {}, onGrantPermissions = {}, onFinish = {}, initialPage = 3) },
             { SettingsContent(settings, SettingsActions()) },
         )
         // One setContent per test is allowed; the screens take turns in it
@@ -179,6 +182,7 @@ class StoreListingTest {
     }
 
     private val settings = SettingsUi(
+        services = SampleData.services,
         windowDays = 30,
         availability = HealthConnectGateway.Availability.AVAILABLE,
         permissionsOk = true,

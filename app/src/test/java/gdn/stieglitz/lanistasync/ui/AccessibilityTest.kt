@@ -41,6 +41,7 @@ class AccessibilityTest {
             LanistaSyncTheme {
                 SettingsContent(
                     SettingsUi(
+                        services = SampleData.services,
                         windowDays = 30,
                         availability = HealthConnectGateway.Availability.AVAILABLE,
                         permissionsOk = true,
