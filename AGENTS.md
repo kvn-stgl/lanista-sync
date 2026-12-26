@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guide for coding agents (and humans) working on Lanista Sync. For what the app does, see [README.md](README.md); for the Lanista interface and the mapping rules, see [docs/API.md](docs/API.md) and [docs/MAPPING.md](docs/MAPPING.md).
+Guide for coding agents (and humans) working on Gym Sync. For what the app does, see [README.md](README.md); for the Lanista interface and the mapping rules, see [docs/API.md](docs/API.md) and [docs/MAPPING.md](docs/MAPPING.md).
 
 ## Build and verify
 
@@ -66,10 +66,11 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 - Sources are independent: an error in one never stops another or touches its data.
 - A source must throw when it cannot understand an answer, and set `coveredFrom` when it could not list the whole period. The engine deletes every workout that is missing from a complete overview.
 - All runs share one process-wide mutex; keep new entry points (`run`, `purge`, ...) behind it.
-- No DI framework: `AppContainer` in `LanistaSyncApp.kt` wires things by hand.
+- No DI framework: `AppContainer` in `GymSyncApp.kt` wires things by hand.
 
 ## Data and compatibility
 
+- Until 0.1 the app was called Lanista Sync, with the `applicationId` `gdn.stieglitz.lanistasync`. Since 0.2 it is `gdn.stieglitz.gymsync`: for Android another app, which cannot read the data of the old one or change its records. Never change the `applicationId`, the signing key, the DataStore name `gym_sync` or the WorkManager names again: that would break updates or lose data. Only the repository and site address and the signing key alias keep the old name.
 - `clientRecordId` prefixes (`lanista-day-`, `lanista-dist-`, `lanista-weight-`, `lanista-kcal-`, `technogym-`) identify the app's own records in Health Connect. Never change them: the app could no longer update or delete what it wrote before.
 - The app only ever deletes records whose `clientRecordId` it wrote itself.
 - Token, sync state and exercise names are stored per source (`SourceId.storageKey`), the ledger is shared (`SourceId.ledgerKey`). Lanista uses the bare names and keys from 0.1, and is the default where stored data names no source. Never rename a `SourceId`.

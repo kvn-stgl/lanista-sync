@@ -1,6 +1,6 @@
 ---
 permalink: /privacy/de/
-title: Lanista Sync Datenschutzerklärung
+title: Gym Sync Datenschutzerklärung
 lang: de
 ---
 
@@ -8,28 +8,28 @@ lang: de
 
 *Gültig ab 26. Dezember 2026. [English version](../)*
 
-Lanista Sync überträgt deine eigenen Trainings aus den Diensten, die du verbindest (Lanista und Technogym), nach Health Connect auf deinem Handy. Diese Seite sagt genau, was die App liest, wozu, und wohin die Daten gehen. Sie ist auch die Datenschutzerklärung für den Vertrieb über Google Play.
+Gym Sync überträgt deine eigenen Trainings aus den Diensten, die du verbindest (Lanista und Technogym), nach Health Connect auf deinem Handy. Diese Seite sagt genau, was die App liest, wozu, und wohin die Daten gehen. Sie ist auch die Datenschutzerklärung für den Vertrieb über Google Play.
 
-Lanista Sync ist ein inoffizielles privates Projekt und weder mit Lanista noch mit Technogym verbunden.
+Gym Sync ist ein inoffizielles privates Projekt und weder mit Lanista noch mit Technogym verbunden. Es hieß früher Lanista Sync.
 
 ## Zusammenfassung
 
-- Lanista Sync hat **keinen eigenen Server**: kein Konto beim Entwickler, keine Analyse, keine Absturzberichte, keine Werbung.
+- Gym Sync hat **keinen eigenen Server**: kein Konto beim Entwickler, keine Analyse, keine Absturzberichte, keine Werbung.
 - Daten fließen nur **zwischen den verbundenen Diensten und Health Connect auf deinem Gerät**. Jeder Dienst ist freiwillig.
-- Lanista Sync **schreibt nie in Lanista oder Technogym**. Es liest dort nur deine eigenen Trainings.
-- In Health Connect schreibt Lanista Sync deine Trainings und **ändert oder löscht nur Einträge, die es selbst geschrieben hat**. Lesen will es nur dein Körpergewicht, und nur wenn du es erlaubst.
+- Gym Sync **schreibt nie in Lanista oder Technogym**. Es liest dort nur deine eigenen Trainings.
+- In Health Connect schreibt Gym Sync deine Trainings und **ändert oder löscht nur Einträge, die es selbst geschrieben hat**. Lesen will es nur dein Körpergewicht, und nur wenn du es erlaubst.
 
 ## Lanista
 
-Zur Anmeldung schickt Lanista Sync deine E-Mail-Adresse, dein Passwort und bei manchen Studios die Studio-ID per HTTPS an Lanista (`mobile.lanista-training.com`). **Das Passwort wird nicht gespeichert.** Lanista gibt ein Anmelde-Token zurück; Lanista Sync behält es auf dem Gerät, verschlüsselt mit AES-256-GCM unter einem Schlüssel im Android Keystore, der das Gerät nie verlässt.
+Zur Anmeldung schickt Gym Sync deine E-Mail-Adresse, dein Passwort und bei manchen Studios die Studio-ID per HTTPS an Lanista (`mobile.lanista-training.com`). **Das Passwort wird nicht gespeichert.** Lanista gibt ein Anmelde-Token zurück; Gym Sync behält es auf dem Gerät, verschlüsselt mit AES-256-GCM unter einem Schlüssel im Android Keystore, der das Gerät nie verlässt.
 
-Mit diesem Token liest Lanista Sync aus deinem Lanista-Konto: deine Trainingstage, die Übungen und Sätze (Wiederholungen, Gewichte, Dauer, Strecken) und deine Körpergewichtseinträge. Es schickt nichts weiter an Lanista und ändert dort nichts. Für die Daten, die Lanista speichert, gilt die Datenschutzerklärung von Lanista.
+Mit diesem Token liest Gym Sync aus deinem Lanista-Konto: deine Trainingstage, die Übungen und Sätze (Wiederholungen, Gewichte, Dauer, Strecken) und deine Körpergewichtseinträge. Es schickt nichts weiter an Lanista und ändert dort nichts. Für die Daten, die Lanista speichert, gilt die Datenschutzerklärung von Lanista.
 
 ## Technogym
 
-Nur wenn du Technogym verbindest: Zur Anmeldung schickt Lanista Sync deine E-Mail-Adresse und dein Passwort per HTTPS an Technogym (`core.mywellness.com` und `services.mywellness.com`, der Dienst mywellness von Technogym). Eine solche Anmeldung gilt nur eine Stunde, deshalb muss sich die App für jeden automatischen Sync neu anmelden. **Dafür werden E-Mail-Adresse und Passwort auf dem Gerät gespeichert**, verschlüsselt auf dieselbe Weise wie das Lanista-Token. Die App fragt vor der Anmeldung nach deinem Einverständnis, und beim Trennen von Technogym wird beides gelöscht.
+Nur wenn du Technogym verbindest: Zur Anmeldung schickt Gym Sync deine E-Mail-Adresse und dein Passwort per HTTPS an Technogym (`core.mywellness.com` und `services.mywellness.com`, der Dienst mywellness von Technogym). Eine solche Anmeldung gilt nur eine Stunde, deshalb muss sich die App für jeden automatischen Sync neu anmelden. **Dafür werden E-Mail-Adresse und Passwort auf dem Gerät gespeichert**, verschlüsselt auf dieselbe Weise wie das Lanista-Token. Die App fragt vor der Anmeldung nach deinem Einverständnis, und beim Trennen von Technogym wird beides gelöscht.
 
-Lanista Sync liest aus deinem Technogym-Konto deinen Trainingsverlauf: die Trainings mit Übungen und Sätzen, Dauer, Strecken und Kalorien, und was Ausdauergeräte während des Trainings aufzeichnen, etwa Herzfrequenz, Leistung, Geschwindigkeit, Trittfrequenz, Steigung, Stufe, Höhenmeter und Stockwerke. Es ändert dort nichts. Für die Daten, die Technogym speichert, gilt die Datenschutzerklärung von Technogym.
+Gym Sync liest aus deinem Technogym-Konto deinen Trainingsverlauf: die Trainings mit Übungen und Sätzen, Dauer, Strecken und Kalorien, und was Ausdauergeräte während des Trainings aufzeichnen, etwa Herzfrequenz, Leistung, Geschwindigkeit, Trittfrequenz, Steigung, Stufe, Höhenmeter und Stockwerke. Es ändert dort nichts. Für die Daten, die Technogym speichert, gilt die Datenschutzerklärung von Technogym.
 
 ## Berechtigungen in Health Connect
 
@@ -50,11 +50,13 @@ Die App fragt nur nach dem, was die verbundenen Dienste brauchen. Freiwillige Da
 | `READ_WEIGHT` | Anzeige deines letzten Körpergewichts; Grundlage der optionalen Kalorienschätzung | Nein |
 | `READ_HEALTH_DATA_IN_BACKGROUND` | Lesen des Körpergewichts beim automatischen Sync, nur für die Kalorienschätzung | Nein |
 
-Andere Daten liest Lanista Sync nicht aus Health Connect. Alle Berechtigungen kannst du jederzeit in den Einstellungen von Health Connect widerrufen.
+Gym Sync prüft außerdem auf dem Gerät, ob der Vorgänger Lanista Sync noch installiert ist, um doppelte Trainings zu vermeiden. Das Ergebnis wird weder gespeichert noch verschickt.
+
+Andere Daten liest Gym Sync nicht aus Health Connect. Alle Berechtigungen kannst du jederzeit in den Einstellungen von Health Connect widerrufen.
 
 ### Eingeschränkte Nutzung
 
-Die Nutzung der Daten aus Health Connect folgt der [Richtlinie für Health-Connect-Berechtigungen](https://support.google.com/googleplay/android-developer/answer/12991134), einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use). Lanista Sync verwendet Gesundheitsdaten nur, um deine Trainings zu übertragen und dir anzuzeigen. Es verkauft sie nicht, nutzt sie nicht für Werbung, gibt sie an niemanden weiter, und kein Mensch liest sie.
+Die Nutzung der Daten aus Health Connect folgt der [Richtlinie für Health-Connect-Berechtigungen](https://support.google.com/googleplay/android-developer/answer/12991134), einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use). Gym Sync verwendet Gesundheitsdaten nur, um deine Trainings zu übertragen und dir anzuzeigen. Es verkauft sie nicht, nutzt sie nicht für Werbung, gibt sie an niemanden weiter, und kein Mensch liest sie.
 
 ## Daten auf dem Gerät
 
@@ -71,15 +73,15 @@ Backups sind für die App ausgeschaltet; nichts davon landet in einer Cloud-Sich
 
 ## Netzwerk
 
-Lanista Sync verbindet sich nur mit den Diensten, die du verbindest: Lanista (`mobile.lanista-training.com`) und Technogym (`core.mywellness.com`, `services.mywellness.com`), per HTTPS. Der automatische Sync läuft etwa alle sechs Stunden und nur mit Netzverbindung.
+Gym Sync verbindet sich nur mit den Diensten, die du verbindest: Lanista (`mobile.lanista-training.com`) und Technogym (`core.mywellness.com`, `services.mywellness.com`), per HTTPS. Der automatische Sync läuft etwa alle sechs Stunden und nur mit Netzverbindung.
 
 ## Weitergabe
 
-Lanista Sync gibt keine Daten weiter. Andere Apps sehen die Trainings in Health Connect nur, wenn du ihnen dort Zugriff gibst.
+Gym Sync gibt keine Daten weiter. Andere Apps sehen die Trainings in Health Connect nur, wenn du ihnen dort Zugriff gibst.
 
 ## Kinder
 
-Lanista Sync richtet sich nicht an Kinder.
+Gym Sync richtet sich nicht an Kinder.
 
 ## Änderungen
 

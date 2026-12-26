@@ -1,21 +1,23 @@
 # Changelog
 
-All notable changes to Lanista Sync. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to Gym Sync. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-26
 
 ### Added
 
 - Technogym as a second service next to Lanista: workouts with exercises, sets, distances and calories, and from cardio machines heart rate, power, cadence, speed, ascent and floors. Not yet tested with a real account.
 - "Connected services" in the settings: connect, log in again and disconnect each service on its own. When disconnecting you choose whether the trainings already transferred stay in Health Connect or are deleted.
 - Trainings that Lanista and Technogym both have are transferred once, from Technogym. The Lanista entry stays visible as a duplicate, and in the details of the training you can choose Lanista only or both instead.
-
 - Trainings list with a filter for strength and endurance. Each training shows its kind, its service, and for endurance minutes, distance and calories.
 - Training details show everything a cardio machine measured: power, heart rate, cadence, speed, incline, level, ascent, floors and calories, with average and maximum.
 - Overview: minutes and distance of endurance trainings, and with several services the result of the last sync for each.
 
 ### Changed
 
+- Lanista Sync is now called Gym Sync and has the package name `gdn.stieglitz.gymsync`. Android installs it as a new app, with a new login and settings. Remove the data of Lanista Sync from Health Connect first, otherwise trainings are in there twice: see [Moving from Lanista Sync](README.md#moving-from-lanista-sync). Gym Sync does not sync as long as the old app is installed. Files of a release are now named `gym-sync-*`.
 - The preview moved from the trainings to the settings. How a training is stored in Health Connect, and what did not fit there, opens with a tap in its details.
 - The setup guide goes through the services one by one, each optional, and asks only for the Health Connect permissions they need. The app can be opened without any service.
 - An expired login no longer locks the app: the overview asks for a new login, everything else stays usable.
@@ -56,6 +58,7 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 ### Changed
 
 
-[Unreleased]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/kvn-stgl/lanista-sync/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/kvn-stgl/lanista-sync/releases/tag/v0.1.0

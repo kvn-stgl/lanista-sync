@@ -1,2 +1,5 @@
-• Tapping a day under "Recently transferred" now opens its details right away
-• Days from a very early version showed "Type 0" instead of the exercise type; this is fixed
+• Lanista Sync is now Gym Sync and installs as a new app. Remove the old app's data from Health Connect first, or trainings will be in there twice (steps in the README)
+• New: Technogym, including what cardio machines measure (not yet tried with a real account)
+• Trainings that both services have arrive only once
+• Filter for strength and endurance, more details per training
+• The preview is now in the settings

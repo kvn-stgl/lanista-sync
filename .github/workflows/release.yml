@@ -83,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          name="lanista-sync-${{ steps.version.outputs.name }}"
+          name="gym-sync-${{ steps.version.outputs.name }}"
           "$build_tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
           # Captured first: grep -q in a pipe would end it early and fail the step with SIGPIPE
           aab_check="$(jarsigner -verify app/build/outputs/bundle/release/app-release.aab)"
@@ -128,14 +128,14 @@ jobs:
 
       - name: Find release notes
         id: notes
-        run: echo "path=$(ls lanista-sync-*-notes.md)" >> "$GITHUB_OUTPUT"
+        run: echo "path=$(ls gym-sync-*-notes.md)" >> "$GITHUB_OUTPUT"
 
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
-            lanista-sync-*.apk
-            lanista-sync-*.aab
-            lanista-sync-*.sha256
+            gym-sync-*.apk
+            gym-sync-*.aab
+            gym-sync-*.sha256
           body_path: ${{ steps.notes.outputs.path }}
           generate_release_notes: true
           fail_on_unmatched_files: true
@@ -183,7 +183,7 @@ jobs:
           PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS }}
         run: |
           mkdir -p "$RUNNER_TEMP/bundle"
-          mv "$RUNNER_TEMP"/release/lanista-sync-*.aab "$RUNNER_TEMP/bundle/"
+          mv "$RUNNER_TEMP"/release/gym-sync-*.aab "$RUNNER_TEMP/bundle/"
           # One invocation: Play Publisher puts the listing and the bundle into one edit and
           # commits it at the end, so both go live together or not at all. After a successful
           # upload a re-run fails on the used version code; to fix only the listing, run

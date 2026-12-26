@@ -4,12 +4,12 @@
 The texts of both languages live here, so the pages stay in step. Run after editing:
     python3 scripts/site.py
 Images come from scripts/site-images.sh. The layout follows the site of Rapport, a sister
-project, with Lanista Sync's colours (docs/assets/site.css).
+project, with Gym Sync's colours (docs/assets/site.css).
 """
 from pathlib import Path
 
 REPO = "https://github.com/kvn-stgl/lanista-sync"
-PLAY = "https://play.google.com/store/apps/details?id=gdn.stieglitz.lanistasync"
+PLAY = "https://play.google.com/store/apps/details?id=gdn.stieglitz.gymsync"
 # Until the app is live on Google Play, the download button points to the GitHub releases.
 # Set to True once the listing is public, then run this script again.
 PLAY_LIVE = False
@@ -36,65 +36,65 @@ def icon(name):
 T = {
     "de": dict(
         lang="de", path="", other="en/", other_label="English", root="",
-        title="Lanista Sync: Lanista-Trainings nach Health Connect",
-        description="Lanista Sync überträgt dein Lanista-Trainingstagebuch automatisch nach Health Connect. Kostenlos, ohne Werbung, quelloffen.",
+        title="Gym Sync: Lanista und Technogym nach Health Connect",
+        description="Gym Sync überträgt deine Trainings aus Lanista und Technogym automatisch nach Health Connect. Kostenlos, ohne Werbung, quelloffen.",
         nav=["Funktionen", "Screenshots", "Datenschutz"],
         eyebrow="Für Android, kostenlos und quelloffen",
-        h1="Dein Lanista-Training in Health Connect.",
-        lead="Lanista Sync überträgt die Trainings aus deinem Lanista-Tagebuch nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio geleistet hast.",
+        h1="Dein Training in Health Connect.",
+        lead="Gym Sync überträgt deine Trainings aus Lanista und Technogym nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio geleistet hast.",
         play="Bei Google Play laden" if PLAY_LIVE else "Herunterladen", source="Quellcode",
         facts=["Kostenlos", "Ohne Werbung", "Quelloffen"],
-        alt_screens=["Übersicht mit Sync-Status und Statistik", "Liste der übertragenen Trainingstage", "Details eines Trainingstags mit Übungen und Sätzen", "Einrichtung von Health Connect", "Einstellungen"],
-        f_kicker="Funktionen", f_h2="Einmal einrichten, dann läuft es", f_lead="Lanista Sync liest dein eigenes Trainingstagebuch in Lanista und schreibt es nach Health Connect, die Gesundheitsdatenbank von Android.",
+        alt_screens=["Übersicht mit Sync-Status und Statistik", "Liste der übertragenen Trainings", "Details eines Trainings mit Übungen und Messwerten", "Einrichtung von Health Connect", "Einstellungen"],
+        f_kicker="Funktionen", f_h2="Einmal einrichten, dann läuft es", f_lead="Gym Sync liest deine eigenen Trainings aus den Diensten, die du verbindest, und schreibt sie nach Health Connect, die Gesundheitsdatenbank von Android.",
         features=[
-            ("sync", "i-teal", "Automatisch", "Etwa alle sechs Stunden überträgt Lanista Sync neue und geänderte Trainingstage. Auf Wunsch sofort per Knopfdruck."),
-            ("dumbbell", "i-coral", "Übungen und Sätze", "Ein Trainingstag wird eine Trainingseinheit mit einem Abschnitt je Satz: Übung, Wiederholungen, Strecken und Körpergewicht."),
-            ("eye", "i-deep", "Nachvollziehbar", "Für jeden Tag siehst du, was aus Lanista kam, wie es in Health Connect steht und was sich nicht abbilden ließ. Mit Vorschau ohne Schreiben."),
-            ("heart", "i-amber", "Kalorien, wenn du willst", "Auf Wunsch schätzt Lanista Sync die aktiven Kalorien je Trainingstag, bewusst vorsichtig und aus deinem Körpergewicht in Health Connect."),
+            ("sync", "i-teal", "Automatisch", "Etwa alle sechs Stunden überträgt Gym Sync neue und geänderte Trainings. Steht eines in beiden Diensten, kommt es nur einmal an. Auf Wunsch sofort per Knopfdruck."),
+            ("dumbbell", "i-coral", "Kraft und Ausdauer", "Jeder Satz mit Übung und Wiederholungen, dazu Strecken. Aus Lanista auch dein Körpergewicht, aus Technogym etwa Herzfrequenz, Leistung und Höhenmeter der Ausdauergeräte."),
+            ("eye", "i-deep", "Nachvollziehbar", "Für jedes Training siehst du, was aus dem Dienst kam, wie es in Health Connect steht und was sich nicht abbilden ließ. Mit Vorschau ohne Schreiben."),
+            ("heart", "i-amber", "Kalorien, wenn du willst", "Technogym liefert sie mit. Für Lanista schätzt Gym Sync sie auf Wunsch, bewusst vorsichtig und aus deinem Körpergewicht in Health Connect."),
         ],
-        g_kicker="Screenshots", g_h2="So sieht Lanista Sync aus", g_lead="Material Design 3, auf Deutsch und Englisch, hell und dunkel.",
+        g_kicker="Screenshots", g_h2="So sieht Gym Sync aus", g_lead="Material Design 3, auf Deutsch und Englisch, hell und dunkel.",
         s_kicker="In drei Schritten", s_h2="Vom Studio nach Health Connect",
-        steps=[("Anmelden", "Mit deinem Lanista-Konto, so wie in der Lanista-App. Das Passwort wird nicht gespeichert."),
-               ("Health Connect erlauben", "Lanista Sync fragt einmal nach Schreibrechten für Training, Gewicht und Strecken."),
-               ("Fertig", "Der erste Sync überträgt deine letzten Trainings. Danach hält Lanista Sync Health Connect selbst aktuell.")],
-        p_h2="Deine Daten bleiben bei dir", p_lead="Lanista Sync hat keinen eigenen Server. Deine Trainings fließen nur zwischen Lanista und Health Connect auf deinem Handy.",
+        steps=[("Dienste verbinden", "Lanista, Technogym oder beide, mit dem Konto, das du dort schon hast."),
+               ("Health Connect erlauben", "Gym Sync fragt nur nach den Rechten, die deine Dienste brauchen."),
+               ("Fertig", "Der erste Sync überträgt deine letzten Trainings. Danach hält Gym Sync Health Connect selbst aktuell.")],
+        p_h2="Deine Daten bleiben bei dir", p_lead="Gym Sync hat keinen eigenen Server. Deine Trainings fließen nur zwischen deinen Diensten und Health Connect auf deinem Handy.",
         p_more="Zur Datenschutzerklärung", privacy_href="privacy/de/",
         privacy=[("lock", "Kein eigener Server", "Kein Konto beim Entwickler, kein Tracking, keine Analyse, keine Werbung."),
-                 ("key", "Passwort nicht gespeichert", "Es dient nur der Anmeldung bei Lanista. Die App behält ein Anmelde-Token, verschlüsselt im Android Keystore."),
-                 ("shield", "Nur eigene Einträge", "In Lanista schreibt Lanista Sync nie. In Health Connect ändert und löscht es nur, was es selbst geschrieben hat.")],
-        c_h2="Probier es aus", c_lead="Lanista Sync ist kostenlos, ohne Werbung und quelloffen. Du brauchst ein Konto in einem Studio, das Lanista nutzt.",
-        footer_note="Inoffizielles Projekt, nicht mit Lanista verbunden.", footer_links=["Datenschutz", "Quellcode", "Änderungen", "Fehler melden"],
+                 ("key", "Anmeldung verschlüsselt", "Von Lanista behält die App nur ein Anmelde-Token, nicht das Passwort. Für Technogym speichert sie E-Mail und Passwort, wenn du zustimmst, und löscht sie beim Trennen. Alles verschlüsselt mit dem Android Keystore."),
+                 ("shield", "Nur eigene Einträge", "In Lanista und Technogym schreibt Gym Sync nie. In Health Connect ändert und löscht es nur, was es selbst geschrieben hat.")],
+        c_h2="Probier es aus", c_lead="Gym Sync ist kostenlos, ohne Werbung und quelloffen. Du brauchst ein Konto in einem Studio, das Lanista oder Technogym nutzt.",
+        footer_note="Früher Lanista Sync. Inoffizielles Projekt, nicht mit Lanista oder Technogym verbunden.", footer_links=["Datenschutz", "Quellcode", "Änderungen", "Fehler melden"],
     ),
     "en": dict(
         lang="en", path="en/", other="../", other_label="Deutsch", root="../",
-        title="Lanista Sync: Lanista trainings to Health Connect",
-        description="Lanista Sync copies your Lanista training diary to Health Connect, automatically. Free, no ads, open source.",
+        title="Gym Sync: Lanista and Technogym to Health Connect",
+        description="Gym Sync copies your trainings from Lanista and Technogym to Health Connect, automatically. Free, no ads, open source.",
         nav=["Features", "Screenshots", "Privacy"],
         eyebrow="For Android, free and open source",
-        h1="Your Lanista training in Health Connect.",
-        lead="Lanista Sync copies the trainings from your Lanista diary to Health Connect. There, Google Fit, Fitbit, Samsung Health and other apps see what you did at the gym.",
+        h1="Your training in Health Connect.",
+        lead="Gym Sync copies your trainings from Lanista and Technogym to Health Connect. There, Google Fit, Fitbit, Samsung Health and other apps see what you did at the gym.",
         play="Get it on Google Play" if PLAY_LIVE else "Download", source="Source code",
         facts=["Free", "No ads", "Open source"],
-        alt_screens=["Overview with sync status and stats", "List of transferred training days", "Details of a training day with exercises and sets", "Setting up Health Connect", "Settings"],
-        f_kicker="Features", f_h2="Set it up once, then it runs", f_lead="Lanista Sync reads your own training diary in Lanista and writes it to Health Connect, Android's health data store.",
+        alt_screens=["Overview with sync status and stats", "List of transferred trainings", "Details of a training with exercises and measured values", "Setting up Health Connect", "Settings"],
+        f_kicker="Features", f_h2="Set it up once, then it runs", f_lead="Gym Sync reads your own trainings from the services you connect and writes them to Health Connect, Android's health data store.",
         features=[
-            ("sync", "i-teal", "Automatic", "About every six hours Lanista Sync transfers new and changed training days. Or right away at the tap of a button."),
-            ("dumbbell", "i-coral", "Exercises and sets", "A training day becomes one exercise session with a segment per set: exercise, repetitions, distances and body weight."),
-            ("eye", "i-deep", "Transparent", "For every day you see what came from Lanista, how it is stored in Health Connect and what could not be represented. With a preview that writes nothing."),
-            ("heart", "i-amber", "Calories, if you like", "If you turn it on, Lanista Sync estimates the active calories per training day, deliberately conservative and from your body weight in Health Connect."),
+            ("sync", "i-teal", "Automatic", "About every six hours Gym Sync transfers new and changed trainings. One that both services have arrives only once. Or right away at the tap of a button."),
+            ("dumbbell", "i-coral", "Strength and endurance", "Every set with exercise and repetitions, plus distances. From Lanista also your body weight, from Technogym what cardio machines record, such as heart rate, power and ascent."),
+            ("eye", "i-deep", "Transparent", "For every training you see what came from the service, how it is stored in Health Connect and what could not be represented. With a preview that writes nothing."),
+            ("heart", "i-amber", "Calories, if you like", "Technogym delivers them. For Lanista, Gym Sync estimates them if you turn it on, deliberately conservative and from your body weight in Health Connect."),
         ],
-        g_kicker="Screenshots", g_h2="What Lanista Sync looks like", g_lead="Material Design 3, in English and German, light and dark.",
+        g_kicker="Screenshots", g_h2="What Gym Sync looks like", g_lead="Material Design 3, in English and German, light and dark.",
         s_kicker="Three steps", s_h2="From the gym to Health Connect",
-        steps=[("Log in", "With your Lanista account, as in the Lanista app. The password is not stored."),
-               ("Allow Health Connect", "Lanista Sync asks once for write access for exercise, weight and distance."),
-               ("Done", "The first sync transfers your recent trainings. After that, Lanista Sync keeps Health Connect up to date on its own.")],
-        p_h2="Your data stays with you", p_lead="Lanista Sync has no server of its own. Your trainings flow only between Lanista and Health Connect on your phone.",
+        steps=[("Connect services", "Lanista, Technogym or both, with the account you already have there."),
+               ("Allow Health Connect", "Gym Sync asks only for the permissions your services need."),
+               ("Done", "The first sync transfers your recent trainings. After that, Gym Sync keeps Health Connect up to date on its own.")],
+        p_h2="Your data stays with you", p_lead="Gym Sync has no server of its own. Your trainings flow only between your services and Health Connect on your phone.",
         p_more="Read the privacy policy", privacy_href="../privacy/",
         privacy=[("lock", "No server of its own", "No developer account, no tracking, no analytics, no ads."),
-                 ("key", "Password not stored", "It is only used to log in to Lanista. The app keeps a login token, encrypted in the Android Keystore."),
-                 ("shield", "Only its own records", "Lanista Sync never writes to Lanista. In Health Connect it changes and deletes only what it wrote itself.")],
-        c_h2="Give it a try", c_lead="Lanista Sync is free, without ads and open source. You need an account at a gym that uses Lanista.",
-        footer_note="Unofficial project, not affiliated with Lanista.", footer_links=["Privacy", "Source code", "Changelog", "Report a problem"],
+                 ("key", "Encrypted login", "From Lanista the app keeps only a login token, not the password. For Technogym it stores email and password if you agree, and deletes them when you disconnect. All encrypted with the Android Keystore."),
+                 ("shield", "Only its own records", "Gym Sync never writes to Lanista or Technogym. In Health Connect it changes and deletes only what it wrote itself.")],
+        c_h2="Give it a try", c_lead="Gym Sync is free, without ads and open source. You need an account at a gym that uses Lanista or Technogym.",
+        footer_note="Formerly Lanista Sync. Unofficial project, not affiliated with Lanista or Technogym.", footer_links=["Privacy", "Source code", "Changelog", "Report a problem"],
     ),
 }
 
@@ -138,7 +138,7 @@ def page(t):
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./"><img src="{r}logo.svg" alt="">Lanista Sync</a>
+      <a class="brand" href="./"><img src="{r}logo.svg" alt="">Gym Sync</a>
       <nav>
         <a class="hide-sm" href="#features">{t["nav"][0]}</a>
         <a class="hide-sm" href="#screenshots">{t["nav"][1]}</a>
@@ -233,7 +233,7 @@ def page(t):
 
   <footer>
     <div class="wrap">
-      <span>© 2026 Lanista Sync. {t["footer_note"]}</span>
+      <span>© 2026 Gym Sync. {t["footer_note"]}</span>
       <nav>
         <a href="{privacy_href}">{fl[0]}</a>
         <a href="{REPO}">{fl[1]}</a>

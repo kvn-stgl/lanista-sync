@@ -1,15 +1,15 @@
 # Google Play: one-time setup
 
-> **Not in use for now.** Lanista Sync is distributed only as a signed APK in the GitHub releases. This page and the Play job in the release workflow (skipped without credentials) are kept for a later Play release. Before that, check Technogym's and Lanista's terms of use and the app name: Play's metadata policy may object to a third-party brand (Lanista) in the title.
+> **Not in use for now.** Gym Sync is distributed only as a signed APK in the GitHub releases. This page and the Play job in the release workflow (skipped without credentials) are kept for a later Play release. Before that, check Technogym's and Lanista's terms of use and the app name: Play's metadata policy may object to third-party brands (Lanista, Technogym) in the title; then use "Gym Sync" alone. There is also an unrelated project called GymSync, so check for conflicts.
 
-What the Play Console asks for Lanista Sync and what to answer. The answers follow from the code. Play's forms change from time to time: check the wording in the console against the facts listed here, not the other way round.
+What the Play Console asks for Gym Sync and what to answer. The answers follow from the code. Play's forms change from time to time: check the wording in the console against the facts listed here, not the other way round.
 
 ## App
 
 | Field | Value |
 |---|---|
-| App name | Lanista Sync |
-| Package | `gdn.stieglitz.lanistasync` (kept from the first builds; see README) |
+| App name | Gym Sync (Lanista, Technogym) (under the launcher icon: Gym Sync) |
+| Package | `gdn.stieglitz.gymsync` (0.1 was `gdn.stieglitz.lanistasync`; see README) |
 | Category | Health & Fitness |
 | Default language | German (de-DE), with English (en-US) as a translation |
 | Contact website | https://kvn-stgl.github.io/lanista-sync/ |
@@ -19,7 +19,7 @@ What the Play Console asks for Lanista Sync and what to answer. The answers foll
 
 ## Health Connect declaration
 
-Play asks for a reason per Health Connect permission. Lanista Sync requests:
+Play asks for a reason per Health Connect permission. Gym Sync requests:
 
 | Permission | Why the app needs it |
 |---|---|
@@ -43,6 +43,7 @@ Facts for the form:
 - **Lanista login:** email and password go to Lanista (`mobile.lanista-training.com`) over HTTPS, only to log in. The password is not stored. The app keeps Lanista's login token, encrypted with a key in the Android Keystore.
 - **Technogym login:** email and password go to Technogym (`core.mywellness.com`, `services.mywellness.com`) over HTTPS, only to log in. Because that login lasts one hour, both are stored on the device after explicit consent, encrypted with a key in the Android Keystore.
 - **Training data** comes from the user's own accounts at these services and is written to Health Connect on the device. It does not leave the device by any other way.
+- **Installed apps:** the app only checks whether its predecessor (`gdn.stieglitz.lanistasync`) is installed, to avoid duplicate trainings. The result is neither stored nor sent.
 - **Encryption in transit:** yes (HTTPS only).
 - **Deletion:** disconnecting a service removes its login and, if the user chooses so, the records written for it; uninstalling removes all app data. Data written to Health Connect can be deleted there (or for the app's own records, from the app).
 - **Backups:** off (`android:allowBackup="false"`), so token and password never end up in a cloud backup.

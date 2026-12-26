@@ -1,30 +1,32 @@
-Lanista Sync überträgt dein Trainingstagebuch aus Lanista nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio trainiert hast.
+Gym Sync überträgt deine Trainings aus Lanista und Technogym nach Health Connect. Dort sehen Google Fit, Fitbit, Samsung Health und andere Apps, was du im Studio trainiert hast. Du verbindest nur die Dienste, die du nutzt. Die App hieß früher Lanista Sync.
 
 AUTOMATISCH
-• Etwa alle sechs Stunden überträgt Lanista Sync neue und geänderte Trainingstage, nur mit Netzverbindung
+• Etwa alle sechs Stunden überträgt Gym Sync neue und geänderte Trainings, nur mit Netzverbindung
 • Auf Wunsch sofort per Knopfdruck
-• Änderungen und Löschungen in Lanista werden übernommen
+• Änderungen und Löschungen in den Diensten werden übernommen
+• Steht ein Training in beiden Diensten, kommt es nur einmal an
 
-VOLLSTÄNDIG
-• Ein Trainingstag wird eine Trainingseinheit in Health Connect, mit einem Abschnitt je Satz: Übung und Wiederholungen
-• Strecken von Ausdauerübungen und Körpergewicht kommen mit
+KRAFT UND AUSDAUER
+• Krafttraining mit einem Abschnitt je Satz: Übung und Wiederholungen
+• Aus Lanista: dein Trainingstagebuch, Strecken und Körpergewicht
+• Aus Technogym: was die Geräte aufzeichnen, etwa Herzfrequenz, Leistung, Schrittfrequenz, Höhenmeter und Kalorien
 • Was Health Connect nicht abbilden kann, etwa das Gewicht je Satz, steht als Text in den Notizen
 
 NACHVOLLZIEHBAR
-• Für jeden Tag siehst du, was aus Lanista kam, wie es in Health Connect steht und was sich nicht übertragen ließ
+• Für jedes Training siehst du, was aus dem Dienst kam, wie es in Health Connect steht und was sich nicht übertragen ließ
 • Vorschau: zeigt, was übertragen würde, ohne etwas zu schreiben
-• Übersicht der letzten 30 Tage mit Trainingstagen, Sätzen und bewegtem Gewicht
+• Übersicht der letzten 30 Tage mit Trainingstagen, Sätzen, bewegtem Gewicht, Minuten und Distanz
 
-OPTIONAL: KALORIEN
+OPTIONAL: KALORIEN FÜR LANISTA
 • Schätzt die aktiven Kalorien je Trainingstag, bewusst vorsichtig
 • Grundlage ist dein Körpergewicht aus Health Connect
 • Standardmäßig aus
 
 DATENSCHUTZ
 • Kein eigener Server, kein Konto beim Entwickler, keine Werbung, keine Analyse
-• Dein Passwort dient nur der Anmeldung bei Lanista und wird nicht gespeichert
-• Lanista Sync schreibt nie in Lanista und ändert in Health Connect nur, was es selbst geschrieben hat
+• Das Lanista-Passwort wird nicht gespeichert. Für Technogym speichert die App E-Mail und Passwort verschlüsselt auf dem Gerät, nachdem du zugestimmt hast, und löscht sie beim Trennen
+• Gym Sync schreibt nie in Lanista oder Technogym und ändert in Health Connect nur, was es selbst geschrieben hat
 
-Du brauchst ein Konto in einem Studio, das Lanista nutzt.
+Du brauchst ein Konto in einem Studio, das Lanista oder Technogym nutzt.
 
-Lanista Sync ist ein inoffizielles, quelloffenes Projekt und nicht mit Lanista verbunden. Es nutzt dieselbe Schnittstelle wie die Lanista-App, und nur für dein eigenes Konto. Ändert Lanista seine App, kann die Übertragung ohne Vorwarnung ausfallen.
+Gym Sync ist ein inoffizielles, quelloffenes Projekt und weder mit Lanista noch mit Technogym verbunden. Es nutzt dieselben Schnittstellen wie deren Apps, und nur für deine eigenen Konten. Ändert ein Dienst seine App, kann die Übertragung ohne Vorwarnung ausfallen.

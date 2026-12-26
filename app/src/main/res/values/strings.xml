@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English UI text, the default. German lives in values-de/strings.xml; lint fails if a key is missing there. -->
 <resources>
-    <string name="app_name" translatable="false">Lanista Sync</string>
+    <string name="app_name" translatable="false">Gym Sync</string>
 
     <!-- Tabs -->
     <string name="tab_overview">Overview</string>
@@ -401,4 +401,9 @@
         <item quantity="one">%d session</item>
         <item quantity="other">%d sessions</item>
     </plurals>
+
+    <!-- The app before its rename is still installed -->
+    <string name="old_app_title">Lanista Sync is still installed</string>
+    <string name="old_app_text">Gym Sync is its successor and pauses until Lanista Sync is gone, otherwise your trainings are in Health Connect twice. First remove the data of Lanista Sync from Health Connect, then uninstall it.</string>
+    <string name="old_app_steps">Show the steps</string>
 </resources>
