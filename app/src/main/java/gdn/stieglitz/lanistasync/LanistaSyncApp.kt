@@ -7,6 +7,7 @@ import gdn.stieglitz.lanistasync.data.DebugLog
 import gdn.stieglitz.lanistasync.data.LedgerStore
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
+import gdn.stieglitz.lanistasync.sync.LanistaSource
 import gdn.stieglitz.lanistasync.sync.SyncEngine
 import gdn.stieglitz.lanistasync.sync.SyncScheduler
 
@@ -15,9 +16,10 @@ class AppContainer(context: Context) {
     val debugLog = DebugLog(context)
     val ledgerStore = LedgerStore(context)
     val store = AppStore(context, ledgerStore)
-    val api = LanistaApi(debug = debugLog)
+    val lanista = LanistaApi(debug = debugLog)
+    private val sources = listOf(LanistaSource(lanista, store))
     val health = HealthConnectGateway(context)
-    fun engine() = SyncEngine(api, store, health, debug = debugLog)
+    fun engine() = SyncEngine(sources, store, health, debug = debugLog)
 }
 
 class LanistaSyncApp : Application() {

@@ -4,6 +4,10 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- Internal groundwork for more than one training source. Lanista works as before, and existing data is kept as it is.
+
 ## [0.1.1] - 2026-12-18
 
 ### Changed

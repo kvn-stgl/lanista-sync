@@ -23,18 +23,22 @@ import javax.crypto.spec.GCMParameterSpec
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "lanista_sync")
 
-/** What the last sync wrote to Health Connect, used to detect changes and deletions. */
+/** What the last sync of one source wrote to Health Connect, used to detect changes and deletions. */
 @Serializable
 data class SyncState(
-    /** Day (YYYY-MM-DD) -> fingerprint of its sets */
+    /** Workout key (for Lanista the day, YYYY-MM-DD) -> fingerprint of its sets */
     val days: Map<String, String> = emptyMap(),
-    /** Day -> clientRecordIds of that day's distance records */
+    /** Workout key -> clientRecordIds of its distance records */
     val distanceIds: Map<String, List<String>> = emptyMap(),
-    /** Lanista weight ID -> fingerprint */
+    /** Weight ID of the source -> fingerprint */
     val weights: Map<String, String> = emptyMap(),
-    /** Day -> fingerprint of the calorie estimate (weight|active seconds|MET) */
+    /** Workout key -> fingerprint of the calorie estimate (weight|active seconds|MET) */
     val calories: Map<String, String> = emptyMap(),
-)
+    /** Workout key -> day, only for sources whose key is not the day itself */
+    val dates: Map<String, String> = emptyMap(),
+) {
+    fun dayOf(key: String): String = dates[key] ?: key
+}
 
 @Serializable
 data class SyncReport(
@@ -46,6 +50,18 @@ data class SyncReport(
     /** Calorie estimate is on, but no body weight was available */
     val weightMissing: Boolean = false,
     /** Exception class and message for errors */
+    val detail: String? = null,
+    val requests: Int = 0,
+    /** One entry per source that took part; empty if the run ended before reading any, or for reports from 0.1 */
+    val sources: List<SourceReport> = emptyList(),
+)
+
+/** How the run went for one source; [SyncReport] itself holds the totals and the first error. */
+@Serializable
+data class SourceReport(
+    val source: SourceId,
+    val outcome: SyncOutcome,
+    val counts: SyncCounts? = null,
     val detail: String? = null,
     val requests: Int = 0,
 )
@@ -73,7 +89,8 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     private val ds get() = context.dataStore
     private val cipher = TokenCipher()
 
-    val isLoggedIn: Flow<Boolean> = ds.data.map { it[KEY_TOKEN] != null }
+    /** Logged in to at least one source */
+    val isLoggedIn: Flow<Boolean> = ds.data.map { p -> SourceId.entries.any { p[tokenKey(it)] != null } }
     val windowDays: Flow<Int> = ds.data.map { it[KEY_WINDOW] ?: DEFAULT_WINDOW_DAYS }
     val debugMode: Flow<Boolean> = ds.data.map { it[KEY_DEBUG] ?: false }
 
@@ -107,7 +124,9 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     override suspend fun saveLedger(ledger: Ledger) = ledgerStore.save(ledger)
 
     /** Raw state for developer mode */
-    suspend fun rawState(): String = ds.data.first()[KEY_STATE] ?: "{}"
+    suspend fun rawState(): String = ds.data.first().let { p ->
+        SourceId.entries.mapNotNull { id -> p[stateKey(id)]?.let { "$id: $it" } }.joinToString("\n").ifEmpty { "{}" }
+    }
     val lastReport: Flow<SyncReport?> = ds.data.map { p ->
         p[KEY_REPORT]?.let { runCatching { LanistaApi.json.decodeFromString<SyncReport>(it) }.getOrNull() }
     }
@@ -116,40 +135,44 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
      * If the token cannot be decrypted (Keystore key gone, e.g. after a device reset), it is removed.
      * Otherwise the app would show "logged in" while every sync fails.
      */
-    override suspend fun token(): String? {
-        val enc = ds.data.first()[KEY_TOKEN] ?: return null
+    override suspend fun token(source: SourceId): String? {
+        val key = tokenKey(source)
+        val enc = ds.data.first()[key] ?: return null
         return runCatching { cipher.decrypt(enc) }.getOrElse {
-            ds.edit { p -> if (p[KEY_TOKEN] == enc) p.remove(KEY_TOKEN) }
+            ds.edit { p -> if (p[key] == enc) p.remove(key) }
             null
         }
     }
-    suspend fun saveToken(token: String) { ds.edit { it[KEY_TOKEN] = cipher.encrypt(token) } }
+    suspend fun saveToken(source: SourceId, token: String) { ds.edit { it[tokenKey(source)] = cipher.encrypt(token) } }
 
     /** Log out: drop the token, keep the sync state so no duplicates are written later. */
-    override suspend fun clearToken() { ds.edit { it.remove(KEY_TOKEN) } }
+    override suspend fun clearToken(source: SourceId) { ds.edit { it.remove(tokenKey(source)) } }
 
     suspend fun setWindowDays(days: Int) { ds.edit { it[KEY_WINDOW] = days } }
 
-    override suspend fun syncState(): SyncState = ds.data.first()[KEY_STATE]
+    override suspend fun syncState(source: SourceId): SyncState = ds.data.first()[stateKey(source)]
         ?.let { runCatching { LanistaApi.json.decodeFromString<SyncState>(it) }.getOrNull() } ?: SyncState()
 
-    override suspend fun saveSyncState(state: SyncState) { ds.edit { it[KEY_STATE] = LanistaApi.json.encodeToString(state) } }
+    override suspend fun saveSyncState(source: SourceId, state: SyncState) {
+        ds.edit { it[stateKey(source)] = LanistaApi.json.encodeToString(state) }
+    }
 
-    override suspend fun exerciseNames(): Map<String, String> = ds.data.first()[KEY_NAMES]
+    override suspend fun exerciseNames(source: SourceId): Map<String, String> = ds.data.first()[namesKey(source)]
         ?.let { runCatching { LanistaApi.json.decodeFromString<Map<String, String>>(it) }.getOrNull() } ?: emptyMap()
 
-    override suspend fun saveExerciseNames(names: Map<String, String>) {
-        ds.edit { it[KEY_NAMES] = LanistaApi.json.encodeToString(names) }
+    override suspend fun saveExerciseNames(source: SourceId, names: Map<String, String>) {
+        ds.edit { it[namesKey(source)] = LanistaApi.json.encodeToString(names) }
     }
 
     suspend fun saveReport(report: SyncReport) { ds.edit { it[KEY_REPORT] = LanistaApi.json.encodeToString(report) } }
 
     companion object {
         const val DEFAULT_WINDOW_DAYS = 30
-        private val KEY_TOKEN = stringPreferencesKey("token_enc")
+        // Kept per source; for Lanista these are the names 0.1 used, so its data needs no migration
+        private fun tokenKey(source: SourceId) = stringPreferencesKey(source.storageKey("token_enc"))
+        private fun stateKey(source: SourceId) = stringPreferencesKey(source.storageKey("sync_state"))
+        private fun namesKey(source: SourceId) = stringPreferencesKey(source.storageKey("exercise_names"))
         private val KEY_WINDOW = intPreferencesKey("window_days")
-        private val KEY_STATE = stringPreferencesKey("sync_state")
-        private val KEY_NAMES = stringPreferencesKey("exercise_names")
         private val KEY_REPORT = stringPreferencesKey("last_report")
         private val KEY_DEBUG = androidx.datastore.preferences.core.booleanPreferencesKey("debug_mode")
         private val KEY_CALORIES = androidx.datastore.preferences.core.booleanPreferencesKey("estimate_calories")

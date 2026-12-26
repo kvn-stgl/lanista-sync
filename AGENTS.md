@@ -57,7 +57,10 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 ## Architecture rules
 
 - `sync/Mapper.kt` is pure: no Android services, no resources, so it stays testable on the JVM.
-- `sync/SyncEngine.kt` talks to Lanista and Health Connect only through `LanistaApi` and the `HealthWriter` / `SyncStorage` interfaces; tests replace them with fakes (`SyncEngineTest.kt`).
+- Each service the app reads from is a `TrainingSource` (`sync/TrainingSource.kt`; Lanista: `LanistaSource.kt`). Everything specific to a service stays behind that interface: requests, login, change signature, mapping, record IDs. `sync/SyncEngine.kt` must not know any service.
+- `SyncEngine` talks to services and Health Connect only through the `TrainingSource`, `HealthWriter` and `SyncStorage` interfaces; tests replace them with fakes (`SyncEngineTest.kt` for Lanista, `MultiSourceTest.kt` for several sources).
+- Sources are independent: an error in one never stops another or touches its data.
+- A source must throw when it cannot understand an answer, and set `coveredFrom` when it could not list the whole period. The engine deletes every workout that is missing from a complete overview.
 - All runs share one process-wide mutex; keep new entry points (`run`, `purge`, ...) behind it.
 - No DI framework: `AppContainer` in `LanistaSyncApp.kt` wires things by hand.
 
@@ -65,6 +68,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 
 - `clientRecordId` prefixes (`lanista-day-`, `lanista-dist-`, `lanista-weight-`, `lanista-kcal-`) identify the app's own records in Health Connect. Never change them: the app could no longer update or delete what it wrote before.
 - The app only ever deletes records whose `clientRecordId` it wrote itself.
+- Token, sync state and exercise names are stored per source (`SourceId.storageKey`), the ledger is shared (`SourceId.ledgerKey`). Lanista uses the bare names and keys from 0.1, and is the default where stored data names no source. Never rename a `SourceId`.
 - When you change the shape of the ledger, bump `Ledger.CURRENT_VERSION`. The engine then rewrites the sync window once. Give new fields defaults so older files still decode (`ignoreUnknownKeys` is on).
 - `SyncState` drives change detection. Changing its fingerprints makes every day look changed once; that is acceptable but deliberate.
 

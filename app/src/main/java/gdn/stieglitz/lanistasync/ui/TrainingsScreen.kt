@@ -96,7 +96,7 @@ fun TrainingsContent(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (mode == 1) item { PreviewHeader(preview, onRunPreview, onClearPreview) }
-            val days = shownLedger.days.values.sortedByDescending { it.day }
+            val days = shownLedger.days.values.sortedByDescending { it.sortKey }
             if (mode == 0 && days.isEmpty()) item {
                 EmptyState(R.drawable.avd_empty, stringResource(R.string.empty_trainings))
             }
@@ -107,12 +107,12 @@ fun TrainingsContent(
                         SectionTitle(Fmt.month(monthDays.first().day))
                     }
                 }
-                items(monthDays, key = { "d-$mode-${it.day}" }) { d -> DayCard(d, Modifier.animateItem()) { selected = d.day } }
+                items(monthDays, key = { "d-$mode-${it.id}" }) { d -> DayCard(d, Modifier.animateItem()) { selected = d.id } }
             }
             val weights = shownLedger.weights.values.sortedByDescending { it.date }
             if (weights.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.stat_body_weight)) }
-                items(weights, key = { "w-$mode-${it.lanistaId}" }) { w ->
+                items(weights, key = { "w-$mode-${it.ledgerId}" }) { w ->
                     SectionCard(Modifier.fillMaxWidth().animateItem()) {
                         CardListItem(
                             content = { Text("${Fmt.num(w.kg)} kg") },
@@ -221,7 +221,7 @@ internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
                             Text(Fmt.time(s.time), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (debugMode) Text(
-                            "id=${s.lanistaId} execution_date=${s.rawExecutionDate} last_change=${s.rawLastChange} round=${s.rawRound}",
+                            "id=${s.id} execution_date=${s.rawExecutionDate} last_change=${s.rawLastChange} round=${s.rawRound}",
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

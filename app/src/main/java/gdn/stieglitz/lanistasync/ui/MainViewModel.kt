@@ -9,6 +9,7 @@ import gdn.stieglitz.lanistasync.data.Appearance
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.data.Ledger
+import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.WeightReading
 import gdn.stieglitz.lanistasync.sync.CalorieMode
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
@@ -73,8 +74,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         refreshHealth()
-        // Checks the stored token; if unusable it is removed and the login screen appears
-        viewModelScope.launch { c.store.token() }
+        // Checks the stored tokens; an unusable one is removed, and without any the login screen appears
+        viewModelScope.launch { SourceId.entries.forEach { c.store.token(it) } }
         // Store it, so the decision holds after a purge empties the ledger
         if (hadDataAtStart) viewModelScope.launch { c.store.setOnboardingDone() }
     }
@@ -97,7 +98,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _loginState.value = LoginState.Running
         viewModelScope.launch {
             _loginState.value = try {
-                c.store.saveToken(c.api.login(email.trim(), password, bu))
+                c.store.saveToken(SourceId.LANISTA, c.lanista.login(email.trim(), password, bu))
                 LoginState.Idle
             } catch (e: Exception) {
                 LoginState.Error(e)
@@ -105,7 +106,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun logout() = viewModelScope.launch { c.store.clearToken() }
+    fun logout() = viewModelScope.launch { c.store.clearToken(SourceId.LANISTA) }
     fun setWindow(days: Int) = viewModelScope.launch { c.store.setWindowDays(days) }
     fun setDebugMode(on: Boolean) = viewModelScope.launch { c.store.setDebugMode(on) }
     /** Ends the first-run guide; [startSync] runs the first sync right away. */
@@ -147,7 +148,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _preview.value = try {
                 val r = c.engine().run(windowDays.value, dryRun = true, calories = calorieMode())
-                PreviewState.Ready(r.preview ?: Ledger(), r.requests)
+                // Show what is there; an error only counts if no source could be read
+                r.total?.let { PreviewState.Ready(it.preview ?: Ledger(), it.requests) } ?: PreviewState.Error(checkNotNull(r.error))
             } catch (e: Exception) {
                 PreviewState.Error(e)
             }
@@ -157,8 +159,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearPreview() { _preview.value = PreviewState.None }
 
     // ---- Developer mode ----
-    suspend fun tokenClaims(): Map<String, String> = c.store.token()?.let(LanistaApi::jwtClaims).orEmpty()
-    suspend fun tokenLength(): Int = c.store.token()?.length ?: 0
+    suspend fun tokenClaims(): Map<String, String> = c.store.token(SourceId.LANISTA)?.let(LanistaApi::jwtClaims).orEmpty()
+    suspend fun tokenLength(): Int = c.store.token(SourceId.LANISTA)?.length ?: 0
     suspend fun rawSyncState(): String = c.store.rawState()
     fun clearDebugLog() = c.debugLog.clear()
     fun exportDebugLog(): String = c.debugLog.export()

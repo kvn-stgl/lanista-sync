@@ -15,10 +15,13 @@ import androidx.work.workDataOf
 import gdn.stieglitz.lanistasync.container
 import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.DebugCategory
+import gdn.stieglitz.lanistasync.data.SourceReport
 import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.SyncReport
 import kotlinx.coroutines.flow.first
 import java.io.IOException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.util.concurrent.TimeUnit
 
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -27,12 +30,14 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val c = applicationContext.container
         val force = inputData.getBoolean(KEY_FORCE, false)
         // The report stores codes and numbers; the UI turns them into text in the current language
-        suspend fun report(outcome: SyncOutcome, e: Exception? = null, r: SyncResult? = null, weightMissing: Boolean = false) {
+        suspend fun report(outcome: SyncOutcome, e: Exception? = null, run: RunResult? = null, weightMissing: Boolean = false) {
             val ok = outcome == SyncOutcome.SUCCESS
-            val detail = e?.let { "${it.javaClass.simpleName}: ${it.message}" }
+            val r = run?.total
+            val detail = e?.detail()
             c.debugLog.log(DebugCategory.WORKER, "Run finished (attempt ${runAttemptCount + 1}): $outcome" +
                 (r?.let { ", ${it.summary()}" } ?: "") + (detail?.let { ", $it" } ?: ""), error = !ok)
-            c.store.saveReport(SyncReport(System.currentTimeMillis(), ok, outcome, r?.counts(), weightMissing, detail, r?.requests ?: 0))
+            c.store.saveReport(SyncReport(System.currentTimeMillis(), ok, outcome, r?.counts(), weightMissing, detail, r?.requests ?: 0,
+                run?.sources.orEmpty().map(SourceRun::report)))
         }
         c.debugLog.log(DebugCategory.WORKER, "Worker started: force=$force, id=$id")
 
@@ -47,20 +52,18 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         return try {
             val mode = calorieMode(c)
             val r = c.engine().run(c.store.windowDays.first(), force, calories = mode)
-            report(SyncOutcome.SUCCESS, r = r, weightMissing = mode is CalorieMode.On && mode.weight == null)
-            Result.success()
-        } catch (e: NotLoggedInException) {
-            report(SyncOutcome.NOT_LOGGED_IN, e)
-            Result.failure()
-        } catch (e: AuthExpiredException) {
-            report(SyncOutcome.AUTH_EXPIRED, e)
-            Result.failure()
-        } catch (e: IOException) {
-            report(SyncOutcome.NETWORK_ERROR, e)
-            Result.retry()
+            report(r.error.outcome(), r.error, r, weightMissing = mode is CalorieMode.On && mode.weight == null)
+            // Any source worth another try repeats the run; for the others that costs only the overview
+            val errors = r.sources.mapNotNull { it.error }
+            when {
+                errors.isEmpty() -> Result.success()
+                errors.any { it.worthRetry(runAttemptCount) } -> Result.retry()
+                else -> Result.failure()
+            }
         } catch (e: Exception) {
-            report(SyncOutcome.ERROR, e)
-            if (runAttemptCount < 3) Result.retry() else Result.failure()
+            currentCoroutineContext().ensureActive() // stopped by WorkManager: not a result to report
+            report(e.outcome(), e)
+            if (e.worthRetry(runAttemptCount)) Result.retry() else Result.failure()
         }
     }
 
@@ -85,6 +88,26 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         const val KEY_FORCE = "force"
     }
 }
+
+/** Code for the sync report; null (no error) is a success. */
+internal fun Exception?.outcome(): SyncOutcome = when (this) {
+    null -> SyncOutcome.SUCCESS
+    is NotLoggedInException -> SyncOutcome.NOT_LOGGED_IN
+    is AuthExpiredException -> SyncOutcome.AUTH_EXPIRED
+    is IOException -> SyncOutcome.NETWORK_ERROR
+    else -> SyncOutcome.ERROR
+}
+
+/** Network errors always, a missing login never, anything else three times. */
+internal fun Exception.worthRetry(attempt: Int): Boolean = when (outcome()) {
+    SyncOutcome.NETWORK_ERROR -> true
+    SyncOutcome.ERROR -> attempt < 3
+    else -> false
+}
+
+private fun Exception.detail() = "${javaClass.simpleName}: $message"
+
+internal fun SourceRun.report() = SourceReport(source, error.outcome(), result?.counts(), error?.detail(), result?.requests ?: 0)
 
 object SyncScheduler {
     private const val PERIODIC = "lanista-sync-periodic"

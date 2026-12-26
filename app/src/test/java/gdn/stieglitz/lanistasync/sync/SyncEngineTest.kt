@@ -11,6 +11,7 @@ import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerStatus
+import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.SyncState
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -80,16 +81,20 @@ class FakeLanista {
     }) { install(ContentNegotiation) { json(LanistaApi.json) } }
 }
 
+/** [token], [state] and [names] are Lanista's; other sources have their own maps. */
 class FakeStorage : SyncStorage {
-    var token: String? = "T"
-    var state = SyncState()
-    var names = emptyMap<String, String>()
-    override suspend fun token() = token
-    override suspend fun clearToken() { token = null }
-    override suspend fun syncState() = state
-    override suspend fun saveSyncState(state: SyncState) { this.state = state }
-    override suspend fun exerciseNames() = names
-    override suspend fun saveExerciseNames(names: Map<String, String>) { this.names = names }
+    val tokens = mutableMapOf(SourceId.LANISTA to "T")
+    val states = mutableMapOf<SourceId, SyncState>()
+    val allNames = mutableMapOf<SourceId, Map<String, String>>()
+    val token get() = tokens[SourceId.LANISTA]
+    val state get() = states[SourceId.LANISTA] ?: SyncState()
+    val names get() = allNames[SourceId.LANISTA].orEmpty()
+    override suspend fun token(source: SourceId) = tokens[source]
+    override suspend fun clearToken(source: SourceId) { tokens.remove(source) }
+    override suspend fun syncState(source: SourceId) = states[source] ?: SyncState()
+    override suspend fun saveSyncState(source: SourceId, state: SyncState) { states[source] = state }
+    override suspend fun exerciseNames(source: SourceId) = allNames[source].orEmpty()
+    override suspend fun saveExerciseNames(source: SourceId, names: Map<String, String>) { allNames[source] = names }
     var ledger = Ledger()
     override suspend fun ledger() = ledger
     override suspend fun saveLedger(ledger: Ledger) { this.ledger = ledger }
@@ -121,11 +126,18 @@ class SyncEngineTest {
     private val storage = FakeStorage()
     private val health = FakeHealth()
     private val clock = Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneId.of("UTC"))
-    private val engine = SyncEngine(LanistaApi(lanista.client, pauseMillis = 0), storage, health,
-        ZoneId.of("Europe/Berlin"), clock, "DE")
+    private val engine = SyncEngine(listOf(LanistaSource(LanistaApi(lanista.client, pauseMillis = 0), storage, "DE")), storage, health,
+        ZoneId.of("Europe/Berlin"), clock)
+
+    /** One run with Lanista only; an error of the source fails the test instead of hiding in the result. */
+    private suspend fun sync(windowDays: Int, force: Boolean = false, dryRun: Boolean = false, calories: CalorieMode = CalorieMode.Off): SyncResult {
+        val r = engine.run(windowDays, force, dryRun, calories)
+        r.error?.let { throw it }
+        return r.total!!
+    }
 
     @Test fun `first sync writes sessions, distance and weight with bearer token`() = runTest {
-        val r = engine.run(windowDays = 30)
+        val r = sync(windowDays = 30)
         assertEquals(2, r.daysWritten)
         assertEquals(1, r.weightsWritten)
         assertEquals(2, health.upserted.filterIsInstance<ExerciseSessionRecord>().size)
@@ -138,9 +150,9 @@ class SyncEngineTest {
     }
 
     @Test fun `second sync without changes only reads the overview`() = runTest {
-        engine.run(30)
+        sync(30)
         health.upserted.clear(); lanista.calls.clear()
-        val r = engine.run(30)
+        val r = sync(30)
         assertEquals(0, r.daysWritten)
         assertEquals(2, r.daysUnchanged)
         assertTrue(health.upserted.isEmpty())
@@ -148,10 +160,10 @@ class SyncEngineTest {
     }
 
     @Test fun `deleted day and weight in Lanista are deleted in Health Connect`() = runTest {
-        engine.run(30)
+        sync(30)
         lanista.days.remove("2026-12-10")
         lanista.weights = "[]"
-        val r = engine.run(30)
+        val r = sync(30)
         assertEquals(1, r.daysDeleted)
         assertTrue(health.deleted.contains(ExerciseSessionRecord::class to "lanista-day-2026-12-10"))
         assertTrue(health.deleted.contains(DistanceRecord::class to "lanista-dist-9100"))
@@ -160,16 +172,16 @@ class SyncEngineTest {
     }
 
     @Test fun `days outside the window are left alone`() = runTest {
-        engine.run(30)
+        sync(30)
         health.deleted.clear()
-        engine.run(windowDays = 3) // Dec 14 to 16: Dec 10 drops out but must not be deleted
+        sync(windowDays = 3) // Dec 14 to 16: Dec 10 drops out but must not be deleted
         assertTrue(health.deleted.isEmpty())
         assertTrue("2026-12-10" in storage.state.days)
     }
 
     @Test fun `expired token logs out`() = runTest {
         lanista.authExpired = true
-        runCatching { engine.run(30) }.exceptionOrNull().let { assertTrue(it is AuthExpiredException) }
+        runCatching { sync(30) }.exceptionOrNull().let { assertTrue(it is AuthExpiredException) }
         assertNull(storage.token)
     }
 
@@ -179,7 +191,7 @@ class SyncEngineTest {
         assertEquals("Login" to "", lanista.calls.single())
     }
     @Test fun `sync fills the ledger with both sides`() = runTest {
-        engine.run(30)
+        sync(30)
         val day = storage.ledger.days.getValue("2026-12-15")
         assertEquals(LedgerStatus.SYNCED, day.status)
         assertEquals("Bankdrücken", day.exercises.single().name)
@@ -198,14 +210,14 @@ class SyncEngineTest {
     }
 
     @Test fun `deleted day stays in ledger marked as deleted`() = runTest {
-        engine.run(30)
+        sync(30)
         lanista.days.remove("2026-12-10")
-        engine.run(30)
+        sync(30)
         assertEquals(LedgerStatus.DELETED, storage.ledger.days.getValue("2026-12-10").status)
     }
 
     @Test fun `dry run reads everything but writes nothing`() = runTest {
-        val r = engine.run(30, dryRun = true)
+        val r = sync(30, dryRun = true)
         assertTrue(health.upserted.isEmpty())
         assertTrue(health.deleted.isEmpty())
         assertEquals(SyncState(), storage.state)
@@ -216,8 +228,8 @@ class SyncEngineTest {
     }
 
     @Test fun `dry run after sync still shows all days`() = runTest {
-        engine.run(30)
-        val r = engine.run(30, dryRun = true)
+        sync(30)
+        val r = sync(30, dryRun = true)
         assertEquals(2, r.preview!!.days.size)
     }
 
@@ -230,7 +242,7 @@ class SyncEngineTest {
         }
         val api = LanistaApi(lanista.client, pauseMillis = 0, debug = sink)
         api.login("a@b.c", "geheim123")
-        SyncEngine(api, storage, health, ZoneId.of("Europe/Berlin"), clock, "DE", sink).run(30)
+        assertNull(SyncEngine(listOf(LanistaSource(api, storage, "DE")), storage, health, ZoneId.of("Europe/Berlin"), clock, sink).run(30).error)
         assertTrue(log.isNotEmpty())
         assertTrue(log.none { "geheim123" in it })
         assertTrue(log.none { "\"token\":\"T\"" in it })
@@ -261,7 +273,7 @@ class SyncEngineTest {
     }
 
     @Test fun `calories on writes one record per day with the estimate in the ledger`() = runTest {
-        engine.run(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.On(w))
         val kcal = health.upserted.filterIsInstance<ActiveCaloriesBurnedRecord>()
         assertEquals(setOf("lanista-kcal-2026-12-15", "lanista-kcal-2026-12-10"), kcal.map { it.metadata.clientRecordId }.toSet())
         assertEquals(7.0, storage.ledger.days.getValue("2026-12-15").calories!!.kcal, 0.0)
@@ -271,21 +283,21 @@ class SyncEngineTest {
     }
 
     @Test fun `switching calories on later needs no extra Lanista requests`() = runTest {
-        engine.run(30)
+        sync(30)
         health.upserted.clear(); lanista.calls.clear()
-        engine.run(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.On(w))
         assertEquals(listOf("ProtocollTimeline", "ProtocollTimeline", "Measurements"), lanista.calls.map { it.first })
         assertEquals(2, health.upserted.filterIsInstance<ActiveCaloriesBurnedRecord>().size)
         assertEquals(2, health.upserted.size)
         // again: nothing new
         health.upserted.clear()
-        engine.run(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.On(w))
         assertTrue(health.upserted.isEmpty())
     }
 
     @Test fun `switching calories off deletes our calorie records`() = runTest {
-        engine.run(30, calories = CalorieMode.On(w))
-        engine.run(30, calories = CalorieMode.Off)
+        sync(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.Off)
         assertTrue(health.deleted.contains(ActiveCaloriesBurnedRecord::class to "lanista-kcal-2026-12-15"))
         assertTrue(health.deleted.contains(ActiveCaloriesBurnedRecord::class to "lanista-kcal-2026-12-10"))
         assertTrue(storage.state.calories.isEmpty())
@@ -293,9 +305,9 @@ class SyncEngineTest {
     }
 
     @Test fun `calories on without weight writes and deletes nothing`() = runTest {
-        engine.run(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.On(w))
         health.upserted.clear(); health.deleted.clear()
-        engine.run(30, force = true, calories = CalorieMode.On(null))
+        sync(30, force = true, calories = CalorieMode.On(null))
         assertTrue(health.upserted.none { it is ActiveCaloriesBurnedRecord })
         assertTrue(health.deleted.isEmpty())
         assertEquals(2, storage.state.calories.size)
@@ -303,15 +315,15 @@ class SyncEngineTest {
     // ---- Code review findings ----
 
     @Test fun `forced sync without state reset still deletes days removed in Lanista`() = runTest {
-        engine.run(30)
+        sync(30)
         lanista.days.remove("2026-12-10")
-        engine.run(30, force = true)
+        sync(30, force = true)
         assertTrue(health.deleted.contains(ExerciseSessionRecord::class to "lanista-day-2026-12-10"))
         assertTrue("2026-12-10" !in storage.state.days)
     }
 
     @Test fun `purge removes every own record and clears state and ledger`() = runTest {
-        engine.run(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.On(w))
         val n = engine.purge()
         assertEquals(2 + 1 + 1 + 2, n) // 2 days, 1 distance, 1 weight, 2 calorie records
         assertTrue(health.deleted.contains(ExerciseSessionRecord::class to "lanista-day-2026-12-15"))
@@ -342,24 +354,24 @@ class SyncEngineTest {
     }
 
     @Test fun `calories off without write permission keeps records and does not fail`() = runTest {
-        engine.run(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.On(w))
         health.denied += ActiveCaloriesBurnedRecord::class
         health.deleted.clear()
-        engine.run(30, calories = CalorieMode.Off) // must not throw
+        sync(30, calories = CalorieMode.Off) // must not throw
         assertTrue(health.deleted.none { it.first == ActiveCaloriesBurnedRecord::class })
         assertEquals(2, storage.state.calories.size) // remembered for later
         health.denied.clear()
-        engine.run(30, calories = CalorieMode.Off)
+        sync(30, calories = CalorieMode.Off)
         assertEquals(2, health.deleted.count { it.first == ActiveCaloriesBurnedRecord::class })
         assertTrue(storage.state.calories.isEmpty())
     }
 
     @Test fun `changed day without weight drops its stale calorie record`() = runTest {
-        engine.run(30, calories = CalorieMode.On(w))
+        sync(30, calories = CalorieMode.On(w))
         lanista.days["2026-12-15"] = lanista.days.getValue("2026-12-15") +
             """{"id":"9003","execution_date":"1797355800000","last_change":"1797356160000","formated_date":"2026-12-15","weight":65,"intensity_unit":0,"repetitions":10,"round":12,"training_unit":0,"exercise_id":"1-101","isEndurance":false}"""
         health.deleted.clear()
-        engine.run(30, calories = CalorieMode.On(null))
+        sync(30, calories = CalorieMode.On(null))
         assertEquals(listOf(ActiveCaloriesBurnedRecord::class to "lanista-kcal-2026-12-15"), health.deleted)
         assertEquals(setOf("2026-12-10"), storage.state.calories.keys) // the unchanged day keeps its record
         assertNull(storage.ledger.days.getValue("2026-12-15").calories)
@@ -369,7 +381,7 @@ class SyncEngineTest {
         lanista.days["2026-12-10"] = listOf(
             """{"id":"9100","execution_date":"1796882400000","last_change":"1796882500000","formated_date":"2026-12-10","weight":5000,"intensity_unit":2,"repetitions":20,"training_unit":2,"exercise_id":"1-303","isEndurance":true}""",
         )
-        val r = engine.run(30)
+        val r = sync(30)
         assertEquals(2, r.daysWritten)
         assertTrue(health.upserted.none { it is DistanceRecord })
         assertEquals(1, health.upserted.filterIsInstance<WeightRecord>().size)
@@ -379,21 +391,21 @@ class SyncEngineTest {
     }
 
     @Test fun `ledger from 0_1 makes the next run rewrite the window once`() = runTest {
-        engine.run(30)
+        sync(30)
         storage.ledger = storage.ledger.copy(version = 1)
         health.upserted.clear()
-        engine.run(30)
+        sync(30)
         assertTrue("unchanged days are rewritten", health.upserted.any { it is ExerciseSessionRecord })
         assertEquals(Ledger.CURRENT_VERSION, storage.ledger.version)
         health.upserted.clear()
-        engine.run(30)
+        sync(30)
         assertTrue(health.upserted.isEmpty())
     }
 
     @Test fun `a preview does not trigger the ledger rewrite`() = runTest {
-        engine.run(30)
+        sync(30)
         storage.ledger = storage.ledger.copy(version = 1)
-        engine.run(30, dryRun = true)
+        sync(30, dryRun = true)
         assertEquals(1, storage.ledger.version)
     }
 
@@ -415,16 +427,16 @@ class SyncEngineTest {
     }
 
     @Test fun `concurrent runs are serialized`() = runTest {
-        engine.run(30) // initial state
+        sync(30) // initial state
         lanista.days.remove("2026-12-10")
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         health.gate = gate
         lanista.days["2026-12-15"] = lanista.days.getValue("2026-12-15").take(1) // day changed -> upsert waits
         lanista.calls.clear()
-        val first = async(kotlinx.coroutines.Dispatchers.Default) { engine.run(30) }
+        val first = async(kotlinx.coroutines.Dispatchers.Default) { sync(30) }
         health.entered.await() // first run is now stuck writing and holds the lock
         val callsWhileBlocked = lanista.calls.size
-        val second = async(kotlinx.coroutines.Dispatchers.Default) { engine.run(30) }
+        val second = async(kotlinx.coroutines.Dispatchers.Default) { sync(30) }
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(300) }
         assertEquals("second run must not start before the first finishes", callsWhileBlocked, lanista.calls.size)
         health.gate = null

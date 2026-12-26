@@ -182,26 +182,30 @@ object Mapper {
         return CalorieEstimate(kcal, met, activeSeconds / 60)
     }
 
-    fun calorieRecord(day: String, start: Instant, end: Instant, kcal: Double, zone: ZoneId, version: Long) =
+    fun calorieRecord(clientRecordId: String, start: Instant, end: Instant, kcal: Double, zone: ZoneId, version: Long) =
         ActiveCaloriesBurnedRecord(
             startTime = start,
             startZoneOffset = zone.rules.getOffset(start),
             endTime = end,
             endZoneOffset = zone.rules.getOffset(end),
             energy = kcal.kilocalories,
-            metadata = Metadata.manualEntry(clientRecordId = calorieId(day), clientRecordVersion = version),
+            metadata = Metadata.manualEntry(clientRecordId = clientRecordId, clientRecordVersion = version),
         )
 
     fun mapWeight(w: ValueRecord, zone: ZoneId, version: Long): WeightRecord? {
-        val kg = w.value ?: return null
-        if (kg <= 0 || kg > 1000) return null
         val date = parseDate(w.record_date) ?: return null
+        return weightRecord(weightId(w.id), date, w.value, zone, version)
+    }
+
+    /** null for a missing or implausible value. */
+    fun weightRecord(clientRecordId: String, date: LocalDate, kg: Double?, zone: ZoneId, version: Long): WeightRecord? {
+        if (kg == null || kg <= 0 || kg > 1000) return null
         val t = date.atTime(8, 0).atZone(zone).toInstant() // ASSUMPTION: time of day unknown
         return WeightRecord(
             time = t,
             zoneOffset = zone.rules.getOffset(t),
             weight = kg.kilograms,
-            metadata = Metadata.manualEntry(clientRecordId = weightId(w.id), clientRecordVersion = version),
+            metadata = Metadata.manualEntry(clientRecordId = clientRecordId, clientRecordVersion = version),
         )
     }
 
@@ -285,7 +289,7 @@ object Mapper {
                 segment = if (list.all { it.isEndurance == true }) null else segmentType(name),
                 sets = list.map { p ->
                     LedgerSet(
-                        lanistaId = p.id,
+                        id = p.id,
                         time = setTime(p, zone, day).atZone(zone).toOffsetDateTime().toString(),
                         count = p.repetitions,
                         trainingUnit = p.training_unit ?: 0,

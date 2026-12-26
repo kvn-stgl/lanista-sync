@@ -77,8 +77,9 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 app/src/main/java/gdn/stieglitz/lanistasync/
 ├── data/        LanistaApi (GraphQL via Ktor), AppStore (DataStore + Keystore),
 │                Ledger (what was transferred), DebugLog
-├── sync/        Mapper (Lanista -> Health Connect, pure functions), SyncEngine,
-│                SyncWorker (WorkManager), HealthConnectGateway
+├── sync/        TrainingSource (one per service, so far LanistaSource), Mapper (Lanista ->
+│                Health Connect, pure functions), SyncEngine, SyncWorker (WorkManager),
+│                HealthConnectGateway
 └── ui/          Jetpack Compose, Material 3: Overview, Trainings, Settings, Debug
 ```
 
