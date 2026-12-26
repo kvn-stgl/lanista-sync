@@ -144,7 +144,7 @@ class SyncEngineTest {
     private val storage = FakeStorage()
     private val health = FakeHealth()
     private val clock = Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneId.of("UTC"))
-    private val engine = SyncEngine(listOf(LanistaSource(LanistaApi(lanista.client, pauseMillis = 0), storage, "DE")), storage, health,
+    private val engine = SyncEngine(listOf(LanistaSource(LanistaApi(lanista.client, pauseMillis = 0), storage, TITLES, "DE")), storage, health,
         ZoneId.of("Europe/Berlin"), clock)
 
     /** One run with Lanista only; an error of the source fails the test instead of hiding in the result. */
@@ -260,7 +260,7 @@ class SyncEngineTest {
         }
         val api = LanistaApi(lanista.client, pauseMillis = 0, debug = sink)
         api.login("a@b.c", "geheim123")
-        assertNull(SyncEngine(listOf(LanistaSource(api, storage, "DE")), storage, health, ZoneId.of("Europe/Berlin"), clock, sink).run(30).error)
+        assertNull(SyncEngine(listOf(LanistaSource(api, storage, TITLES, "DE")), storage, health, ZoneId.of("Europe/Berlin"), clock, sink).run(30).error)
         assertTrue(log.isNotEmpty())
         assertTrue(log.none { "geheim123" in it })
         assertTrue(log.none { "\"token\":\"T\"" in it })
@@ -286,7 +286,7 @@ class SyncEngineTest {
         val p1 = """{"id":"1","last_change":"1797355920000","formated_date":"2026-12-15","weight":60,"intensity_unit":0,"repetitions":10,"training_unit":0,"exercise_id":"x"}"""
         val p2 = """{"id":"2","last_change":"1797363120000","formated_date":"2026-12-15","weight":60,"intensity_unit":0,"repetitions":10,"training_unit":0,"exercise_id":"x"}"""
         val sets = listOf(p1, p2).map { LanistaApi.json.decodeFromString<gdn.stieglitz.gymsync.data.Protocoll>(it) }
-        val r = Mapper.mapDay("2026-12-15", sets, emptyMap(), ZoneId.of("Europe/Berlin"), 1)!!
+        val r = Mapper.mapDay("2026-12-15", sets, emptyMap(), ZoneId.of("Europe/Berlin"), 1, TITLES)!!
         assertEquals(45 + 45 + Mapper.MAX_COUNTED_REST_SECONDS, r.activeSeconds) // 2 h apart, only 180 s counted
     }
 
@@ -430,14 +430,14 @@ class SyncEngineTest {
     @Test fun `set without any date falls back to the timeline day`() {
         val p = LanistaApi.json.decodeFromString<gdn.stieglitz.gymsync.data.Protocoll>(
             """{"id":"1","weight":60,"intensity_unit":0,"repetitions":10,"training_unit":0,"exercise_id":"x"}""")
-        val r = Mapper.mapDay("2026-12-15", listOf(p), emptyMap(), ZoneId.of("Europe/Berlin"), 1)!!
+        val r = Mapper.mapDay("2026-12-15", listOf(p), emptyMap(), ZoneId.of("Europe/Berlin"), 1, TITLES)!!
         assertEquals(Instant.parse("2026-12-15T11:00:00Z"), r.session.startTime) // 12:00 in Berlin
     }
 
     @Test fun `absurd set duration is capped`() {
         val p = LanistaApi.json.decodeFromString<gdn.stieglitz.gymsync.data.Protocoll>(
             """{"id":"1","formated_date":"2026-12-15","weight":0,"intensity_unit":0,"repetitions":1000,"training_unit":3,"exercise_id":"x","isEndurance":true}""")
-        val r = Mapper.mapDay("2026-12-15", listOf(p), emptyMap(), ZoneId.of("Europe/Berlin"), 1)!!
+        val r = Mapper.mapDay("2026-12-15", listOf(p), emptyMap(), ZoneId.of("Europe/Berlin"), 1, TITLES)!!
         assertEquals(Mapper.MAX_SET_SECONDS, java.time.Duration.between(r.session.startTime, r.session.endTime).seconds)
         val issue = r.warnings.single()
         assertEquals(IssueKind.DURATION_CAPPED, issue.kind)

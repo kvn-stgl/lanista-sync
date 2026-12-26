@@ -11,6 +11,7 @@ import java.util.Locale
 class LanistaSource(
     private val api: LanistaApi,
     private val storage: SyncStorage,
+    private val titles: Mapper.Titles,
     private val language: String = Locale.getDefault().language.uppercase(Locale.ROOT).ifBlank { "DE" },
 ) : TrainingSource {
     override val id = SourceId.LANISTA
@@ -61,7 +62,7 @@ class LanistaSource(
             }
             if (unknown.isNotEmpty()) storage.saveExerciseNames(id, names)
             return RawWorkout { zone, now ->
-                Mapper.mapDay(item.day, sets, names, zone, version = now)?.let {
+                Mapper.mapDay(item.day, sets, names, zone, version = now, titles)?.let {
                     MappedWorkout(it, Mapper.describeDay(item.day, sets, names, zone, it, LedgerStatus.SYNCED, now))
                 }
             }

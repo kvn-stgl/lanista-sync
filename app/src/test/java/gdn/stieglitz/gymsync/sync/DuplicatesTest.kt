@@ -30,7 +30,7 @@ class DuplicatesTest {
     private val other = FakeSource().apply { workouts.clear() }
     private val storage = FakeStorage()
     private val health = FakeHealth()
-    private val engine = SyncEngine(listOf(LanistaSource(gdn.stieglitz.gymsync.data.LanistaApi(lanista.client, pauseMillis = 0), storage, "DE"), other),
+    private val engine = SyncEngine(listOf(LanistaSource(gdn.stieglitz.gymsync.data.LanistaApi(lanista.client, pauseMillis = 0), storage, TITLES, "DE"), other),
         storage, health, ZoneId.of("Europe/Berlin"), Clock.fixed(Instant.parse("2026-12-16T12:00:00Z"), ZoneId.of("UTC")))
     private val day = "2026-12-15"
     private val same = Instant.ofEpochMilli(1797355920000).minusSeconds(1800)

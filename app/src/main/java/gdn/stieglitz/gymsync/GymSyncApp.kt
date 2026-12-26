@@ -11,6 +11,7 @@ import gdn.stieglitz.gymsync.sync.HealthConnectGateway
 import gdn.stieglitz.gymsync.data.SourceId
 import gdn.stieglitz.gymsync.data.TechnogymApi
 import gdn.stieglitz.gymsync.sync.LanistaSource
+import gdn.stieglitz.gymsync.sync.Mapper
 import gdn.stieglitz.gymsync.sync.SyncEngine
 import gdn.stieglitz.gymsync.sync.SyncScheduler
 import gdn.stieglitz.gymsync.sync.TechnogymSource
@@ -30,8 +31,13 @@ class AppContainer(private val context: Context) {
     val store = AppStore(context, ledgerStore)
     val lanista = LanistaApi(debug = debugLog)
     val technogym = TechnogymApi(culture = { technogymCulture(Locale.getDefault()) }, debug = debugLog)
-    /** Built for every run, because the language of exercise names follows the system language */
-    private fun sources() = listOf(LanistaSource(lanista, store), TechnogymSource(technogym, store))
+    /** Built for every run, because the language of exercise names and titles follows the system language */
+    private fun sources() = listOf(LanistaSource(lanista, store, lanistaTitles()), TechnogymSource(technogym, store))
+    private fun lanistaTitles() = Mapper.Titles(
+        strength = context.getString(R.string.type_strength),
+        mixed = context.getString(R.string.type_mixed),
+        endurance = context.getString(R.string.type_endurance),
+    )
     val health = HealthConnectGateway(context)
     fun engine() = SyncEngine(sources(), store, health, debug = debugLog)
 

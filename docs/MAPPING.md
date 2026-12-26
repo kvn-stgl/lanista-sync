@@ -17,7 +17,7 @@ Every record carries `metadata.clientRecordId` and, as `clientRecordVersion`, th
 
 | Lanista | Health Connect | Rule |
 |---|---|---|
-| all sets of a day | `ExerciseSessionRecord`, 1 per day, title "Lanista" | `EXERCISE_TYPE_STRENGTH_TRAINING`. If all sets are endurance: `EXERCISE_TYPE_OTHER_WORKOUT` without segments |
+| all sets of a day | `ExerciseSessionRecord`, 1 per day, title "Strength training", "Strength and endurance" or "Endurance" in the system language | `EXERCISE_TYPE_STRENGTH_TRAINING`. If all sets are endurance: `EXERCISE_TYPE_OTHER_WORKOUT` without segments |
 | set time | `segments[].startTime` | `last_change` if on the same day, else `execution_date` as local time (U2). Segments never overlap |
 | set duration | `segments[].endTime` | `training_unit` 1/2/3: amount in s/min/h. For repetitions **45 s assumed**, because Lanista stores no duration |
 | `repetitions` with `training_unit = 0` | `segments[].repetitions` | 1:1 |

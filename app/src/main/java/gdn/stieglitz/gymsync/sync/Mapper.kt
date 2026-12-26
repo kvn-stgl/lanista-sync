@@ -90,12 +90,16 @@ object Mapper {
         }.coerceIn(1, MAX_SET_SECONDS)
     }
 
+    /** What a training is called in Health Connect. Passed in, because this file knows no resources. */
+    data class Titles(val strength: String, val mixed: String, val endurance: String)
+
     fun mapDay(
         day: String,
         sets: List<Protocoll>,
         names: Map<String, String>,
         zone: ZoneId,
         version: Long,
+        titles: Titles,
         /** Number format of the session notes */
         locale: Locale = Locale.getDefault(),
     ): DayRecords? {
@@ -152,7 +156,11 @@ object Mapper {
             endZoneOffset = zone.rules.getOffset(end),
             metadata = Metadata.manualEntry(clientRecordId = sessionId(day), clientRecordVersion = version),
             exerciseType = sessionType,
-            title = "Lanista",
+            title = when {
+                allEndurance -> titles.endurance
+                ordered.any { it.isEndurance == true } -> titles.mixed
+                else -> titles.strength
+            },
             notes = notes(ordered, names, locale),
             segments = segments,
         )
