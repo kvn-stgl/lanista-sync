@@ -35,7 +35,7 @@ import java.time.format.DateTimeFormatter
 class TechnogymApi(
     private val http: HttpClient = defaultHttpClient(),
     /** Language of exercise names, e.g. de-DE */
-    private val culture: String = "en-US",
+    private val culture: () -> String = { "en-US" },
     private val pauseMillis: Long = 500,
     private val debug: DebugSink = NoDebug,
 ) {
@@ -111,7 +111,7 @@ class TechnogymApi(
         fun ms() = (System.nanoTime() - started) / 1_000_000
         val bodyForLog = if (logBodies) body.toString() else "(not logged)"
         val (status, text) = try {
-            val res = http.post("$url?_c=$culture") {
+            val res = http.post("$url?_c=${culture()}") {
                 header("X-MWAPPS-APPID", APP_ID)
                 header("X-MWAPPS-CLIENT", "enduserweb")
                 header("X-MWAPPS-CLIENTVERSION", "2.0.1-1021,enduserweb")

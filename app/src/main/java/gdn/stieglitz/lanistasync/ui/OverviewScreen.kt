@@ -68,9 +68,12 @@ import gdn.stieglitz.lanistasync.R
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.LedgerWeight
+import gdn.stieglitz.lanistasync.data.ServiceState
+import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.SyncReport
 import gdn.stieglitz.lanistasync.data.WeightReading
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
+import gdn.stieglitz.lanistasync.sync.SourcePermissions
 import gdn.stieglitz.lanistasync.ui.theme.spacing
 import java.time.LocalDate
 
@@ -86,11 +89,13 @@ data class OverviewUi(
     val weight: WeightTile,
     /** Developer mode: the day details show raw data too */
     val debugMode: Boolean = false,
+    val services: Map<SourceId, ServiceState> = mapOf(SourceId.LANISTA to ServiceState.CONNECTED),
     val today: LocalDate = LocalDate.now(),
     /** Reference for "5 minutes ago"; fixed in screenshot tests */
     val nowMs: Long = System.currentTimeMillis(),
 ) {
-    val ready get() = availability == HealthConnectGateway.Availability.AVAILABLE && permissionsOk
+    val anyConnected get() = ServiceState.CONNECTED in services.values
+    val ready get() = anyConnected && availability == HealthConnectGateway.Availability.AVAILABLE && permissionsOk
 }
 
 /** What the body weight tile shows. */
@@ -108,6 +113,7 @@ class OverviewActions(
     val onOpenTrainings: () -> Unit = {},
     val onGrantPermissions: () -> Unit = {},
     val onReadWeight: () -> Unit = {},
+    val onLogin: (SourceId) -> Unit = {},
 )
 
 @Composable
@@ -123,6 +129,9 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
     val weight by vm.weight.collectAsStateWithLifecycle()
     val cached by vm.cachedWeight.collectAsStateWithLifecycle()
     val readGranted by vm.weightReadGranted.collectAsStateWithLifecycle()
+
+    val services = vm.services.collectAsStateWithLifecycle().value.orEmpty()
+    val login = rememberServiceLogin(vm, askPermissions = true)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshHealth() }
     val permissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
@@ -140,12 +149,14 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
     }
 
     OverviewContent(
-        OverviewUi(availability, permissionsOk, report, running, next, ledger, windowDays, tile, debugMode = debugMode),
+        OverviewUi(availability, permissionsOk, report, running, next, ledger, windowDays, tile, debugMode = debugMode,
+            services = services.mapValues { it.value.state }),
         OverviewActions(
             onSync = { vm.syncNow() },
             onOpenTrainings = openTrainings,
-            onGrantPermissions = { permissions.launch(HealthConnectGateway.PERMISSIONS) },
+            onGrantPermissions = { permissions.launch(SourcePermissions.requested(services.connected())) },
             onReadWeight = { permissions.launch(setOf(HealthConnectGateway.READ_WEIGHT)) },
+            onLogin = login,
         ),
     )
 }
@@ -158,7 +169,10 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         StatusHero(ui, actions)
-        AnimatedVisibility(!ui.ready) {
+        AnimatedVisibility(!ui.anyConnected || ServiceState.LOGIN_NEEDED in ui.services.values) {
+            ServicesCard(ui.services, actions.onLogin)
+        }
+        AnimatedVisibility(ui.anyConnected && !ui.ready) {
             HealthConnectCard(ui.availability, ui.permissionsOk, actions.onGrantPermissions)
         }
 
@@ -220,7 +234,9 @@ private fun StatusHero(ui: OverviewUi, actions: OverviewActions) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     val status = when {
                         ui.running -> R.string.status_syncing
+                        !ui.anyConnected -> R.string.status_no_service
                         report == null -> R.string.status_never
+                        ok == true && ServiceState.LOGIN_NEEDED in ui.services.values -> R.string.status_partial
                         ok == true -> R.string.status_ok
                         else -> R.string.status_failed
                     }
@@ -247,7 +263,7 @@ private fun StatusHero(ui: OverviewUi, actions: OverviewActions) {
                 // Data in flight while syncing or before the first sync; check or wiggle once per result
                 AnimatedIllustration(
                     when {
-                        ui.running || report == null -> R.drawable.avd_connect
+                        ui.running || report == null || !ui.anyConnected -> R.drawable.avd_connect
                         ok == true -> R.drawable.avd_success
                         else -> R.drawable.avd_error
                     },

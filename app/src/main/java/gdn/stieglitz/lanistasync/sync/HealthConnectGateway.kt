@@ -9,8 +9,6 @@ import androidx.health.connect.client.time.TimeRangeFilter
 import gdn.stieglitz.lanistasync.data.WeightReading
 import java.time.Instant
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.DistanceRecord
-import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.PowerRecord
@@ -40,8 +38,6 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
     }
 
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
-
-    suspend fun hasAllPermissions(): Boolean = granted().containsAll(PERMISSIONS)
 
     suspend fun granted(): Set<String> = client.permissionController.getGrantedPermissions()
 
@@ -106,12 +102,6 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
             }
             return out
         }
-
-        val PERMISSIONS = setOf(
-            HealthPermission.getWritePermission(ExerciseSessionRecord::class),
-            HealthPermission.getWritePermission(WeightRecord::class),
-            HealthPermission.getWritePermission(DistanceRecord::class),
-        )
 
         /** Read weight: for the overview tile and the calorie estimate */
         val READ_WEIGHT = HealthPermission.getReadPermission(WeightRecord::class)

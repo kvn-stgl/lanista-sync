@@ -12,7 +12,7 @@
 
 **Lanista trainings to Health Connect.** Android app that copies your own training diary from **Lanista** to **Health Connect**. From there, Google Fit, Fitbit, Samsung Health and other apps can read it.
 
-> Unofficial personal project, not affiliated with Lanista. The app uses the same interface as the Lanista app, and only for your own account. If Lanista changes its app, the sync may break without warning.
+> Unofficial personal project, not affiliated with Lanista or Technogym. The app uses the same interfaces as their apps, and only for your own accounts. If one of them changes its app, the sync may break without warning.
 
 > Status: v0.1, available as a signed APK on [GitHub Releases](https://github.com/kvn-stgl/lanista-sync/releases/latest). See [CHANGELOG.md](CHANGELOG.md).
 
@@ -24,6 +24,7 @@
 
 ## Features
 
+- **Two services, each optional:** Lanista and Technogym (Technogym not yet tested with a real account).
 - **Automatic sync** every 6 hours, only with a network connection, plus a "Sync now" button.
 - **One training day = one exercise session** in Health Connect: strength training with one segment per set (exercise type, repetitions), distances, body weight. Whatever Health Connect cannot represent (e.g. the load per set in kg) goes into the session notes as text.
 - **Transparent:** for every day the app shows what came from Lanista, how it is stored in Health Connect, and what could not be transferred.
@@ -58,16 +59,17 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 
 ## Usage
 
-1. Log in with your Lanista account. The studio ID is only needed for some studios (e.g. `95`).
-2. Grant the Health Connect permissions in the overview. The app needs write access for exercise, weight and distance. It reads only body weight, for the overview tile and the optional calorie estimate.
+1. The setup guide asks for each service (Lanista, Technogym) whether you want to connect it. The Lanista studio ID is only needed for some studios (e.g. `95`). Services can be connected and disconnected later under "Settings".
+2. Grant the Health Connect permissions. The app needs write access for exercise and distance; optional are body weight for Lanista, and for Technogym heart rate, power, speed, steps, ascent, floors and calories. It reads only body weight, for the overview tile and the optional calorie estimate.
 3. Optionally load the preview under "Trainings", then sync.
 4. Choose the period under "Settings" (7, 30 or 90 days, or 1 year). Older days in Health Connect stay untouched.
 
 ## Privacy
 
-- The password is sent only to log in and is never stored.
-- The login token is stored encrypted with a key in the Android Keystore (AES-256-GCM).
-- Data only flows between Lanista and Health Connect on the device. There are no servers of our own, no analytics and no ads.
+- The Lanista password is sent only to log in and is never stored.
+- A Technogym login lasts one hour, so email and password are stored after you agree, encrypted like the Lanista token. Disconnecting deletes them.
+- The Lanista login token is stored encrypted with a key in the Android Keystore (AES-256-GCM).
+- Data only flows between the connected services and Health Connect on the device. There are no servers of our own, no analytics and no ads.
 - The debug log redacts the token, `Bearer` values and password fields before anything is stored or shared.
 - `allowBackup` is off.
 

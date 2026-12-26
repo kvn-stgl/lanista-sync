@@ -4,10 +4,16 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Technogym as a second service next to Lanista: workouts with exercises, sets, distances and calories, and from cardio machines heart rate, power, cadence, speed, ascent and floors. Not yet tested with a real account.
+- "Connected services" in the settings: connect, log in again and disconnect each service on its own. When disconnecting you choose whether the trainings already transferred stay in Health Connect or are deleted.
+
 ### Changed
 
-- Internal groundwork for more than one training source. Lanista works as before, and existing data is kept as it is.
-- Reading Technogym workouts is prepared, including heart rate, power, cadence, speed, ascent and floors of cardio machines. It cannot be used in the app yet.
+- The setup guide goes through the services one by one, each optional, and asks only for the Health Connect permissions they need. The app can be opened without any service.
+- An expired login no longer locks the app: the overview asks for a new login, everything else stays usable.
+- For Technogym, email and password are stored encrypted on the device, after you agree. Lanista still keeps only a login token.
 
 ## [0.1.1] - 2026-12-18
 

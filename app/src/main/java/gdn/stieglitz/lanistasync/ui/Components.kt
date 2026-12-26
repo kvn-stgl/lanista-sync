@@ -223,7 +223,7 @@ fun KeyValue(key: String, value: String, mono: Boolean = false) {
  */
 @Composable
 fun SettingsRow(
-    icon: ImageVector,
+    icon: ImageVector?,
     title: String,
     sub: String? = null,
     enabled: Boolean = true,
@@ -231,6 +231,8 @@ fun SettingsRow(
     trailing: (@Composable () -> Unit)? = null,
     /** With a value the row is one switch (row and switch are a single TalkBack target) */
     checked: Boolean? = null,
+    /** Takes the place of the [icon] */
+    leading: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val spacing = MaterialTheme.spacing
@@ -248,7 +250,8 @@ fun SettingsRow(
             .graphicsLayer { this.alpha = alpha },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
+        if (leading != null) leading()
+        else if (icon != null) Box(
             Modifier.size(40.dp).clip(RoundedCornerShape(50)).background(tint.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }

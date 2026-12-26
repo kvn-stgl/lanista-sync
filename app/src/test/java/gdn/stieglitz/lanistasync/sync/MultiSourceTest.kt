@@ -2,6 +2,7 @@ package gdn.stieglitz.lanistasync.sync
 
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.LanistaApi
@@ -34,6 +35,7 @@ class FakeSource(override val id: SourceId = SourceId.TECHNOGYM) : TrainingSourc
     )
     var loggedIn = true
     var error: Exception? = null
+    var onFetch: () -> Unit = {}
     /** Set if older workouts cannot be listed */
     var coveredFrom: LocalDate? = null
 
@@ -53,7 +55,12 @@ class FakeSource(override val id: SourceId = SourceId.TECHNOGYM) : TrainingSourc
             return SourceOverview(workouts.map { (key, at) -> OverviewItem(key, at.toString().take(10), "$at") }, coveredFrom ?: start)
         }
 
-        override suspend fun fetch(item: OverviewItem) = RawWorkout { zone, now ->
+        override suspend fun fetch(item: OverviewItem): RawWorkout {
+            onFetch()
+            return raw(item)
+        }
+
+        private fun raw(item: OverviewItem) = RawWorkout { _, now ->
             requests++
             val at = workouts.getValue(item.key)
             val session = ExerciseSessionRecord(
@@ -209,6 +216,73 @@ class MultiSourceTest {
         engine.run(30)
         val r = engine.run(30, force = true, forceOnly = setOf(SourceId.TECHNOGYM))
         assertEquals(listOf(0, 2), r.sources.map { it.result!!.daysWritten })
+    }
+
+    @Test fun `disconnecting can delete the records of one source only`() = runTest {
+        engine.run(30)
+        engine.purge(SourceId.TECHNOGYM)
+        assertEquals(setOf("fake-session-1374", "fake-session-1375"), deletedIds)
+        assertEquals(setOf("2026-12-15", "2026-12-10"), storage.ledger.days.keys)
+        assertTrue(storage.state.days.isNotEmpty())
+    }
+
+    @Test fun `disconnecting deletes nothing at all if a permission is missing`() = runTest {
+        engine.run(30)
+        health.denied += WeightRecord::class
+        val before = storage.state
+        assertTrue(runCatching { engine.purge(SourceId.LANISTA, complete = true) }.exceptionOrNull() is DeleteNotAllowedException)
+        assertTrue(health.deleted.isEmpty())
+        assertEquals(before, storage.state)
+    }
+
+    @Test fun `what a failed deletion removed is written again by the next sync`() = runTest {
+        engine.run(30)
+        health.denied += WeightRecord::class // fails after the sessions are gone
+        assertTrue(runCatching { engine.purge(SourceId.LANISTA) }.isFailure)
+        assertTrue("lanista-day-2026-12-15" in deletedIds)
+        health.denied.clear(); health.upserted.clear()
+        engine.run(30)
+        assertTrue(sessions().containsAll(listOf("lanista-day-2026-12-15", "lanista-day-2026-12-10")))
+        assertTrue(health.upserted.any { it is WeightRecord })
+        assertEquals(0, engine.run(30).total!!.daysWritten)
+    }
+
+    @Test fun `without weight permission the trainings of all sources are still written, the weight follows later`() = runTest {
+        health.denied += WeightRecord::class
+        val r = engine.run(30)
+        assertNull(r.error)
+        assertEquals(4, r.total!!.daysWritten)
+        assertTrue(health.upserted.none { it is WeightRecord })
+        health.denied.clear()
+        assertTrue(engine.run(30).total!!.weightsWritten > 0)
+    }
+
+    @Test fun `calorie estimates can be removed without a login`() = runTest {
+        engine.run(30, calories = CalorieMode.On(WeightReading(80.0, 0, "x", 0)))
+        storage.tokens.clear()
+        other.loggedIn = false
+        engine.purgeCalories()
+        assertEquals(4, health.deleted.count { it.first == ActiveCaloriesBurnedRecord::class })
+        assertTrue(storage.states.values.all { it.calories.isEmpty() && it.days.isNotEmpty() })
+        assertTrue(storage.ledger.days.values.all { it.calories == null })
+    }
+
+    @Test fun `a long run is written in batches, newest first, and goes on where it was stopped`() = runTest {
+        val alone = SyncEngine(listOf(other), storage, health, ZoneId.of("Europe/Berlin"), clock)
+        other.workouts.clear()
+        repeat(2 * SyncEngine.BATCH + 5) { other.workouts["w$it"] = Instant.parse("2026-12-16T07:00:00Z").minusSeconds(it * 43_200L) }
+        var fetches = 0
+        other.onFetch = { if (++fetches > SyncEngine.BATCH + 1) throw IOException("stopped") }
+        assertTrue(alone.run(30).error is IOException)
+        assertEquals((0 until SyncEngine.BATCH).map { "w$it" }.toSet(), storage.states.getValue(SourceId.TECHNOGYM).days.keys)
+
+        other.onFetch = {}
+        val r = alone.run(30).total!!
+        assertEquals(SyncEngine.BATCH + 5, r.daysWritten)
+        assertEquals(SyncEngine.BATCH, r.daysUnchanged)
+        // A forced run writes each workout once, too
+        assertEquals(2 * SyncEngine.BATCH + 5, alone.run(30, force = true).total!!.daysWritten)
+        assertTrue(health.deleted.isEmpty())
     }
 
     @Test fun `only errors that can go away are retried`() {

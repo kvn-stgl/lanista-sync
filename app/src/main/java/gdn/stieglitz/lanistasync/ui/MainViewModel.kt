@@ -6,18 +6,24 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import gdn.stieglitz.lanistasync.container
 import gdn.stieglitz.lanistasync.data.Appearance
+import gdn.stieglitz.lanistasync.data.DebugCategory
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.SourceId
+import gdn.stieglitz.lanistasync.data.TechnogymCredentials
 import gdn.stieglitz.lanistasync.data.WeightReading
 import gdn.stieglitz.lanistasync.sync.CalorieMode
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
+import gdn.stieglitz.lanistasync.sync.SourcePermissions
 import gdn.stieglitz.lanistasync.sync.SyncScheduler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,7 +31,6 @@ import kotlinx.coroutines.launch
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val c = app.container
 
-    val loggedIn = c.store.isLoggedIn.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val windowDays = c.store.windowDays.stateIn(viewModelScope, SharingStarted.Eagerly, 30)
     val lastReport = c.store.lastReport.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val debugMode = c.store.debugMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -63,8 +68,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _availability = MutableStateFlow(c.health.availability())
     val availability = _availability.asStateFlow()
-    private val _permissionsOk = MutableStateFlow(false)
-    val permissionsOk = _permissionsOk.asStateFlow()
+    private val granted = MutableStateFlow<Set<String>>(emptySet())
+    /** What no service can do without */
+    val permissionsOk = granted.map { it.containsAll(SourcePermissions.required) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** null until read */
+    val services: StateFlow<Map<SourceId, ServiceUi>?> = combine(c.store.services, c.store.lastReport, granted, _availability) { states, report, granted, availability ->
+        states.mapValues { (source, state) ->
+            val own = report?.sources?.firstOrNull { it.source == source }
+            ServiceUi(state, own, own?.let { report.finishedAtEpochMs },
+                permissionsMissing = availability == HealthConnectGateway.Availability.AVAILABLE && !granted.containsAll(SourcePermissions.requested(setOf(source))))
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _loginState = MutableStateFlow<LoginState>(LoginState.Idle)
     val loginState = _loginState.asStateFlow()
@@ -74,18 +89,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         refreshHealth()
-        // Checks the stored tokens; an unusable one is removed, and without any the login screen appears
+        // Checks the stored tokens; an unusable one is removed, and the service asks for a new login
         viewModelScope.launch { SourceId.entries.forEach { c.store.token(it) } }
         // Store it, so the decision holds after a purge empties the ledger
         if (hadDataAtStart) viewModelScope.launch { c.store.setOnboardingDone() }
     }
 
-    fun refreshHealth() {
+    /** Reads the permissions again; [thenSync] starts a sync if they are sufficient. */
+    fun refreshHealth(thenSync: Boolean = false) {
         _availability.value = c.health.availability()
         if (_availability.value == HealthConnectGateway.Availability.AVAILABLE) {
             viewModelScope.launch {
                 val granted = runCatching { c.health.granted() }.getOrDefault(emptySet())
-                _permissionsOk.value = granted.containsAll(HealthConnectGateway.PERMISSIONS)
+                this@MainViewModel.granted.value = granted
+                if (thenSync && granted.containsAll(SourcePermissions.required)) syncNow()
                 _calorieGranted.value = granted.containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)
                 // Show the weight as soon as reading is allowed, even without the calorie estimate
                 _weightReadGranted.value = HealthConnectGateway.READ_WEIGHT in granted
@@ -94,25 +111,50 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun login(email: String, password: String, bu: Int?) {
+    fun needsPermissions(wanted: Set<String>): Boolean =
+        availability.value == HealthConnectGateway.Availability.AVAILABLE && !granted.value.containsAll(wanted)
+
+    private var loginJob: Job? = null
+
+    /** On success the service shows up as connected in [services]. */
+    fun login(source: SourceId, email: String, password: String, studioId: Int?) {
         _loginState.value = LoginState.Running
-        viewModelScope.launch {
+        loginJob = viewModelScope.launch {
             _loginState.value = try {
-                c.store.saveToken(SourceId.LANISTA, c.lanista.login(email.trim(), password, bu))
+                val stored = when (source) {
+                    SourceId.LANISTA -> c.lanista.login(email.trim(), password, studioId)
+                    // Its token lasts one hour, so the credentials are kept instead (with the user's consent)
+                    SourceId.TECHNOGYM -> TechnogymCredentials(email.trim(), password).let {
+                        c.technogym.login(it)
+                        LanistaApi.json.encodeToString(it)
+                    }
+                }
+                c.store.saveToken(source, stored)
                 LoginState.Idle
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 LoginState.Error(e)
             }
         }
     }
 
-    fun logout() = viewModelScope.launch { c.store.clearToken(SourceId.LANISTA) }
+    /** The login form was closed. */
+    fun cancelLogin() {
+        loginJob?.cancel()
+        _loginState.value = LoginState.Idle
+    }
+
+    fun disconnect(source: SourceId, deleteData: Boolean) { c.disconnect(source, deleteData) }
+    val disconnectFailed = c.disconnectFailed
+    fun disconnectFailedSeen() = c.disconnectFailedSeen()
+
     fun setWindow(days: Int) = viewModelScope.launch { c.store.setWindowDays(days) }
     fun setDebugMode(on: Boolean) = viewModelScope.launch { c.store.setDebugMode(on) }
     /** Ends the first-run guide; [startSync] runs the first sync right away. */
     fun finishOnboarding(startSync: Boolean) = viewModelScope.launch {
         c.store.setOnboardingDone()
-        if (startSync && _permissionsOk.value) syncNow()
+        if (startSync) syncNow()
     }
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { c.store.setThemeMode(mode) }
     fun setDynamicColor(on: Boolean) = viewModelScope.launch { c.store.setDynamicColor(on) }
@@ -132,7 +174,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setEstimateCalories(on: Boolean) = viewModelScope.launch {
         c.store.setEstimateCalories(on)
         if (on) refreshWeight()
-        if (_permissionsOk.value) SyncScheduler.syncNow(getApplication(), false)
+        // A sync only gets to the services that are still connected
+        else c.removeCalorieEstimates()
+        if (permissionsOk.value) SyncScheduler.syncNow(getApplication(), false)
     }
 
     fun backgroundReadSupported(): Boolean = runCatching { c.health.backgroundReadSupported() }.getOrDefault(false)
@@ -142,14 +186,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun syncNow(force: Boolean = false) = SyncScheduler.syncNow(getApplication(), force)
 
-    /** Reads Lanista and shows what would be written. Writes nothing to Health Connect. */
+    /** Reads the services and shows what would be written. Writes nothing to Health Connect. */
     fun runPreview() {
         _preview.value = PreviewState.Loading
         viewModelScope.launch {
             _preview.value = try {
                 val r = c.engine().run(windowDays.value, dryRun = true, calories = calorieMode())
                 // Show what is there; an error only counts if no source could be read
-                r.total?.let { PreviewState.Ready(it.preview ?: Ledger(), it.requests) } ?: PreviewState.Error(checkNotNull(r.error))
+                r.total?.let { PreviewState.Ready(it.preview ?: Ledger(), it.requests) } ?: r.sources.first { it.error != null }.let { PreviewState.Error(checkNotNull(it.error), it.source) }
             } catch (e: Exception) {
                 PreviewState.Error(e)
             }
@@ -167,7 +211,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Removes all own records from Health Connect and clears state and ledger. */
     fun resetSyncState() = viewModelScope.launch {
         runCatching { c.engine().purge() }.onFailure {
-            c.debugLog.log(gdn.stieglitz.lanistasync.data.DebugCategory.HEALTH, "Reset failed: ${it.javaClass.simpleName}", it.message, error = true)
+            c.debugLog.log(DebugCategory.HEALTH, "Reset failed: ${it.javaClass.simpleName}", it.message, error = true)
         }
     }
 }
@@ -190,5 +234,6 @@ sealed interface PreviewState {
     data object None : PreviewState
     data object Loading : PreviewState
     data class Ready(val ledger: Ledger, val requests: Int) : PreviewState
-    data class Error(val error: Throwable) : PreviewState
+    /** [source]: the service that failed */
+    data class Error(val error: Throwable, val source: SourceId = SourceId.LANISTA) : PreviewState
 }

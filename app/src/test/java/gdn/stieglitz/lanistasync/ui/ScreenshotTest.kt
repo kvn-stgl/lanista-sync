@@ -12,6 +12,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import gdn.stieglitz.lanistasync.data.AuthExpiredException
+import gdn.stieglitz.lanistasync.data.ServiceState
+import gdn.stieglitz.lanistasync.data.SourceId
+import gdn.stieglitz.lanistasync.data.SourceReport
+import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
 import gdn.stieglitz.lanistasync.ui.theme.LanistaSyncTheme
@@ -84,25 +89,55 @@ class ScreenshotTest {
     }
 
     @Test
-    fun login() = shot("login") { LoginContent(LoginState.Idle) { _, _, _ -> } }
+    fun login() = shot("login") { LoginContent(SourceId.LANISTA, LoginState.Idle) { _, _, _, _ -> } }
 
     @Test
-    fun loginDark() = shot("login_dark", ThemeMode.DARK) { LoginContent(LoginState.Idle) { _, _, _ -> } }
+    fun loginTechnogym() = shot("login_technogym", ThemeMode.DARK) { LoginContent(SourceId.TECHNOGYM, LoginState.Error(AuthExpiredException("x"))) { _, _, _, _ -> } }
 
-    private fun onboarding(page: Int, granted: Boolean = false) = @Composable {
-        OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, granted, {}, {}, initialPage = page)
+    private fun onboarding(page: Int, granted: Boolean = false, vararg connected: SourceId) = @Composable {
+        OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, granted,
+            SourceId.entries.associateWith { if (it in connected) ServiceState.CONNECTED else ServiceState.NOT_CONNECTED },
+            onConnect = {}, onGrantPermissions = {}, onFinish = {}, initialPage = page)
     }
 
     @Test
     fun onboardingWelcome() = shot("onboarding_1", content = onboarding(0))
 
     @Test
-    fun onboardingHealthConnect() = shot("onboarding_2", content = onboarding(1))
+    fun onboardingHealthConnect() = shot("onboarding_4", content = onboarding(3, false, SourceId.TECHNOGYM))
 
     @Test
-    fun onboardingReady() = shot("onboarding_3", ThemeMode.DARK, content = onboarding(2, granted = true))
+    fun onboardingReady() = shot("onboarding_5", ThemeMode.DARK, content = onboarding(4, true, *SourceId.entries.toTypedArray()))
+
+    @Test
+    fun onboardingServiceConnected() = shot("onboarding_2", content = onboarding(1, false, SourceId.LANISTA))
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun onboardingServiceOpen() = shot("onboarding_3", content = onboarding(2))
+
+    @Test
+    fun onboardingNothingConnected() = shot("onboarding_5_none", content = onboarding(4))
+
+    @Test
+    fun overviewNoService() = shot("overview_no_service") {
+        OverviewContent(overview().copy(report = null, ledger = gdn.stieglitz.lanistasync.data.Ledger(),
+            services = SourceId.entries.associateWith { ServiceState.NOT_CONNECTED }), OverviewActions())
+    }
+
+    @Test
+    fun overviewLoginNeeded() = shot("overview_login_needed") {
+        OverviewContent(overview().copy(services = mapOf(SourceId.LANISTA to ServiceState.CONNECTED, SourceId.TECHNOGYM to ServiceState.LOGIN_NEEDED)), OverviewActions())
+    }
+
+    @Test
+    fun serviceDetail() = shot("service_detail") {
+        ServiceDetail(SourceId.TECHNOGYM, ServiceUi(ServiceState.CONNECTED, SourceReport(SourceId.TECHNOGYM, SyncOutcome.SUCCESS, SampleData.report.counts),
+            SampleData.report.finishedAtEpochMs, permissionsMissing = true), ServiceActions()) {}
+    }
 
     private fun settings(debug: Boolean = false, calories: Boolean = false) = SettingsUi(
+        services = SampleData.services,
         windowDays = 30,
         availability = HealthConnectGateway.Availability.AVAILABLE,
         permissionsOk = true,

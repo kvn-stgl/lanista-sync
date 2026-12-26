@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
@@ -58,14 +57,18 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gdn.stieglitz.lanistasync.R
 import gdn.stieglitz.lanistasync.data.Appearance
+import gdn.stieglitz.lanistasync.data.ServiceState
+import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.data.WeightReading
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
 import gdn.stieglitz.lanistasync.sync.Mapper
+import gdn.stieglitz.lanistasync.sync.SourcePermissions
 import gdn.stieglitz.lanistasync.ui.theme.spacing
 
 /** Everything the settings show, so they can be rendered without a ViewModel. */
 data class SettingsUi(
+    val services: Map<SourceId, ServiceUi>,
     val windowDays: Int,
     val availability: HealthConnectGateway.Availability,
     val permissionsOk: Boolean,
@@ -96,7 +99,7 @@ class SettingsActions(
     val onThemeMode: (ThemeMode) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
     val onDebugMode: (Boolean) -> Unit = {},
-    val onLogout: () -> Unit = {},
+    val service: ServiceActions = ServiceActions(),
 )
 
 /** Taps on the version that switch on developer mode, as on Android itself. */
@@ -115,9 +118,20 @@ fun SettingsScreen(vm: MainViewModel) {
     val calorieGranted by vm.calorieGranted.collectAsStateWithLifecycle()
     val weight by vm.weight.collectAsStateWithLifecycle()
     val cached by vm.cachedWeight.collectAsStateWithLifecycle()
+    val services = vm.services.collectAsStateWithLifecycle().value.orEmpty()
+    val login = rememberServiceLogin(vm, askPermissions = true)
+    val disconnectFailed by vm.disconnectFailed.collectAsStateWithLifecycle()
+    disconnectFailed?.let {
+        AlertDialog(
+            onDismissRequest = vm::disconnectFailedSeen,
+            title = { Text(stringResource(R.string.disconnect_failed_title)) },
+            text = { Text(stringResource(R.string.disconnect_failed_text, stringResource(it.nameRes))) },
+            confirmButton = { TextButton(onClick = vm::disconnectFailedSeen) { Text(stringResource(R.string.close)) } },
+        )
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshHealth() }
 
-    val permissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
+    val permissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth(thenSync = true) }
     val caloriePermissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { result ->
         vm.refreshHealth()
         if (result.containsAll(HealthConnectGateway.CALORIE_PERMISSIONS)) vm.setEstimateCalories(true)
@@ -132,14 +146,14 @@ fun SettingsScreen(vm: MainViewModel) {
 
     SettingsContent(
         SettingsUi(
-            windowDays, availability, permissionsOk, running, appearance, debugMode,
+            services, windowDays, availability, permissionsOk, running, appearance, debugMode,
             CaloriesUi(caloriesOn, calorieGranted, weight, cached), version,
         ),
         SettingsActions(
             onWindow = vm::setWindow,
             onRewrite = { vm.syncNow(force = true) },
             onOpenHealthConnect = { ctx.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) },
-            onGrantPermissions = { permissions.launch(HealthConnectGateway.PERMISSIONS) },
+            onGrantPermissions = { permissions.launch(SourcePermissions.requested(services.connected())) },
             onCalories = { on ->
                 when {
                     !on -> vm.setEstimateCalories(false)
@@ -152,7 +166,11 @@ fun SettingsScreen(vm: MainViewModel) {
             onThemeMode = vm::setThemeMode,
             onDynamicColor = vm::setDynamicColor,
             onDebugMode = vm::setDebugMode,
-            onLogout = { vm.logout() },
+            service = ServiceActions(
+                onLogin = login,
+                onPermissions = { permissions.launch(SourcePermissions.requested(services.connected())) },
+                onDisconnect = { source, deleteData -> vm.disconnect(source, deleteData) },
+            ),
         ),
     )
 }
@@ -172,7 +190,7 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
         }
     }
     var confirmRewrite by remember { mutableStateOf(false) }
-    var confirmLogout by remember { mutableStateOf(false) }
+    var openService by rememberSaveable { mutableStateOf<SourceId?>(null) }
     var showLicenses by remember { mutableStateOf(false) }
     var versionTaps by rememberSaveable { mutableIntStateOf(0) }
     val hcAvailable = ui.availability == HealthConnectGateway.Availability.AVAILABLE
@@ -181,6 +199,16 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
+        // ---- Services ----
+        SectionTitle(stringResource(R.string.section_services))
+        SectionCard {
+            ui.services.forEach { (source, service) ->
+                ServiceRow(source, service) {
+                    if (service.state == ServiceState.NOT_CONNECTED) actions.service.onLogin(source) else openService = source
+                }
+            }
+        }
+
         // ---- Sync ----
         SectionTitle(stringResource(R.string.section_sync))
         SectionCard {
@@ -195,7 +223,7 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SettingsRow(Icons.Filled.Refresh, stringResource(R.string.rewrite), stringResource(R.string.rewrite_sub),
-                enabled = ui.permissionsOk && !ui.running) { confirmRewrite = true }
+                enabled = ui.permissionsOk && ui.services.connected().isNotEmpty() && !ui.running) { confirmRewrite = true }
         }
 
         // ---- Health Connect ----
@@ -245,13 +273,6 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
                 checked = ui.appearance.dynamicColor,
                 onClick = { actions.onDynamicColor(!ui.appearance.dynamicColor) },
             )
-        }
-
-        // ---- Account ----
-        SectionTitle(stringResource(R.string.section_account))
-        SectionCard {
-            SettingsRow(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.logout_row), stringResource(R.string.logout_sub),
-                tint = MaterialTheme.colorScheme.error) { confirmLogout = true }
         }
 
         // ---- About ----
@@ -312,13 +333,7 @@ fun SettingsContent(ui: SettingsUi, actions: SettingsActions, modifier: Modifier
         },
         dismissButton = { TextButton(onClick = { confirmRewrite = false }) { Text(stringResource(R.string.cancel)) } },
     )
-    if (confirmLogout) AlertDialog(
-        onDismissRequest = { confirmLogout = false },
-        title = { Text(stringResource(R.string.logout_title)) },
-        text = { Text(stringResource(R.string.logout_text)) },
-        confirmButton = { TextButton(onClick = { actions.onLogout(); confirmLogout = false }) { Text(stringResource(R.string.logout)) } },
-        dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.cancel)) } },
-    )
+    openService?.let { source -> ui.services[source]?.let { ServiceSheet(source, it, actions.service) { openService = null } } }
     if (showLicenses) LicensesDialog { showLicenses = false }
 }
 

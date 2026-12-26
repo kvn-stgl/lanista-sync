@@ -90,6 +90,9 @@ sealed interface CalorieMode {
     data class On(val weight: WeightReading?) : CalorieMode
 }
 
+/** Not everything could be deleted for lack of write permission, so nothing was. */
+class DeleteNotAllowedException(types: List<String>) : Exception("No write permission for ${types.joinToString()}")
+
 class NotLoggedInException : Exception("Not logged in to any source")
 
 /**
@@ -127,12 +130,45 @@ class SyncEngine(
 
     /**
      * Deletes every record this app wrote according to its state, then clears state and ledger.
-     * Works without a login. Replaces the old plain state reset, which left orphaned records behind.
+     * With [only] just for that source. Works without a login. Replaces the old plain state reset, which left orphaned records behind.
+     *
+     * Calorie and machine records without write permission are kept and stay in the state. With
+     * [complete] that is an error instead ([DeleteNotAllowedException]), raised before anything is deleted.
      */
-    suspend fun purge(): Int = lock.withLock { sources.sumOf { purgeSource(it) } }
+    suspend fun purge(only: SourceId? = null, complete: Boolean = false): Int = lock.withLock {
+        sources.filter { only == null || it.id == only }.sumOf { purgeSource(it, complete) }
+    }
 
-    private suspend fun purgeSource(source: TrainingSource): Int {
+    /** Deletes the calorie estimates of every source, also of those the user is not logged in to. */
+    suspend fun purgeCalories() = lock.withLock {
+        if (!health.canWrite(ActiveCaloriesBurnedRecord::class)) return@withLock // the next sync that may tries again
+        for (source in sources) {
+            val state = storage.syncState(source.id)
+            if (state.calories.isEmpty()) continue
+            health.delete(ActiveCaloriesBurnedRecord::class, state.calories.keys.map(source::calorieId))
+            storage.saveSyncState(source.id, state.copy(calories = emptyMap()))
+            val ledger = storage.ledger()
+            storage.saveLedger(ledger.copy(days = ledger.days.mapValues { (_, d) -> if (d.source == source.id) d.copy(calories = null) else d }))
+            debug.log(DebugCategory.HEALTH, "${source.id}: calorie estimate off, deleted ${state.calories.size} calorie records")
+        }
+    }
+
+    private suspend fun purgeSource(source: TrainingSource, complete: Boolean): Int {
         val state = storage.syncState(source.id)
+        if (complete) {
+            val types = buildSet {
+                if (state.days.isNotEmpty()) add(ExerciseSessionRecord::class)
+                if (state.distanceIds.isNotEmpty()) add(DistanceRecord::class)
+                if (state.weights.isNotEmpty()) add(WeightRecord::class)
+                if (state.calories.isNotEmpty()) add(ActiveCaloriesBurnedRecord::class)
+                state.extras.values.flatten().forEach { add(ExtraRecords.type(it)) }
+            }
+            val denied = types.filterNot { health.canWrite(it) }
+            if (denied.isNotEmpty()) throw DeleteNotAllowedException(denied.map { it.simpleName.orEmpty() })
+        }
+        // If deleting stops halfway, these no longer match, so the next sync writes everything again
+        storage.saveSyncState(source.id, state.copy(days = state.days.mapValues { DELETING },
+            weights = state.weights.mapValues { (_, sig) -> sig.substringBefore("|") + "|" + DELETING }))
         val sessions = state.days.keys.map(source::sessionId)
         val distances = state.distanceIds.values.flatten()
         val weights = state.weights.keys.map(source::weightId)
@@ -169,7 +205,18 @@ class SyncEngine(
     ): SourceRun? = try {
         source.connect()?.let { session ->
             debug.log(DebugCategory.ENGINE, "${source.id}: start, window $windowDays days, force=$force, dryRun=$dryRun, zone=$zone, calories=$calories")
-            val result = sync(source, session, windowDays, force, dryRun, calories)
+            val today = LocalDate.now(clock.withZone(zone))
+            val start = today.minusDays((windowDays - 1).toLong())
+            val overview = session.overview(start, today)
+            // In batches: WorkManager stops a run after ten minutes, and what is written by then must count
+            val done = mutableSetOf<String>()
+            var batch = sync(source, session, overview, start, today, force, dryRun, calories, done)
+            var result = batch.result
+            while (batch.more) {
+                batch = sync(source, session, overview, start, today, force, dryRun, calories, done)
+                result += batch.result
+            }
+            result = result.copy(requests = session.requests)
             debug.log(DebugCategory.ENGINE, "${source.id}: end, ${result.summary()}, ${session.requests} requests")
             SourceRun(source.id, result)
         }
@@ -183,16 +230,21 @@ class SyncEngine(
         SourceRun(source.id, error = e)
     }
 
+    /** [more]: there are changed workouts left for another batch */
+    private class Batch(val result: SyncResult, val more: Boolean)
+
+    /** Writes at most [BATCH] workouts, newest first, and remembers them in [done]. The last batch also handles the body weight. */
     private suspend fun sync(
         source: TrainingSource,
         session: SourceSession,
-        windowDays: Int,
+        overview: SourceOverview,
+        start: LocalDate,
+        today: LocalDate,
         forceRequested: Boolean,
         dryRun: Boolean,
         calories: CalorieMode,
-    ): SyncResult {
-        val today = LocalDate.now(clock.withZone(zone))
-        val start = today.minusDays((windowDays - 1).toLong())
+        done: MutableSet<String>,
+    ): Batch {
         val now = clock.millis()
         val state = storage.syncState(source.id)
         val oldLedger = storage.ledger()
@@ -205,9 +257,8 @@ class SyncEngine(
         val force = forceRequested || upgrade
 
         // 1. Overview of the window
-        val overview = session.overview(start, today)
         val workouts = overview.items.associateBy { it.key }
-        debug.log(DebugCategory.ENGINE, "${workouts.size} workouts in window $start to $today" +
+        if (done.isEmpty()) debug.log(DebugCategory.ENGINE, "${workouts.size} workouts in window $start to $today" +
             if (overview.coveredFrom > start) ", incomplete before ${overview.coveredFrom}" else "",
             workouts.values.joinToString("\n") { "${it.key}: ${it.signature}" })
 
@@ -275,8 +326,12 @@ class SyncEngine(
         var unchanged = 0
         var skipped = 0
 
+        var fetched = 0
+        var more = false
+
         // 2. Changed or new workouts
-        for ((key, item) in workouts) {
+        for ((key, item) in workouts.entries.sortedByDescending { it.value.day }) {
+            if (key in done) continue
             val sig = item.signature
             // Types that were not allowed last time but are now: fetch again to add them
             val nowAllowed = state.leftOut[key].orEmpty().any { canWrite(ExtraRecords.types.getValue(it)) }
@@ -291,6 +346,9 @@ class SyncEngine(
                 }
                 continue
             }
+            if (!dryRun && fetched == BATCH) { more = true; break }
+            fetched++
+            done += key
             debug.log(DebugCategory.ENGINE, "$key: ${if (state.days[key] == null) "new" else "changed"} (old=${state.days[key]}, new=$sig)")
             val raw = session.fetch(item)
             // One broken workout must not block all others: skip it and leave its state untouched
@@ -370,7 +428,9 @@ class SyncEngine(
         }
 
         // 4. Body weight
-        val weights = session.weights()
+        // Without permission the weight is left out and the trainings are still written; the state stays as it is
+        val withWeights = !more && (dryRun || health.canWrite(WeightRecord::class))
+        val weights = if (withWeights) session.weights() else emptyList()
         val newWeights = state.weights.toMutableMap()
         val ledgerWeights = oldLedger.weights.toMutableMap()
         val previewWeights = mutableMapOf<String, LedgerWeight>()
@@ -389,7 +449,7 @@ class SyncEngine(
             if (dryRun) { previewWeights[inLedger(w.id)] = entry; weightsWritten++; continue }
             upserts += rec; newWeights[w.id] = sig; ledgerWeights[inLedger(w.id)] = entry; weightsWritten++
         }
-        for ((id, sig) in state.weights) {
+        if (withWeights) for ((id, sig) in state.weights) {
             val date = LocalDate.parse(sig.substringBefore("|"))
             if (date < start || date > today || id in seen) continue
             deleteWeights += source.weightId(id)
@@ -399,7 +459,7 @@ class SyncEngine(
 
         if (dryRun) {
             debug.log(DebugCategory.ENGINE, "Preview: ${previewDays.size} workouts, ${previewWeights.size} weight values, nothing written")
-            return SyncResult(written, 0, weightsWritten, 0, unchanged, session.requests, Ledger(previewDays, previewWeights), skipped)
+            return Batch(SyncResult(written, 0, weightsWritten, 0, unchanged, preview = Ledger(previewDays, previewWeights), daysSkipped = skipped), more = false)
         }
 
         // 5. Write, then persist the state
@@ -419,13 +479,20 @@ class SyncEngine(
         val dates = newDates.filterKeys { it in newDays || it in newCalories || it in newExtras }
         storage.saveSyncState(source.id, SyncState(newDays, newDistances, newWeights, newCalories, dates, newExtras, newLeftOut.filterKeys { it in newDays }))
         // Another source may still have to rewrite its old entries
-        storage.saveLedger(Ledger(ledgerDays, ledgerWeights, Ledger.CURRENT_VERSION, outdated - source.id))
+        storage.saveLedger(Ledger(ledgerDays, ledgerWeights, Ledger.CURRENT_VERSION, if (more) outdated else outdated - source.id))
 
-        return SyncResult(written, deletedDays, weightsWritten, deleteWeights.size, unchanged, session.requests, daysSkipped = skipped)
+        // The last batch goes through all workouts, so only that one counts the unchanged
+        return Batch(SyncResult(written, deletedDays, weightsWritten, deleteWeights.size, if (more) 0 else unchanged, daysSkipped = skipped), more)
     }
 
     companion object {
         /** Process-wide: the periodic run, the "now" run and the preview must never overlap */
         private val lock = Mutex()
+
+        /** Workouts per batch. One can take a handful of requests with a pause before each. */
+        const val BATCH = 20
+
+        /** In place of a fingerprint while records are being deleted; matches none */
+        private const val DELETING = "deleting"
     }
 }

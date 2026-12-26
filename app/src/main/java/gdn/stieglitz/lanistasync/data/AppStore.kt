@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -77,7 +78,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 data class Appearance(val mode: ThemeMode = ThemeMode.SYSTEM, val dynamicColor: Boolean = false)
 
 @Serializable
-enum class SyncOutcome { SUCCESS, HC_UNAVAILABLE, PERMISSIONS_MISSING, NOT_LOGGED_IN, AUTH_EXPIRED, NETWORK_ERROR, ERROR }
+enum class SyncOutcome { SUCCESS, HC_UNAVAILABLE, PERMISSIONS_MISSING, NOT_LOGGED_IN, AUTH_EXPIRED, MFA_REQUIRED, NETWORK_ERROR, ERROR }
 
 @Serializable
 data class SyncCounts(
@@ -93,8 +94,17 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
     private val ds get() = context.dataStore
     private val cipher = TokenCipher()
 
-    /** Logged in to at least one source */
-    val isLoggedIn: Flow<Boolean> = ds.data.map { p -> SourceId.entries.any { p[tokenKey(it)] != null } }
+    val services: Flow<Map<SourceId, ServiceState>> = ds.data.map { p ->
+        SourceId.entries.associateWith {
+            when {
+                p[disconnectingKey(it)] == true -> ServiceState.DISCONNECTING
+                p[tokenKey(it)] != null -> ServiceState.CONNECTED
+                p[loginNeededKey(it)] == true -> ServiceState.LOGIN_NEEDED
+                else -> ServiceState.NOT_CONNECTED
+            }
+        }
+    }
+    suspend fun connected(): Set<SourceId> = services.first().filterValues { it == ServiceState.CONNECTED }.keys
     val windowDays: Flow<Int> = ds.data.map { it[KEY_WINDOW] ?: DEFAULT_WINDOW_DAYS }
     val debugMode: Flow<Boolean> = ds.data.map { it[KEY_DEBUG] ?: false }
 
@@ -141,16 +151,37 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
      */
     override suspend fun token(source: SourceId): String? {
         val key = tokenKey(source)
-        val enc = ds.data.first()[key] ?: return null
+        val prefs = ds.data.first()
+        if (prefs[disconnectingKey(source)] == true) return null
+        val enc = prefs[key] ?: return null
         return runCatching { cipher.decrypt(enc) }.getOrElse {
-            ds.edit { p -> if (p[key] == enc) p.remove(key) }
+            ds.edit { p -> if (p[key] == enc) { p.remove(key); p[loginNeededKey(source)] = true } }
             null
         }
     }
-    suspend fun saveToken(source: SourceId, token: String) { ds.edit { it[tokenKey(source)] = cipher.encrypt(token) } }
+    suspend fun saveToken(source: SourceId, token: String) {
+        ds.edit { it[tokenKey(source)] = cipher.encrypt(token); it.remove(loginNeededKey(source)) }
+    }
 
-    /** Log out: drop the token, keep the sync state so no duplicates are written later. */
-    override suspend fun clearToken(source: SourceId) { ds.edit { it.remove(tokenKey(source)) } }
+    /** The service rejected the login: drop it and remember to ask for a new one. The sync state stays. */
+    override suspend fun clearToken(source: SourceId) {
+        // Not if the user has disconnected the service in the meantime
+        ds.edit { if (tokenKey(source) in it) { it.remove(tokenKey(source)); it[loginNeededKey(source)] = true } }
+    }
+
+    /** The user disconnected the service: drop the login, keep the sync state so no duplicates are written later. */
+    suspend fun disconnect(source: SourceId) {
+        ds.edit { it.remove(tokenKey(source)); it.remove(loginNeededKey(source)); it.remove(disconnectingKey(source)) }
+    }
+
+    /**
+     * Before the records of a service are deleted: from now on it counts as logged out, so no sync
+     * writes them again. Stored, so the deletion can go on after a restart of the app.
+     * Ends with [disconnect] or, if deleting failed, with [cancelDisconnecting].
+     */
+    suspend fun startDisconnecting(source: SourceId) { ds.edit { it[disconnectingKey(source)] = true } }
+    suspend fun cancelDisconnecting(source: SourceId) { ds.edit { it.remove(disconnectingKey(source)) } }
+    suspend fun disconnecting(): Set<SourceId> = services.first().filterValues { it == ServiceState.DISCONNECTING }.keys
 
     suspend fun setWindowDays(days: Int) { ds.edit { it[KEY_WINDOW] = days } }
 
@@ -174,16 +205,18 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
         const val DEFAULT_WINDOW_DAYS = 30
         // Kept per source; for Lanista these are the names 0.1 used, so its data needs no migration
         private fun tokenKey(source: SourceId) = stringPreferencesKey(source.storageKey("token_enc"))
+        private fun loginNeededKey(source: SourceId) = booleanPreferencesKey(source.storageKey("login_needed"))
+        private fun disconnectingKey(source: SourceId) = booleanPreferencesKey(source.storageKey("disconnecting"))
         private fun stateKey(source: SourceId) = stringPreferencesKey(source.storageKey("sync_state"))
         private fun namesKey(source: SourceId) = stringPreferencesKey(source.storageKey("exercise_names"))
         private val KEY_WINDOW = intPreferencesKey("window_days")
         private val KEY_REPORT = stringPreferencesKey("last_report")
-        private val KEY_DEBUG = androidx.datastore.preferences.core.booleanPreferencesKey("debug_mode")
-        private val KEY_CALORIES = androidx.datastore.preferences.core.booleanPreferencesKey("estimate_calories")
+        private val KEY_DEBUG = booleanPreferencesKey("debug_mode")
+        private val KEY_CALORIES = booleanPreferencesKey("estimate_calories")
         private val KEY_WEIGHT_CACHE = stringPreferencesKey("hc_weight_cache")
-        private val KEY_ONBOARDING_DONE = androidx.datastore.preferences.core.booleanPreferencesKey("onboarding_done")
+        private val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
-        private val KEY_DYNAMIC_COLOR = androidx.datastore.preferences.core.booleanPreferencesKey("dynamic_color")
+        private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     }
 }
 

@@ -11,7 +11,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class SourceId {
     LANISTA,
-    /** The source exists (TechnogymSource) but is not wired up yet: login and permissions are still missing in the UI */
     TECHNOGYM;
 
     /** Preference key for data that is kept per source. */
@@ -19,4 +18,14 @@ enum class SourceId {
 
     /** Key of a workout or weight in the ledger maps, unique across sources. */
     fun ledgerKey(key: String): String = if (this == LANISTA) key else "$name/$key"
+}
+
+/** Whether the user has connected a service. */
+enum class ServiceState {
+    NOT_CONNECTED,
+    CONNECTED,
+    /** Was connected, but the service no longer accepts the stored login, or it became unreadable */
+    LOGIN_NEEDED,
+    /** The user disconnected it and what the app wrote for it is being deleted */
+    DISCONNECTING,
 }

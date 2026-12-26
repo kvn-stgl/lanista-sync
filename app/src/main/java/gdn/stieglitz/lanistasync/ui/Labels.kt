@@ -11,6 +11,9 @@ import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.Issue
 import gdn.stieglitz.lanistasync.data.IssueKind
 import gdn.stieglitz.lanistasync.data.LanistaException
+import gdn.stieglitz.lanistasync.data.MfaRequiredException
+import gdn.stieglitz.lanistasync.data.SourceId
+import gdn.stieglitz.lanistasync.data.SourceReport
 import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.SyncReport
 import gdn.stieglitz.lanistasync.sync.Mapper
@@ -52,6 +55,11 @@ fun segmentLabel(type: Int): String = segmentLabelRes(type)?.let { stringResourc
 @Composable
 fun exerciseTypeLabel(type: Int): String = when (type) {
     ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING -> stringResource(R.string.type_strength)
+    ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY -> stringResource(R.string.type_bike)
+    ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> stringResource(R.string.type_treadmill)
+    ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE -> stringResource(R.string.type_stairs)
+    ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> stringResource(R.string.type_elliptical)
+    ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE -> stringResource(R.string.type_rower)
     ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT -> stringResource(R.string.type_other)
     else -> stringResource(R.string.type_n, type)
 }
@@ -91,19 +99,47 @@ fun reportText(r: SyncReport): String = when (r.outcome) {
     SyncOutcome.HC_UNAVAILABLE -> stringResource(R.string.report_hc_unavailable)
     SyncOutcome.PERMISSIONS_MISSING -> stringResource(R.string.report_permissions_missing)
     SyncOutcome.NOT_LOGGED_IN -> stringResource(R.string.report_not_logged_in)
-    SyncOutcome.AUTH_EXPIRED -> stringResource(R.string.report_auth_expired)
-    SyncOutcome.NETWORK_ERROR -> stringResource(R.string.report_network, r.detail.orEmpty())
-    SyncOutcome.ERROR -> stringResource(R.string.report_error, r.detail.orEmpty())
+    // Reports without sources are from a time when Lanista was the only one
+    SyncOutcome.AUTH_EXPIRED, SyncOutcome.MFA_REQUIRED, SyncOutcome.NETWORK_ERROR, SyncOutcome.ERROR ->
+        sourceErrorText(r.sources.firstOrNull { it.outcome == r.outcome }?.source ?: SourceId.LANISTA, r.outcome, r.detail)
     null -> ""
 }
 
-/** User-facing text for an error from login, preview or a Health Connect read. */
+/** How the last sync went for one service. */
 @Composable
-fun errorText(e: Throwable): String = when (e) {
-    is AuthExpiredException -> stringResource(R.string.report_auth_expired)
+fun sourceReportText(r: SourceReport): String {
+    val c = r.counts
+    if (r.outcome != SyncOutcome.SUCCESS || c == null) return sourceErrorText(r.source, r.outcome, r.detail)
+    return listOf(
+        pluralStringResource(R.plurals.report_trainings_written, c.daysWritten, c.daysWritten),
+        pluralStringResource(R.plurals.report_days_unchanged, c.daysUnchanged, c.daysUnchanged),
+    ).joinToString(", ")
+}
+
+@Composable
+private fun sourceErrorText(source: SourceId, outcome: SyncOutcome, detail: String?): String {
+    val name = stringResource(source.nameRes)
+    return when (outcome) {
+        SyncOutcome.AUTH_EXPIRED -> stringResource(R.string.report_auth_expired, name)
+        SyncOutcome.MFA_REQUIRED -> stringResource(R.string.error_mfa, name)
+        SyncOutcome.NETWORK_ERROR -> stringResource(R.string.report_network, name, detail.orEmpty())
+        else -> stringResource(R.string.report_error, detail.orEmpty())
+    }
+}
+
+/** After a failed login, a refusal means wrong credentials, not an expired login. */
+@Composable
+fun loginErrorText(e: Throwable, source: SourceId): String =
+    if (e is AuthExpiredException && e !is MfaRequiredException) stringResource(R.string.login_wrong) else errorText(e, source)
+
+/** User-facing text for an error from login, preview or a Health Connect read. [source] is the service it came from, if any. */
+@Composable
+fun errorText(e: Throwable, source: SourceId = SourceId.LANISTA): String = when (e) {
+    is MfaRequiredException -> stringResource(R.string.error_mfa, stringResource(source.nameRes))
+    is AuthExpiredException -> stringResource(R.string.report_auth_expired, stringResource(source.nameRes))
     is NotLoggedInException -> stringResource(R.string.report_not_logged_in)
     is LanistaException -> stringResource(R.string.error_lanista, e.message.orEmpty())
-    is IOException -> stringResource(R.string.error_network, e.message ?: e.javaClass.simpleName)
+    is IOException -> stringResource(R.string.error_network, stringResource(source.nameRes), e.message ?: e.javaClass.simpleName)
     else -> stringResource(R.string.report_error, "${e.javaClass.simpleName}: ${e.message}")
 }
 
