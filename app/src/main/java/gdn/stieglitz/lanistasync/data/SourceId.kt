@@ -9,9 +9,13 @@ import kotlinx.serialization.Serializable
  * default when the field is missing, and its storage keys are the bare names used back then.
  */
 @Serializable
-enum class SourceId {
-    LANISTA,
-    TECHNOGYM;
+enum class SourceId(
+    /** If two services have the same training, the one with the higher rank goes to Health Connect (see [Duplicates]) */
+    val rank: Int,
+) {
+    LANISTA(0),
+    /** Preferred, because its machines measure what Lanista leaves to the user's notes */
+    TECHNOGYM(1);
 
     /** Preference key for data that is kept per source. */
     fun storageKey(base: String): String = if (this == LANISTA) base else "${base}_${name.lowercase(java.util.Locale.ROOT)}"

@@ -360,4 +360,15 @@
         <item quantity="one">%d Training geschrieben</item>
         <item quantity="other">%d Trainings geschrieben</item>
     </plurals>
+
+    <!-- Same training in two services -->
+    <string name="status_duplicate">Doppelt, nicht übertragen</string>
+    <string name="duplicate_title">Training doppelt vorhanden</string>
+    <string name="duplicate_text">%1$s und %2$s haben beide dieses Training. Was soll in Health Connect stehen?</string>
+    <string name="duplicate_preferred">Nur %1$s (empfohlen)</string>
+    <string name="duplicate_other">Nur %1$s</string>
+    <string name="duplicate_other_sub">Der ganze Besuch aus %1$s wird weggelassen, auch die Ausdauergeräte.</string>
+    <string name="duplicate_both">Beide</string>
+    <string name="duplicate_both_sub">Andere Apps zählen das Training dann eventuell doppelt.</string>
+    <string name="duplicate_unavailable">Verbinde %1$s, um die anderen Möglichkeiten wählen zu können.</string>
 </resources>

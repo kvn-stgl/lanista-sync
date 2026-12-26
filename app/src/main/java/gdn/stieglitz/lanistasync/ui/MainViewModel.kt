@@ -7,6 +7,7 @@ import androidx.work.WorkInfo
 import gdn.stieglitz.lanistasync.container
 import gdn.stieglitz.lanistasync.data.Appearance
 import gdn.stieglitz.lanistasync.data.DebugCategory
+import gdn.stieglitz.lanistasync.data.DuplicateChoice
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.data.ThemeMode
 import gdn.stieglitz.lanistasync.data.Ledger
@@ -148,6 +149,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun disconnect(source: SourceId, deleteData: Boolean) { c.disconnect(source, deleteData) }
     val disconnectFailed = c.disconnectFailed
     fun disconnectFailedSeen() = c.disconnectFailedSeen()
+
+    val duplicateChoices = c.store.duplicateChoices.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    /** [id]: the workout that yields, see Duplicates. The sync that starts right away applies it. */
+    fun setDuplicateChoice(id: String, choice: DuplicateChoice) = viewModelScope.launch {
+        c.store.setDuplicateChoice(id, choice)
+        syncNow()
+    }
 
     fun setWindow(days: Int) = viewModelScope.launch { c.store.setWindowDays(days) }
     fun setDebugMode(on: Boolean) = viewModelScope.launch { c.store.setDebugMode(on) }

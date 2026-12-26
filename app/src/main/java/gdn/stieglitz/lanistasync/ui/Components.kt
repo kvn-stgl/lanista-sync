@@ -29,8 +29,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -135,9 +137,28 @@ fun StatusPill(status: LedgerStatus) {
     val (text, bg, fg) = when (status) {
         LedgerStatus.SYNCED -> Triple(stringResource(R.string.status_in_hc), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         LedgerStatus.PREVIEW -> Triple(stringResource(R.string.mode_preview), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+        LedgerStatus.DUPLICATE -> Triple(stringResource(R.string.status_duplicate), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
         LedgerStatus.DELETED -> Triple(stringResource(R.string.status_deleted), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
     }
     Pill(text, bg, fg)
+}
+
+/** One of several options that exclude each other; put them in a Column with Modifier.selectableGroup(). */
+@Composable
+fun RadioRow(title: String, selected: Boolean, sub: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = MaterialTheme.spacing.md)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.38f },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Spacer(Modifier.width(MaterialTheme.spacing.md))
+        Column {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall)
+        }
+    }
 }
 
 @Composable

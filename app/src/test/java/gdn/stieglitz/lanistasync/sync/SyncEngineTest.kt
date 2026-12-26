@@ -89,15 +89,29 @@ class FakeStorage : SyncStorage {
     val token get() = tokens[SourceId.LANISTA]
     val state get() = states[SourceId.LANISTA] ?: SyncState()
     val names get() = allNames[SourceId.LANISTA].orEmpty()
+    val choices = mutableMapOf<String, gdn.stieglitz.lanistasync.data.DuplicateChoice>()
+    override suspend fun duplicateChoices() = choices
     override suspend fun token(source: SourceId) = tokens[source]
     override suspend fun clearToken(source: SourceId) { tokens.remove(source) }
     override suspend fun syncState(source: SourceId) = states[source] ?: SyncState()
-    override suspend fun saveSyncState(source: SourceId, state: SyncState) { states[source] = state }
+    /** Stops the run at the n-th save of holdDuplicates (marker, ledger, state), as if the app was closed; 0 = never */
+    var stopAtDuplicateSave = 0
+    private fun stopIf(save: Int, isIt: Boolean) {
+        if (isIt && stopAtDuplicateSave == save) throw kotlinx.coroutines.CancellationException("closed")
+    }
+    override suspend fun saveSyncState(source: SourceId, state: SyncState) {
+        stopIf(1, state.days.any { it.value == "deleting" })
+        stopIf(3, (state.held - syncState(source).held.keys).isNotEmpty())
+        states[source] = state
+    }
     override suspend fun exerciseNames(source: SourceId) = allNames[source].orEmpty()
     override suspend fun saveExerciseNames(source: SourceId, names: Map<String, String>) { allNames[source] = names }
     var ledger = Ledger()
     override suspend fun ledger() = ledger
-    override suspend fun saveLedger(ledger: Ledger) { this.ledger = ledger }
+    override suspend fun saveLedger(ledger: Ledger) {
+        stopIf(2, ledger.days.any { (id, d) -> d.status == LedgerStatus.DUPLICATE && this.ledger.days[id]?.status == LedgerStatus.SYNCED })
+        this.ledger = ledger
+    }
 }
 
 class FakeHealth : HealthWriter {
@@ -107,16 +121,20 @@ class FakeHealth : HealthWriter {
     var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     /** Completed as soon as upsert waits at the gate */
     val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+    /** Sessions in order: written (true) or deleted (false) */
+    val log = mutableListOf<Pair<String, Boolean>>()
     val upserted = mutableListOf<Record>()
     val deleted = mutableListOf<Pair<KClass<out Record>, String>>()
     override suspend fun upsert(records: List<Record>) {
         gate?.let { entered.complete(Unit); it.await() }
         records.firstOrNull { it::class in denied }?.let { throw SecurityException("kein Schreibrecht: ${it::class.simpleName}") }
         upserted += records
+        records.filterIsInstance<ExerciseSessionRecord>().forEach { log += it.metadata.clientRecordId!! to true }
     }
     override suspend fun delete(type: KClass<out Record>, clientRecordIds: List<String>) {
         if (type in denied) throw SecurityException("kein Schreibrecht: ${type.simpleName}")
         clientRecordIds.forEach { deleted += type to it }
+        if (type == ExerciseSessionRecord::class) clientRecordIds.forEach { log += it to false }
     }
     override suspend fun canWrite(type: KClass<out Record>) = type !in denied
 }

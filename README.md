@@ -25,6 +25,7 @@
 ## Features
 
 - **Two services, each optional:** Lanista and Technogym (Technogym not yet tested with a real account).
+- **No duplicates:** a training that both services have is transferred once, from Technogym unless you choose otherwise for that training.
 - **Automatic sync** every 6 hours, only with a network connection, plus a "Sync now" button.
 - **One training day = one exercise session** in Health Connect: strength training with one segment per set (exercise type, repetitions), distances, body weight. Whatever Health Connect cannot represent (e.g. the load per set in kg) goes into the session notes as text.
 - **Transparent:** for every day the app shows what came from Lanista, how it is stored in Health Connect, and what could not be transferred.

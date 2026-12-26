@@ -41,6 +41,8 @@ data class SyncState(
     val extras: Map<String, List<String>> = emptyMap(),
     /** Workout key -> types of further records left out for lack of permission (names in ExtraRecords) */
     val leftOut: Map<String, Set<String>> = emptyMap(),
+    /** Workout key -> fingerprint, for workouts not written because another service has them too. Never also in [days]. */
+    val held: Map<String, String> = emptyMap(),
 ) {
     fun dayOf(key: String): String = dates[key] ?: key
 }
@@ -134,6 +136,16 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
         ds.edit { if (w == null) it.remove(KEY_WEIGHT_CACHE) else it[KEY_WEIGHT_CACHE] = LanistaApi.json.encodeToString(w) }
     }
 
+    /** What the user chose for trainings that two services have, by [LedgerDay.id]; the rest gets the default */
+    val duplicateChoices: Flow<Map<String, DuplicateChoice>> = ds.data.map { p ->
+        p[KEY_DUPLICATES]?.let { runCatching { LanistaApi.json.decodeFromString<Map<String, DuplicateChoice>>(it) }.getOrNull() }.orEmpty()
+    }
+    override suspend fun duplicateChoices(): Map<String, DuplicateChoice> = duplicateChoices.first()
+    suspend fun setDuplicateChoice(id: String, choice: DuplicateChoice) {
+        val all = duplicateChoices.first().let { if (choice == DuplicateChoice.PREFERRED) it - id else it + (id to choice) }
+        ds.edit { it[KEY_DUPLICATES] = LanistaApi.json.encodeToString(all) }
+    }
+
     override suspend fun ledger(): Ledger = ledgerStore.current()
     override suspend fun saveLedger(ledger: Ledger) = ledgerStore.save(ledger)
 
@@ -209,6 +221,7 @@ class AppStore(private val context: Context, val ledgerStore: LedgerStore) : Syn
         private fun disconnectingKey(source: SourceId) = booleanPreferencesKey(source.storageKey("disconnecting"))
         private fun stateKey(source: SourceId) = stringPreferencesKey(source.storageKey("sync_state"))
         private fun namesKey(source: SourceId) = stringPreferencesKey(source.storageKey("exercise_names"))
+        private val KEY_DUPLICATES = stringPreferencesKey("duplicate_choices")
         private val KEY_WINDOW = intPreferencesKey("window_days")
         private val KEY_REPORT = stringPreferencesKey("last_report")
         private val KEY_DEBUG = booleanPreferencesKey("debug_mode")

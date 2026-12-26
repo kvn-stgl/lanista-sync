@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import gdn.stieglitz.lanistasync.R
 import gdn.stieglitz.lanistasync.data.Ledger
+import gdn.stieglitz.lanistasync.data.DuplicateChoice
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.LedgerWeight
 import gdn.stieglitz.lanistasync.data.ServiceState
@@ -90,6 +91,7 @@ data class OverviewUi(
     /** Developer mode: the day details show raw data too */
     val debugMode: Boolean = false,
     val services: Map<SourceId, ServiceState> = mapOf(SourceId.LANISTA to ServiceState.CONNECTED),
+    val duplicateChoices: Map<String, DuplicateChoice> = emptyMap(),
     val today: LocalDate = LocalDate.now(),
     /** Reference for "5 minutes ago"; fixed in screenshot tests */
     val nowMs: Long = System.currentTimeMillis(),
@@ -114,6 +116,7 @@ class OverviewActions(
     val onGrantPermissions: () -> Unit = {},
     val onReadWeight: () -> Unit = {},
     val onLogin: (SourceId) -> Unit = {},
+    val onDuplicateChoice: (id: String, DuplicateChoice) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -131,6 +134,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
     val readGranted by vm.weightReadGranted.collectAsStateWithLifecycle()
 
     val services = vm.services.collectAsStateWithLifecycle().value.orEmpty()
+    val choices by vm.duplicateChoices.collectAsStateWithLifecycle()
     val login = rememberServiceLogin(vm, askPermissions = true)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshHealth() }
@@ -150,13 +154,14 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
 
     OverviewContent(
         OverviewUi(availability, permissionsOk, report, running, next, ledger, windowDays, tile, debugMode = debugMode,
-            services = services.mapValues { it.value.state }),
+            services = services.mapValues { it.value.state }, duplicateChoices = choices),
         OverviewActions(
             onSync = { vm.syncNow() },
             onOpenTrainings = openTrainings,
             onGrantPermissions = { permissions.launch(SourcePermissions.requested(services.connected())) },
             onReadWeight = { permissions.launch(setOf(HealthConnectGateway.READ_WEIGHT)) },
             onLogin = login,
+            onDuplicateChoice = vm::setDuplicateChoice,
         ),
     )
 }
@@ -202,7 +207,7 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         }
 
         // ---- Latest trainings ----
-        val latest = ui.ledger.days.values.filter { it.status != LedgerStatus.DELETED }.sortedByDescending { it.sortKey }.take(3)
+        val latest = ui.ledger.days.values.filter { it.status == LedgerStatus.SYNCED }.sortedByDescending { it.sortKey }.take(3)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.recent_title), Modifier.weight(1f))
             if (ui.ledger.days.isNotEmpty()) TextButton(onClick = actions.onOpenTrainings) { Text(stringResource(R.string.show_all)) }
@@ -211,7 +216,9 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         // A tap opens the day's details right here; "show all" switches to the trainings tab
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
         latest.forEach { day -> DayCard(day) { selected = day.id } }
-        selected?.let { ui.ledger.days[it] }?.let { DayDetailSheet(it, ui.debugMode) { selected = null } }
+        selected?.let { ui.ledger.days[it] }?.let {
+            DayDetailSheet(it, ui.debugMode, duplicateUi(it, ui.ledger, ui.duplicateChoices, ui.services.filterValues { s -> s == ServiceState.CONNECTED }.keys), actions.onDuplicateChoice) { selected = null }
+        }
         Spacer(Modifier.height(spacing.lg))
     }
 }

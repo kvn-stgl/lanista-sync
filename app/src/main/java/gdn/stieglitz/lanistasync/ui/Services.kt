@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -325,15 +322,7 @@ private fun DisconnectDialog(name: String, onDismiss: () -> Unit, onConfirm: (de
                 Text(stringResource(R.string.disconnect_text, name))
                 Column(Modifier.selectableGroup()) {
                     listOf(false to R.string.disconnect_keep, true to R.string.disconnect_delete).forEach { (value, label) ->
-                        Row(
-                            Modifier.fillMaxWidth().selectable(selected = deleteData == value, role = Role.RadioButton) { deleteData = value }
-                                .padding(vertical = MaterialTheme.spacing.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = deleteData == value, onClick = null)
-                            Spacer(Modifier.width(MaterialTheme.spacing.md))
-                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-                        }
+                        RadioRow(stringResource(label), selected = deleteData == value) { deleteData = value }
                     }
                 }
             }

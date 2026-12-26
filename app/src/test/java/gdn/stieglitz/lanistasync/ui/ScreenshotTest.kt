@@ -13,6 +13,8 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import gdn.stieglitz.lanistasync.data.AuthExpiredException
+import gdn.stieglitz.lanistasync.data.DuplicateChoice
+import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.ServiceState
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.SourceReport
@@ -167,6 +169,17 @@ class ScreenshotTest {
     fun trainings() = shot("trainings") {
         TrainingsContent(SampleData.ledger, PreviewState.None, debugMode = false, onRunPreview = {}, onClearPreview = {})
     }
+
+    /** A Lanista training that is also in Technogym */
+    private val lanista = SampleData.day(2, LedgerStatus.DUPLICATE)
+    private val duplicate = DuplicateUi(lanista.id, SourceId.TECHNOGYM, SourceId.LANISTA, DuplicateChoice.PREFERRED)
+
+    @Test
+    fun dayDuplicate() = shot("day_duplicate") { DayDetail(lanista, debugMode = false, duplicate) }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun dayDuplicateDisconnected() = shot("day_duplicate_de_dark", ThemeMode.DARK) { DayDetail(lanista, debugMode = false, duplicate.copy(otherAvailable = false)) }
 
     @Test
     fun trainingsEmpty() = shot("trainings_empty", ThemeMode.DARK) {
