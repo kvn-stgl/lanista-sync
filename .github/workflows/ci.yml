@@ -42,9 +42,11 @@ jobs:
             app/build/outputs/roborazzi/
           if-no-files-found: ignore
 
+      # 18 MB each, so only for runs started by hand (Actions, CI, Run workflow)
       - name: Upload debug APK
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          retention-days: 3

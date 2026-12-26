@@ -108,7 +108,7 @@ JVM unit tests for the mapping and the sync engine against a simulated Lanista (
 
 | Workflow | Trigger | What happens |
 |---|---|---|
-| [CI](.github/workflows/ci.yml) | push to `main`, pull requests, manual | Gradle wrapper validation, Android lint (warnings are errors), unit and screenshot tests with a summary in the run, debug APK as an artifact (14 days) |
+| [CI](.github/workflows/ci.yml) | push to `main`, pull requests, manual | Gradle wrapper validation, Android lint (warnings are errors), unit and screenshot tests with a summary in the run, debug APK build; the APK is kept as an artifact (3 days) only for manual runs |
 | [Release](.github/workflows/release.yml) | tag `vX.Y.Z` | lint, tests, signed release APK and App Bundle shrunk with R8, signature checks, GitHub release with APK, AAB and SHA-256, upload of the bundle and listing to the Google Play internal track (see [PLAY.md](PLAY.md); skipped while no Play credentials are set: for now the app is distributed on GitHub only). Building and publishing are separate jobs: only the publish job may write to the repo, and it never sees the signing secrets. The release fails if `app/src/main/play/release-notes` is unchanged since the last tag. |
 | [Dependabot](.github/dependabot.yml) | weekly | grouped update PRs for Gradle dependencies and actions |
 
