@@ -1,6 +1,6 @@
 # Mapping Lanista → Health Connect
 
-Implemented in `app/src/main/java/gdn/stieglitz/lanistasync/sync/Mapper.kt` (pure functions, tested in `MapperTest` and `SyncEngineTest`). Source data model: [API.md](API.md).
+Implemented in `app/src/main/java/gdn/stieglitz/gymsync/sync/Mapper.kt` (pure functions, tested in `MapperTest` and `SyncEngineTest`). Source data model: [API.md](API.md).
 
 ## Idempotency
 

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "LanistaSync"
+rootProject.name = "GymSync"
 include(":app")

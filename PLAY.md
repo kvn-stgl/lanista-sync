@@ -9,7 +9,7 @@ What the Play Console asks for Gym Sync and what to answer. The answers follow f
 | Field | Value |
 |---|---|
 | App name | Gym Sync (Lanista, Technogym) (under the launcher icon: Gym Sync) |
-| Package | `gdn.stieglitz.lanistasync` (kept from the first builds; see README) |
+| Package | `gdn.stieglitz.gymsync` (0.1 was `gdn.stieglitz.lanistasync`; see README) |
 | Category | Health & Fitness |
 | Default language | German (de-DE), with English (en-US) as a translation |
 | Contact website | https://kvn-stgl.github.io/lanista-sync/ |

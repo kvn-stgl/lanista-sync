@@ -9,7 +9,7 @@ project, with Gym Sync's colours (docs/assets/site.css).
 from pathlib import Path
 
 REPO = "https://github.com/kvn-stgl/lanista-sync"
-PLAY = "https://play.google.com/store/apps/details?id=gdn.stieglitz.lanistasync"
+PLAY = "https://play.google.com/store/apps/details?id=gdn.stieglitz.gymsync"
 # Until the app is live on Google Play, the download button points to the GitHub releases.
 # Set to True once the listing is public, then run this script again.
 PLAY_LIVE = False

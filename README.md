@@ -12,7 +12,7 @@
 
 **Your gym trainings in Health Connect.** Android app that copies your own trainings from **Lanista** and **Technogym** to **Health Connect**. From there, Google Fit, Fitbit, Samsung Health and other apps can read them.
 
-> Formerly **Lanista Sync**. The package name, the signing key and the address of this repository are unchanged, so the app updates in place.
+> Formerly **Lanista Sync**. Coming from there? See [Moving from Lanista Sync](#moving-from-lanista-sync).
 
 > Unofficial personal project, not affiliated with Lanista or Technogym. The app uses the same interfaces as their apps, and only for your own accounts. If one of them changes its app, the sync may break without warning.
 
@@ -69,6 +69,16 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 3. Optionally load the preview in the settings, then sync.
 4. Choose the period under "Settings" (7, 30 or 90 days, or 1 year). Older days in Health Connect stay untouched.
 
+## Moving from Lanista Sync
+
+Since 0.2 the app has a new package name (`gdn.stieglitz.gymsync`), so Android installs it next to Lanista Sync instead of updating it. Gym Sync cannot change what Lanista Sync wrote to Health Connect: without the first step, trainings are in there twice.
+
+1. In Lanista Sync 0.1.1, tap the version in the settings seven times, open the "Debug" tab, then "Actions", and tap "Remove own data from Health Connect and reset". Trainings from other apps stay.
+2. Uninstall Lanista Sync right away, before its next automatic sync writes the trainings again.
+3. Install Gym Sync, connect your services and choose the period in the settings. It reaches back up to 1 year; older trainings are not transferred again.
+
+If Lanista Sync is already uninstalled, delete its data in Health Connect under the app's entry.
+
 ## Privacy
 
 - The Lanista password is sent only to log in and is never stored.
@@ -81,7 +91,7 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 ## Structure
 
 ```
-app/src/main/java/gdn/stieglitz/lanistasync/
+app/src/main/java/gdn/stieglitz/gymsync/
 ├── data/        LanistaApi (GraphQL via Ktor), AppStore (DataStore + Keystore),
 │                Ledger (what was transferred), DebugLog
 ├── sync/        TrainingSource (one per service: LanistaSource, TechnogymSource), Mapper and
@@ -92,7 +102,7 @@ app/src/main/java/gdn/stieglitz/lanistasync/
 
 Stack: Kotlin 2.5, AGP 9.5 (built-in Kotlin), Compose BOM 2026.12, Health Connect 1.1, WorkManager 2.12, DataStore 1.3, Ktor 3.6, kotlinx.serialization. Versions live in [gradle/libs.versions.toml](gradle/libs.versions.toml).
 
-No DI framework: `AppContainer` in `LanistaSyncApp.kt` wires the dependencies by hand.
+No DI framework: `AppContainer` in `GymSyncApp.kt` wires the dependencies by hand.
 
 UI text lives in `app/src/main/res/values/strings.xml` (English, the default) and `values-de/strings.xml` (German). Lint fails the build if a string is missing in either.
 

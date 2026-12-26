@@ -1,6 +1,5 @@
-• Lanista Sync heißt jetzt Gym Sync
-• Neu: Technogym, auch mit den Messwerten der Ausdauergeräte (noch nicht mit einem echten Konto erprobt)
-• Dienste einzeln verbinden und trennen
-• Trainings, die beide Dienste haben, werden nur einmal übertragen
-• Liste mit Filter für Kraft und Ausdauer, mehr Details zu jedem Training
+• Lanista Sync heißt jetzt Gym Sync und wird als neue App installiert. Entferne vorher die Daten der alten App aus Health Connect, sonst stehen Trainings doppelt drin (Anleitung in der README)
+• Neu: Technogym, auch mit Messwerten der Ausdauergeräte (noch nicht mit einem echten Konto erprobt)
+• Trainings, die beide Dienste haben, kommen nur einmal an
+• Filter für Kraft und Ausdauer, mehr Details je Training
 • Die Vorschau ist jetzt in den Einstellungen

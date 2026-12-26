@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "gdn.stieglitz.lanistasync"
+    namespace = "gdn.stieglitz.gymsync"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2 // Compose 1.13 requires at least 37.1
@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "gdn.stieglitz.lanistasync"
+        applicationId = "gdn.stieglitz.gymsync"
         minSdk { version = release(28) }
         targetSdk { version = release(37) }
         // Set in CI via -PversionCode/-PversionName (release from a Git tag)
