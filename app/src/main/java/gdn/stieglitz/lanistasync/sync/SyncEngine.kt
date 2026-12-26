@@ -126,8 +126,17 @@ class SyncEngine(
         forceOnly: Set<SourceId>? = null,
     ): RunResult = lock.withLock {
         // Preferred sources first, so the others already see which of their workouts are duplicates
-        val runs = sources.sortedByDescending { it.id.rank }.mapNotNull {
+        val ordered = sources.sortedByDescending { it.id.rank }
+        val released = ordered.associateWith { released(it) }
+        val runs = ordered.mapNotNull {
             runSource(it, windowDays, dryRun || (force && (forceOnly == null || it.id in forceOnly)), dryRun, calories)
+        }.map { run ->
+            // What a later source did can release a workout that was still held when this one ran
+            val source = sources.first { it.id == run.source }
+            if (dryRun || run.result == null || (released(source) - released.getValue(source)).isEmpty()) return@map run
+            val again = runSource(source, windowDays, force = false, dryRun = false, calories) ?: return@map run
+            if (again.result == null) again
+            else run.copy(result = run.result + again.result.copy(daysUnchanged = 0))
         }.sortedBy { run -> sources.indexOfFirst { it.id == run.source } }
         if (runs.isEmpty()) throw NotLoggedInException()
         if (dryRun) return@withLock RunResult(markDuplicates(runs))
@@ -146,10 +155,21 @@ class SyncEngine(
 
     private fun LedgerDay.asDuplicate() = copy(status = LedgerStatus.DUPLICATE, calories = null)
 
+    /** Workouts that were held back as duplicates and have to be written now: their counterpart is gone, or the user chose so. */
+    private suspend fun released(source: TrainingSource): Set<String> {
+        val held = storage.syncState(source.id).held.keys
+        if (held.isEmpty()) return emptySet()
+        val days = storage.ledger().days
+        val choices = storage.duplicateChoices()
+        return held.filter { key -> days[source.id.ledgerKey(key)]?.let { Duplicates.isHeld(it, days, choices) } != true }.toSet()
+    }
+
     /**
      * Takes workouts out of Health Connect that turned out to be duplicates after they were written:
      * the other source came later, or the user chose differently. Works on stored data only, so also
-     * for sources that could not be read this time. The way back is in [sync].
+     * for sources that could not be read this time. The way back is in [released] and [sync].
+     *
+     * If it is stopped anywhere in between, the marker makes the next run look at the workout again.
      */
     private suspend fun holdDuplicates() {
         val held = Duplicates.held(storage.ledger().days, storage.duplicateChoices())
@@ -158,6 +178,7 @@ class SyncEngine(
             val keys = state.days.keys.filter { source.id.ledgerKey(it) in held }
             if (keys.isEmpty()) continue
             debug.log(DebugCategory.ENGINE, "${source.id}: ${keys.size} workouts are duplicates, removing them", keys.joinToString("\n"))
+            storage.saveSyncState(source.id, state.copy(days = state.days + keys.associateWith { DELETING }))
             health.delete(ExerciseSessionRecord::class, keys.map(source::sessionId))
             keys.flatMap { state.distanceIds[it].orEmpty() }.let { if (it.isNotEmpty()) health.delete(DistanceRecord::class, it) }
             // As everywhere: without write permission these stay, and stay in the state
@@ -165,6 +186,9 @@ class SyncEngine(
             if (kcal.isNotEmpty()) health.delete(ActiveCaloriesBurnedRecord::class, kcal.map(source::calorieId))
             val (gone, stuck) = keys.flatMap { state.extras[it].orEmpty() }.partition { health.canWrite(ExtraRecords.type(it)) }
             deleteExtras(gone)
+            val ids = keys.map(source.id::ledgerKey).toSet()
+            val ledger = storage.ledger()
+            storage.saveLedger(ledger.copy(days = ledger.days.mapValues { (id, d) -> if (id in ids) d.asDuplicate() else d }))
             storage.saveSyncState(source.id, state.copy(
                 days = state.days - keys,
                 held = state.held + keys.associateWith(state.days::getValue),
@@ -173,9 +197,6 @@ class SyncEngine(
                 extras = state.extras.mapValues { (key, refs) -> if (key in keys) refs.filter { it in stuck } else refs }.filterValues { it.isNotEmpty() },
                 leftOut = state.leftOut - keys,
             ))
-            val ids = keys.map(source.id::ledgerKey).toSet()
-            val ledger = storage.ledger()
-            storage.saveLedger(ledger.copy(days = ledger.days.mapValues { (id, d) -> if (id in ids) d.asDuplicate() else d }))
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             // Nothing is lost, the training is there twice until the next run
@@ -262,13 +283,19 @@ class SyncEngine(
             debug.log(DebugCategory.ENGINE, "${source.id}: start, window $windowDays days, force=$force, dryRun=$dryRun, zone=$zone, calories=$calories")
             val today = LocalDate.now(clock.withZone(zone))
             val start = today.minusDays((windowDays - 1).toLong())
-            val overview = session.overview(start, today)
+            // Released duplicates are written again however old they are, other days before the window are left alone
+            val released = if (dryRun) emptySet() else released(source)
+            val state = storage.syncState(source.id)
+            val from = released.minOfOrNull { LocalDate.parse(state.dayOf(it)) }?.let { minOf(it, start) } ?: start
+            val overview = session.overview(from, today).let { all ->
+                if (from == start) all else all.copy(items = all.items.filter { it.key in released || LocalDate.parse(it.day) >= start })
+            }
             // In batches: WorkManager stops a run after ten minutes, and what is written by then must count
             val done = mutableSetOf<String>()
-            var batch = sync(source, session, overview, start, today, force, dryRun, calories, done)
+            var batch = sync(source, session, overview, start, today, force, dryRun, calories, released, done)
             var result = batch.result
             while (batch.more) {
-                batch = sync(source, session, overview, start, today, force, dryRun, calories, done)
+                batch = sync(source, session, overview, start, today, force, dryRun, calories, released, done)
                 result += batch.result
             }
             result = result.copy(requests = session.requests)
@@ -298,6 +325,7 @@ class SyncEngine(
         forceRequested: Boolean,
         dryRun: Boolean,
         calories: CalorieMode,
+        released: Set<String>,
         done: MutableSet<String>,
     ): Batch {
         val now = clock.millis()
@@ -395,6 +423,9 @@ class SyncEngine(
             // Still a duplicate of what another source has written: nothing to do
             if (!force && state.held[key] == sig && ledgerDays[inLedger(key)]?.let { Duplicates.isHeld(it, ledgerDays, choices) } == true) {
                 unchanged++
+                // Left behind if the permission to delete them was missing
+                dropCalories(key, "duplicate")
+                replaceExtras(key)
                 continue
             }
             if (!force && !nowAllowed && state.days[key] == sig) {
@@ -438,6 +469,8 @@ class SyncEngine(
             val asIs = mapped.entry.copy(status = LedgerStatus.SYNCED, syncedAtMs = now, source = source.id, key = key.takeIf { it != item.day })
             if (!dryRun && key !in state.days && Duplicates.isHeld(asIs, ledgerDays, choices)) {
                 debug.log(DebugCategory.ENGINE, "$key: duplicate of another service, not written")
+                dropCalories(key, "duplicate")
+                replaceExtras(key)
                 newHeld[key] = if (mapped.incomplete) "$sig (incomplete)" else sig
                 if (key != item.day) newDates[key] = item.day
                 ledgerDays[inLedger(key)] = asIs.asDuplicate()
@@ -487,7 +520,9 @@ class SyncEngine(
 
         for (key in state.held.keys) {
             val d = LocalDate.parse(state.dayOf(key))
-            if (d < deleteFrom || d > today || key in workouts) continue
+            // Also before the window, if it was released and therefore asked for
+            val covered = d >= deleteFrom || (key in released && d >= overview.coveredFrom)
+            if (!covered || d > today || key in workouts) continue
             newHeld.remove(key); ledgerDays.remove(inLedger(key)) // was not in Health Connect
         }
 

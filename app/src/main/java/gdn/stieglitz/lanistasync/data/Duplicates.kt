@@ -20,7 +20,7 @@ enum class DuplicateChoice {
  *
  * The workout of the service with the lower rank is the one that yields. It is a duplicate if more
  * than half of its sets fall into sessions of the same kind (strength or endurance) of better
- * services: a treadmill in one service and dumbbells in the other are two parts of one visit, not
+ * services, and those have a comparable number of sets: a treadmill in one service and dumbbells in the other are two parts of one visit, not
  * the same thing twice. Sets are compared, not the whole range, because for Lanista a workout is a
  * whole day, which can hold a second visit.
  *
@@ -45,16 +45,25 @@ object Duplicates {
         if (choice(entry, choices) == DuplicateChoice.PREFERRED && matches(entry, near.filter { it.present }).isNotEmpty()) return true
         return near.any { other ->
             other.present && other.source.rank < entry.source.rank && choice(other, choices) == DuplicateChoice.OTHER &&
-                matches(other, near(other, days).filter { it.id != entry.id } + entry).any { it.id == entry.id }
+                replaces(entry, matches(other, near(other, days).filter { it.id != entry.id } + entry))
         }
+    }
+
+    /**
+     * Whether the yielding workout behind [matches] can stand in for [better]: it has at least half of
+     * its sets, or nothing fits it better. A second visit it barely touches stays.
+     */
+    private fun replaces(better: LedgerDay, matches: List<Match>): Boolean {
+        val own = matches.firstOrNull { it.workout.id == better.id } ?: return false
+        return own.sets * 2 >= better.strengthSets() || own.sets == matches.maxOf { it.sets }
     }
 
     /** The yielding workout of the pair that [entry] belongs to (possibly itself) and the better ones; null if it has no duplicate. */
     fun pair(entry: LedgerDay, days: Map<String, LedgerDay>): Pair<LedgerDay, List<LedgerDay>>? {
         if (entry.status == LedgerStatus.DELETED) return null
         return (listOf(entry) + near(entry, days)).firstNotNullOfOrNull { candidate ->
-            matches(candidate, near(candidate, days)).takeIf { m -> m.isNotEmpty() && (candidate.id == entry.id || m.any { it.id == entry.id }) }
-                ?.let { candidate to it }
+            matches(candidate, near(candidate, days)).takeIf { m -> m.isNotEmpty() && (candidate.id == entry.id || m.any { it.workout.id == entry.id }) }
+                ?.let { m -> candidate to m.map { it.workout } }
         }
     }
 
@@ -67,23 +76,33 @@ object Duplicates {
         return days.values.filter { it.source != entry.source && it.status != LedgerStatus.DELETED && it.day in around }
     }
 
+    /** A better workout and how many sets of the yielding one it holds */
+    private class Match(val workout: LedgerDay, val sets: Int)
+
     /** Those of [others] with a higher rank that together hold most sets of [entry]; empty if they do not. */
-    private fun matches(entry: LedgerDay, others: List<LedgerDay>): List<LedgerDay> {
+    private fun matches(entry: LedgerDay, others: List<LedgerDay>): List<Match> {
         val sets = entry.exercises.flatMap { e -> e.sets.map { OffsetDateTime.parse(it.time).toInstant() to (e.segment == null) } }
-        val better = others.filter { it.source.rank > entry.source.rank }
-        if (sets.isEmpty() || better.isEmpty()) return emptyList()
-        val matched = mutableSetOf<LedgerDay>()
-        val covered = sets.count { (time, endurance) ->
-            val hits = better.filter { other ->
-                (listOfNotNull(other.hc) + other.moreSessions).any {
+        if (sets.isEmpty()) return emptyList()
+        val covered = mutableSetOf<Int>()
+        val matches = others.filter { it.source.rank > entry.source.rank }.mapNotNull { other ->
+            val sessions = other.sessions()
+            val hits = sets.indices.filter { i ->
+                val (time, endurance) = sets[i]
+                sessions.any {
                     it.endurance == endurance &&
                         time >= OffsetDateTime.parse(it.start).toInstant() - TOLERANCE &&
                         time <= OffsetDateTime.parse(it.end).toInstant() + TOLERANCE
                 }
             }
-            matched += hits
-            hits.isNotEmpty()
+            // One machine between fifteen sets of dumbbells is at the same time, but not the same training
+            val (cardio, strength) = hits.partition { sets[it].second }
+            val same = cardio + if (other.strengthSets() * 2 >= strength.size) strength else emptyList()
+            covered += same
+            if (same.isEmpty()) null else Match(other, same.size)
         }
-        return if (covered * 2 > sets.size) matched.toList() else emptyList()
+        return if (covered.size * 2 > sets.size) matches else emptyList()
     }
+
+    private fun LedgerDay.sessions() = listOfNotNull(hc) + moreSessions
+    private fun LedgerDay.strengthSets() = sessions().filter { !it.endurance }.sumOf { it.segments.size }
 }

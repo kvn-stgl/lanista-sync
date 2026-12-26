@@ -1,10 +1,13 @@
 package gdn.stieglitz.lanistasync.sync
 
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import gdn.stieglitz.lanistasync.data.DuplicateChoice
 import gdn.stieglitz.lanistasync.data.Duplicates
+import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerExercise
+import gdn.stieglitz.lanistasync.data.LedgerSegment
 import gdn.stieglitz.lanistasync.data.LedgerSession
 import gdn.stieglitz.lanistasync.data.LedgerSet
 import gdn.stieglitz.lanistasync.data.LedgerStatus
@@ -13,7 +16,6 @@ import gdn.stieglitz.lanistasync.ui.duplicateUi
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -148,13 +150,73 @@ class DuplicatesTest {
         assertTrue(health.log.isEmpty())
     }
 
+    @Test fun `a removal that was stopped halfway is repaired`() = runTest {
+        engine.run(30)
+        other.workouts["t"] = same
+        // Stops when the state and when the ledger would be saved after deleting
+        for (stopAt in 1..3) {
+            storage.choices[day] = DuplicateChoice.BOTH
+            engine.run(30)
+            storage.choices.clear()
+            storage.stopAtDuplicateSave = stopAt
+            runCatching { engine.run(30) }
+            storage.stopAtDuplicateSave = 0
+            storage.choices[day] = DuplicateChoice.BOTH
+            engine.run(30)
+            assertEquals("stopped at $stopAt", setOf("fake-session-t", "lanista-day-$day"), inHealthConnect())
+            assertEquals(LedgerStatus.SYNCED, status(day))
+        }
+    }
+
+    @Test fun `calories left behind for lack of permission go once it is back`() = runTest {
+        val calories = CalorieMode.On(gdn.stieglitz.lanistasync.data.WeightReading(80.0, 0, "x", 0))
+        engine.run(30, calories = calories)
+        other.workouts["t"] = same
+        health.denied += ActiveCaloriesBurnedRecord::class
+        engine.run(30, calories = calories)
+        assertEquals(setOf("fake-session-t"), inHealthConnect())
+        assertTrue(day in storage.state.calories)
+        health.denied.clear()
+        engine.run(30, calories = calories)
+        assertTrue("lanista-kcal-$day" in health.deleted.map { it.second })
+        assertFalse(day in storage.state.calories)
+    }
+
+    @Test fun `the Technogym workout returns in the same run in which Lanista loses the chosen day`() = runTest {
+        other.workouts["t"] = same
+        storage.choices[day] = DuplicateChoice.OTHER
+        engine.run(30)
+        assertEquals(setOf("lanista-day-$day"), inHealthConnect())
+        lanista.days.remove(day)
+        assertNull(engine.run(30).error)
+        assertEquals(setOf("fake-session-t"), inHealthConnect())
+    }
+
+    @Test fun `a released training is written again even before the sync period, other old days are not`() = runTest {
+        other.workouts["t"] = same
+        engine.run(5) // 2026-12-10 is before the period
+        engine.purge(SourceId.TECHNOGYM, complete = true)
+        other.loggedIn = false
+        engine.run(1)
+        assertEquals(setOf("lanista-day-$day"), inHealthConnect())
+        assertFalse("2026-12-10" in storage.state.days)
+        // Deleted at the source in the meantime: forgotten instead of asked for forever
+        other.loggedIn = true
+        engine.run(5)
+        assertEquals(LedgerStatus.DUPLICATE, status(day))
+        lanista.days.remove(day)
+        storage.choices[day] = DuplicateChoice.BOTH
+        engine.run(1)
+        assertTrue(storage.state.held.isEmpty())
+    }
+
     // ---- Rule -------------------------------------------------------------------------------
 
     private fun at(time: String) = "2026-12-15T$time:00+01:00"
     private fun lanistaDay(vararg times: String, endurance: Boolean = false) = LedgerDay(day, LedgerStatus.SYNCED, 0, listOf(
         LedgerExercise("1", null, if (endurance) null else 1, times.map { LedgerSet(it, at(it), 10, 0, 1.0, "kg", null, null, null) })))
-    private fun session(start: String, end: String, endurance: Boolean = false) =
-        LedgerSession("x", 0, ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, at(start), at(end), emptyList(), 0.0, emptyList(), null, endurance = endurance)
+    private fun session(start: String, end: String, endurance: Boolean = false, sets: Int = if (endurance) 0 else 3) =
+        LedgerSession("x", 0, ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, at(start), at(end), List(sets) { LedgerSegment(1, at(start), at(start), 10) }, 0.0, emptyList(), null, endurance = endurance)
     private fun technogym(vararg sessions: LedgerSession) =
         LedgerDay(day, LedgerStatus.SYNCED, 0, emptyList(), sessions.first(), moreSessions = sessions.drop(1), source = SourceId.TECHNOGYM, key = "t")
     private fun held(vararg days: LedgerDay) = Duplicates.held(days.associateBy { it.id }, emptyMap())
@@ -176,18 +238,36 @@ class DuplicatesTest {
         assertTrue("half is not most", held(lanistaDay("07:10", "18:00"), morning).isEmpty())
     }
 
-    @Test fun `both entries of a pair offer the choice, only inside the sync period`() {
+    @Test fun `a single machine between many dumbbell sets is no duplicate`() {
+        val dumbbells = lanistaDay(*Array(15) { "18:%02d".format(2 * it) })
+        assertTrue(held(dumbbells, technogym(session("18:10", "18:20", sets = 2))).isEmpty())
+        assertEquals(setOf(day), held(dumbbells, technogym(session("18:00", "18:30", sets = 14))))
+    }
+
+    @Test fun `Lanista only does not remove a second visit that Lanista barely has`() {
+        val evening = lanistaDay("07:30", *Array(10) { "18:%02d".format(2 * it) })
+        val visits = listOf(evening, technogym(session("07:00", "08:00", sets = 20)),
+            technogym(session("18:00", "18:30", sets = 10)).copy(key = "evening"))
+        assertEquals(setOf("TECHNOGYM/evening"), Duplicates.held(visits.associateBy { it.id }, mapOf(day to DuplicateChoice.OTHER)))
+        // With one visit the choice counts even if Lanista has only a few of its sets
+        val few = listOf(lanistaDay("07:10", "07:20"), visits[1])
+        assertEquals(setOf("TECHNOGYM/t"), Duplicates.held(few.associateBy { it.id }, mapOf(day to DuplicateChoice.OTHER)))
+    }
+
+    @Test fun `both entries of a pair offer the choice, as far as the services can bring the training`() {
         val a = lanistaDay("18:25")
         val b = technogym(session("18:00", "19:00"))
-        val ledger = gdn.stieglitz.lanistasync.data.Ledger(listOf(a, b).associateBy { it.id })
-        for (entry in listOf(a, b)) {
-            val ui = duplicateUi(entry, ledger, mapOf(day to DuplicateChoice.BOTH), 7, LocalDate.parse("2026-12-21"))!!
+        val ledger = Ledger(listOf(a.copy(status = LedgerStatus.DUPLICATE), b).associateBy { it.id })
+        for (entry in ledger.days.values) {
+            val ui = duplicateUi(entry, ledger, mapOf(day to DuplicateChoice.BOTH), SourceId.entries.toSet())!!
             assertEquals(day, ui.id)
             assertEquals(SourceId.TECHNOGYM to SourceId.LANISTA, ui.preferred to ui.other)
             assertEquals(DuplicateChoice.BOTH, ui.choice)
-            assertTrue(ui.inPeriod)
-            assertFalse(duplicateUi(entry, ledger, emptyMap(), 7, LocalDate.parse("2026-12-22"))!!.inPeriod)
+            assertTrue(ui.preferredAvailable && ui.otherAvailable)
+            val alone = duplicateUi(entry, ledger, emptyMap(), emptySet())!!
+            assertTrue("already in Health Connect", alone.preferredAvailable)
+            assertFalse(alone.otherAvailable)
         }
-        assertNull(duplicateUi(a, gdn.stieglitz.lanistasync.data.Ledger(mapOf(a.id to a)), emptyMap(), 7))
+        assertNull(duplicateUi(a, Ledger(mapOf(a.id to a)), emptyMap(), emptySet()))
     }
 }

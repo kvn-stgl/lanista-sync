@@ -94,12 +94,24 @@ class FakeStorage : SyncStorage {
     override suspend fun token(source: SourceId) = tokens[source]
     override suspend fun clearToken(source: SourceId) { tokens.remove(source) }
     override suspend fun syncState(source: SourceId) = states[source] ?: SyncState()
-    override suspend fun saveSyncState(source: SourceId, state: SyncState) { states[source] = state }
+    /** Stops the run at the n-th save of holdDuplicates (marker, ledger, state), as if the app was closed; 0 = never */
+    var stopAtDuplicateSave = 0
+    private fun stopIf(save: Int, isIt: Boolean) {
+        if (isIt && stopAtDuplicateSave == save) throw kotlinx.coroutines.CancellationException("closed")
+    }
+    override suspend fun saveSyncState(source: SourceId, state: SyncState) {
+        stopIf(1, state.days.any { it.value == "deleting" })
+        stopIf(3, (state.held - syncState(source).held.keys).isNotEmpty())
+        states[source] = state
+    }
     override suspend fun exerciseNames(source: SourceId) = allNames[source].orEmpty()
     override suspend fun saveExerciseNames(source: SourceId, names: Map<String, String>) { allNames[source] = names }
     var ledger = Ledger()
     override suspend fun ledger() = ledger
-    override suspend fun saveLedger(ledger: Ledger) { this.ledger = ledger }
+    override suspend fun saveLedger(ledger: Ledger) {
+        stopIf(2, ledger.days.any { (id, d) -> d.status == LedgerStatus.DUPLICATE && this.ledger.days[id]?.status == LedgerStatus.SYNCED })
+        this.ledger = ledger
+    }
 }
 
 class FakeHealth : HealthWriter {

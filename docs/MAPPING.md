@@ -78,11 +78,11 @@ Deliberately conservative (assumptions, not measurements):
 
 Implemented in `data/Duplicates.kt` (pure, tested in `DuplicatesTest`) and applied by `SyncEngine`.
 
-- A Lanista day is a duplicate if **more than half of its sets** fall into Technogym sessions **of the same kind** (strength or endurance), with 15 minutes of tolerance on both sides, because Lanista only knows when a set was saved. Cardio on a Technogym machine followed by dumbbells in Lanista is therefore not a duplicate, and neither is a second visit on the same day.
+- A Lanista day is a duplicate if **more than half of its sets** fall into Technogym sessions **of the same kind** (strength or endurance), with 15 minutes of tolerance on both sides, because Lanista only knows when a set was saved. Cardio on a Technogym machine followed by dumbbells in Lanista is therefore not a duplicate, and neither is a second visit on the same day. The Technogym sessions must also have at least half as many sets: one machine between fifteen sets of dumbbells does not replace them.
 - By default only the Technogym workout is in Health Connect (`SourceId.rank`). The Lanista day stays in the app with the status `DUPLICATE`.
-- Per training the user can choose Lanista only or both. "Lanista only" leaves out the whole Technogym visit, also its cardio machines.
-- A workout is only left out while its counterpart is in Health Connect. If Technogym cannot be read, nothing changes; if the workout there is deleted or Technogym is disconnected with its data, the Lanista day is written again.
-- Limits: a day is written or left out as a whole, so with two visits on one day the smaller part goes along with the larger. Days before the sync period are not written again.
+- Per training the user can choose Lanista only or both. "Lanista only" leaves out the whole Technogym visit, also its cardio machines, but not another visit on that day of which Lanista has less than half.
+- A workout is only left out while its counterpart is in Health Connect. If Technogym cannot be read, nothing changes; if the workout there is deleted or Technogym is disconnected with its data, the Lanista day is written again, also before the sync period.
+- Limits: a day is written or left out as a whole, so with two visits on one day the smaller part goes along with the larger.
 
 # Mapping Technogym → Health Connect
 

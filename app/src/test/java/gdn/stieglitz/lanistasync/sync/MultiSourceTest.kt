@@ -8,6 +8,7 @@ import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.LanistaApi
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerDay
+import gdn.stieglitz.lanistasync.data.LedgerSegment
 import gdn.stieglitz.lanistasync.data.LedgerSession
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.SourceId
@@ -37,6 +38,8 @@ class FakeSource(override val id: SourceId = SourceId.TECHNOGYM) : TrainingSourc
     var loggedIn = true
     var error: Exception? = null
     var onFetch: () -> Unit = {}
+    /** Strength sets per workout */
+    var setCount = 2
     /** Set if older workouts cannot be listed */
     var coveredFrom: LocalDate? = null
 
@@ -72,7 +75,7 @@ class FakeSource(override val id: SourceId = SourceId.TECHNOGYM) : TrainingSourc
             MappedWorkout(
                 DayRecords(item.day, session, emptyList(), activeSeconds = 3600, endurance = false),
                 LedgerDay(item.day, LedgerStatus.SYNCED, now, emptyList(), LedgerSession(sessionId(item.key), now,
-                    session.exerciseType, "${at}", "${at.plusSeconds(3600)}", emptyList(), 0.0, emptyList(), null)),
+                    session.exerciseType, "${at}", "${at.plusSeconds(3600)}", List(setCount) { LedgerSegment(1, "$at", "$at", 10) }, 0.0, emptyList(), null)),
             )
         }
 

@@ -179,7 +179,7 @@ class ScreenshotTest {
 
     @Test
     @Config(qualifiers = "+de")
-    fun dayDuplicateOld() = shot("day_duplicate_de_dark", ThemeMode.DARK) { DayDetail(lanista, debugMode = false, duplicate.copy(inPeriod = false)) }
+    fun dayDuplicateDisconnected() = shot("day_duplicate_de_dark", ThemeMode.DARK) { DayDetail(lanista, debugMode = false, duplicate.copy(otherAvailable = false)) }
 
     @Test
     fun trainingsEmpty() = shot("trainings_empty", ThemeMode.DARK) {

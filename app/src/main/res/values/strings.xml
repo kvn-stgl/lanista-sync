@@ -375,5 +375,5 @@
     <string name="duplicate_other_sub">The whole visit from %1$s is left out, including its cardio machines.</string>
     <string name="duplicate_both">Both</string>
     <string name="duplicate_both_sub">Other apps may count the training twice.</string>
-    <string name="duplicate_old">This training is before the sync period. Choose a longer period in the settings to change this.</string>
+    <string name="duplicate_unavailable">Connect %1$s to be able to choose the other options.</string>
 </resources>

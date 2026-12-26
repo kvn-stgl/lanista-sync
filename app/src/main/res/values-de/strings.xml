@@ -370,5 +370,5 @@
     <string name="duplicate_other_sub">Der ganze Besuch aus %1$s wird weggelassen, auch die Ausdauergeräte.</string>
     <string name="duplicate_both">Beide</string>
     <string name="duplicate_both_sub">Andere Apps zählen das Training dann eventuell doppelt.</string>
-    <string name="duplicate_old">Dieses Training liegt vor dem Sync-Zeitraum. Wähle in den Einstellungen einen längeren Zeitraum, um das zu ändern.</string>
+    <string name="duplicate_unavailable">Verbinde %1$s, um die anderen Möglichkeiten wählen zu können.</string>
 </resources>

@@ -217,7 +217,7 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
         latest.forEach { day -> DayCard(day) { selected = day.id } }
         selected?.let { ui.ledger.days[it] }?.let {
-            DayDetailSheet(it, ui.debugMode, duplicateUi(it, ui.ledger, ui.duplicateChoices, ui.windowDays, ui.today), actions.onDuplicateChoice) { selected = null }
+            DayDetailSheet(it, ui.debugMode, duplicateUi(it, ui.ledger, ui.duplicateChoices, ui.services.filterValues { s -> s == ServiceState.CONNECTED }.keys), actions.onDuplicateChoice) { selected = null }
         }
         Spacer(Modifier.height(spacing.lg))
     }

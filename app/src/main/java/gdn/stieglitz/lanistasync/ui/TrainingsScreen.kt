@@ -60,7 +60,6 @@ import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.ui.theme.spacing
-import java.time.LocalDate
 
 @Composable
 fun TrainingsScreen(vm: MainViewModel) {
@@ -68,9 +67,9 @@ fun TrainingsScreen(vm: MainViewModel) {
     val preview by vm.preview.collectAsStateWithLifecycle()
     val debugMode by vm.debugMode.collectAsStateWithLifecycle()
     val choices by vm.duplicateChoices.collectAsStateWithLifecycle()
-    val windowDays by vm.windowDays.collectAsStateWithLifecycle()
+    val services by vm.services.collectAsStateWithLifecycle()
     TrainingsContent(ledger, preview, debugMode, onRunPreview = vm::runPreview, onClearPreview = vm::clearPreview,
-        duplicateOf = { duplicateUi(it, ledger, choices, windowDays) }, onDuplicateChoice = vm::setDuplicateChoice)
+        duplicateOf = { duplicateUi(it, ledger, choices, services.orEmpty().connected()) }, onDuplicateChoice = vm::setDuplicateChoice)
 }
 
 /** [initialMode] 0 shows what was transferred, 1 the preview straight from the services. */
@@ -149,15 +148,17 @@ data class DuplicateUi(
     val preferred: SourceId,
     val other: SourceId,
     val choice: DuplicateChoice,
-    /** Days before the sync period are not written any more */
-    val inPeriod: Boolean = true,
+    /** Whether the service can bring its workout to Health Connect: it is there already, or the service is connected */
+    val preferredAvailable: Boolean = true,
+    val otherAvailable: Boolean = true,
 )
 
 fun duplicateUi(
-    day: LedgerDay, ledger: Ledger, choices: Map<String, DuplicateChoice>, windowDays: Int, today: LocalDate = LocalDate.now(),
+    day: LedgerDay, ledger: Ledger, choices: Map<String, DuplicateChoice>, connected: Set<SourceId>,
 ): DuplicateUi? = Duplicates.pair(day, ledger.days)?.let { (yielding, better) ->
+    fun available(d: LedgerDay) = d.status == LedgerStatus.SYNCED || d.source in connected
     DuplicateUi(yielding.id, better.first().source, yielding.source, Duplicates.choice(yielding, choices),
-        inPeriod = (better + yielding).all { it.day > today.minusDays(windowDays.toLong()).toString() })
+        preferredAvailable = better.all(::available), otherAvailable = available(yielding))
 }
 
 /** The details of one training day in a bottom sheet; shared by the trainings list and the overview. */
@@ -358,13 +359,14 @@ private fun DuplicateCard(ui: DuplicateUi, onChoice: (DuplicateChoice) -> Unit) 
         Column(Modifier.padding(MaterialTheme.spacing.lg)) {
             Text(stringResource(R.string.duplicate_text, other, preferred), style = MaterialTheme.typography.bodyMedium)
             Column(Modifier.selectableGroup()) {
-                RadioRow(stringResource(R.string.duplicate_preferred, preferred), ui.choice == DuplicateChoice.PREFERRED, enabled = ui.inPeriod) { onChoice(DuplicateChoice.PREFERRED) }
+                RadioRow(stringResource(R.string.duplicate_preferred, preferred), ui.choice == DuplicateChoice.PREFERRED, enabled = ui.preferredAvailable) { onChoice(DuplicateChoice.PREFERRED) }
                 RadioRow(stringResource(R.string.duplicate_other, other), ui.choice == DuplicateChoice.OTHER,
-                    sub = stringResource(R.string.duplicate_other_sub, preferred), enabled = ui.inPeriod) { onChoice(DuplicateChoice.OTHER) }
+                    sub = stringResource(R.string.duplicate_other_sub, preferred), enabled = ui.otherAvailable) { onChoice(DuplicateChoice.OTHER) }
                 RadioRow(stringResource(R.string.duplicate_both), ui.choice == DuplicateChoice.BOTH,
-                    sub = stringResource(R.string.duplicate_both_sub), enabled = ui.inPeriod) { onChoice(DuplicateChoice.BOTH) }
+                    sub = stringResource(R.string.duplicate_both_sub), enabled = ui.preferredAvailable && ui.otherAvailable) { onChoice(DuplicateChoice.BOTH) }
             }
-            if (!ui.inPeriod) Text(stringResource(R.string.duplicate_old), style = MaterialTheme.typography.bodySmall)
+            val missing = if (!ui.otherAvailable) other else if (!ui.preferredAvailable) preferred else null
+            if (missing != null) Text(stringResource(R.string.duplicate_unavailable, missing), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
