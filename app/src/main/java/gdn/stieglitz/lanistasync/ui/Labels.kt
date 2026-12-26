@@ -1,5 +1,6 @@
 package gdn.stieglitz.lanistasync.ui
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
@@ -12,8 +13,10 @@ import gdn.stieglitz.lanistasync.data.Issue
 import gdn.stieglitz.lanistasync.data.IssueKind
 import gdn.stieglitz.lanistasync.data.LanistaException
 import gdn.stieglitz.lanistasync.data.MfaRequiredException
+import gdn.stieglitz.lanistasync.data.MetricKind
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.SourceReport
+import gdn.stieglitz.lanistasync.data.SyncCounts
 import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.SyncReport
 import gdn.stieglitz.lanistasync.sync.Mapper
@@ -64,6 +67,29 @@ fun exerciseTypeLabel(type: Int): String = when (type) {
     else -> stringResource(R.string.type_n, type)
 }
 
+/** null for values that only have the name the machine gives them. */
+@StringRes
+fun metricLabel(kind: MetricKind): Int? = when (kind) {
+    MetricKind.POWER -> R.string.metric_power
+    MetricKind.HEART_RATE -> R.string.metric_heart_rate
+    MetricKind.CADENCE -> R.string.metric_cadence
+    MetricKind.SPEED -> R.string.metric_speed
+    MetricKind.GRADE -> R.string.metric_grade
+    MetricKind.LEVEL -> R.string.metric_level
+    MetricKind.ASCENT -> R.string.metric_ascent
+    MetricKind.FLOORS -> R.string.metric_floors
+    MetricKind.ENERGY -> R.string.metric_energy
+    MetricKind.MOVES -> R.string.metric_moves
+    MetricKind.OTHER -> null
+}
+
+/** As precise as people read such a value: averages come with many decimals. */
+fun metricNumber(kind: MetricKind, value: Double): String = when (kind) {
+    MetricKind.SPEED, MetricKind.GRADE, MetricKind.LEVEL -> Fmt.num(Math.round(value * 10) / 10.0)
+    MetricKind.OTHER -> Fmt.num(value)
+    else -> Fmt.num(Math.round(value).toDouble())
+}
+
 @Composable
 fun issueText(issue: Issue): String = when (issue.kind) {
     IssueKind.LOAD_IN_NOTES -> stringResource(R.string.issue_load_in_notes)
@@ -83,16 +109,8 @@ fun issueText(issue: Issue): String = when (issue.kind) {
 @Composable
 fun reportText(r: SyncReport): String = when (r.outcome) {
     SyncOutcome.SUCCESS -> {
-        val c = r.counts
         buildList {
-            if (c != null) {
-                add(pluralStringResource(R.plurals.report_days_written, c.daysWritten, c.daysWritten))
-                if (c.daysDeleted > 0) add(pluralStringResource(R.plurals.report_days_deleted, c.daysDeleted, c.daysDeleted))
-                if (c.daysUnchanged > 0) add(pluralStringResource(R.plurals.report_days_unchanged, c.daysUnchanged, c.daysUnchanged))
-                if (c.weightsWritten > 0) add(pluralStringResource(R.plurals.report_weights_changed, c.weightsWritten, c.weightsWritten))
-                if (c.weightsDeleted > 0) add(pluralStringResource(R.plurals.report_weights_deleted, c.weightsDeleted, c.weightsDeleted))
-                if (c.daysSkipped > 0) add(pluralStringResource(R.plurals.report_days_skipped, c.daysSkipped, c.daysSkipped))
-            }
+            r.counts?.let { addAll(countTexts(it, R.plurals.report_days_written)) }
             if (r.weightMissing) add(stringResource(R.string.report_no_weight))
         }.joinToString(", ")
     }
@@ -110,10 +128,17 @@ fun reportText(r: SyncReport): String = when (r.outcome) {
 fun sourceReportText(r: SourceReport): String {
     val c = r.counts
     if (r.outcome != SyncOutcome.SUCCESS || c == null) return sourceErrorText(r.source, r.outcome, r.detail)
-    return listOf(
-        pluralStringResource(R.plurals.report_trainings_written, c.daysWritten, c.daysWritten),
-        pluralStringResource(R.plurals.report_days_unchanged, c.daysUnchanged, c.daysUnchanged),
-    ).joinToString(", ")
+    return countTexts(c, R.plurals.report_trainings_written).joinToString(", ")
+}
+
+@Composable
+private fun countTexts(c: SyncCounts, @PluralsRes written: Int): List<String> = buildList {
+    add(pluralStringResource(written, c.daysWritten, c.daysWritten))
+    if (c.daysDeleted > 0) add(pluralStringResource(R.plurals.report_days_deleted, c.daysDeleted, c.daysDeleted))
+    if (c.daysUnchanged > 0) add(pluralStringResource(R.plurals.report_days_unchanged, c.daysUnchanged, c.daysUnchanged))
+    if (c.weightsWritten > 0) add(pluralStringResource(R.plurals.report_weights_changed, c.weightsWritten, c.weightsWritten))
+    if (c.weightsDeleted > 0) add(pluralStringResource(R.plurals.report_weights_deleted, c.weightsDeleted, c.weightsDeleted))
+    if (c.daysSkipped > 0) add(pluralStringResource(R.plurals.report_days_skipped, c.daysSkipped, c.daysSkipped))
 }
 
 @Composable

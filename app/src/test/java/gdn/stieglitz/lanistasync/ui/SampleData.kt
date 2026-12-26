@@ -2,14 +2,18 @@ package gdn.stieglitz.lanistasync.ui
 
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.ExerciseSegment as S
+import gdn.stieglitz.lanistasync.data.Issue
+import gdn.stieglitz.lanistasync.data.IssueKind
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerExercise
+import gdn.stieglitz.lanistasync.data.LedgerMetric
 import gdn.stieglitz.lanistasync.data.LedgerSegment
 import gdn.stieglitz.lanistasync.data.LedgerSession
 import gdn.stieglitz.lanistasync.data.LedgerSet
 import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.LedgerWeight
+import gdn.stieglitz.lanistasync.data.MetricKind
 import gdn.stieglitz.lanistasync.data.ServiceState
 import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.data.SourceReport
@@ -78,6 +82,35 @@ object SampleData {
         ),
         version = Ledger.CURRENT_VERSION,
     )
+
+    /** A visit in Technogym: the stair climber, and with [strength] also a machine with weights */
+    fun technogym(daysAgo: Int, strength: Boolean = false, status: LedgerStatus = LedgerStatus.SYNCED): LedgerDay {
+        val date = today.minusDays(daysAgo.toLong())
+        fun at(h: Int, m: Int) = date.atTime(h, m).atZone(zone).toOffsetDateTime().toString()
+        fun session(n: Int, type: Int, from: String, to: String, km: Double, notes: String?, segments: List<LedgerSegment> = emptyList()) = LedgerSession(
+            "technogym-session-$daysAgo-$n", 1, type, from, to, segments, km * 1000, emptyList(), notes, endurance = segments.isEmpty())
+        val stairs = LedgerExercise("stairs", "Excite Climb", sets = listOf(LedgerSet("stairs", at(17, 10), 25, 2, 1.8, "km", null, null, null)), metrics = listOf(
+            LedgerMetric(MetricKind.POWER, "W", 142.4, 210.0),
+            LedgerMetric(MetricKind.HEART_RATE, "bpm", 138.2, 161.0),
+            LedgerMetric(MetricKind.CADENCE, "spm", 84.6, 102.0),
+            LedgerMetric(MetricKind.LEVEL, "", 9.4, 12.0),
+            LedgerMetric(MetricKind.ASCENT, "m", total = 186.0),
+            LedgerMetric(MetricKind.FLOORS, total = 62.0),
+            LedgerMetric(MetricKind.ENERGY, total = 287.0),
+        ))
+        val climb = session(1, ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE, at(17, 10), at(17, 35), 1.8, "Excite Climb: Ø 142 W / max. 210 W, Level Ø 9.4 / max. 12")
+        val press = LedgerExercise("press", "Leg Press", S.EXERCISE_SEGMENT_TYPE_LEG_PRESS,
+            (0..2).map { LedgerSet("press-$it", at(17, 40 + 3 * it), 12, 0, 90.0, "kg", null, null, null) })
+        val weights = session(2, ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, at(17, 40), at(17, 48), 0.0, null,
+            press.sets.map { LedgerSegment(S.EXERCISE_SEGMENT_TYPE_LEG_PRESS, it.time, it.time, 12) })
+        return LedgerDay(date.toString(), status, nowMs, listOfNotNull(stairs, press.takeIf { strength }), climb,
+            issues = listOf(Issue(IssueKind.MACHINE_VALUES_IN_NOTES)), moreSessions = listOfNotNull(weights.takeIf { strength }),
+            source = SourceId.TECHNOGYM, key = "t$daysAgo")
+    }
+
+    /** With both services: a duplicate, a visit with both kinds and one on the stair climber only */
+    val bothLedger: Ledger = ledger.copy(days = ledger.days +
+        listOf(technogym(0, strength = true), day(0, LedgerStatus.DUPLICATE), technogym(1)).associateBy { it.id })
 
     val report = SyncReport(
         finishedAtEpochMs = nowMs - 12 * 60_000L,

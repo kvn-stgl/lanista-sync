@@ -70,7 +70,7 @@
     <string name="weight_not_found">not found in Health Connect</string>
     <string name="recent_title">Recently transferred</string>
     <string name="show_all">Show all</string>
-    <string name="nothing_transferred">Nothing transferred yet. Under “Trainings” you can preview what would be transferred.</string>
+    <string name="nothing_transferred">Nothing transferred yet. In the settings you can preview what would be transferred.</string>
     <string name="hc_setup_title">Set up Health Connect</string>
     <string name="hc_unavailable">Health Connect is not available on this device.</string>
     <string name="hc_update_required">Health Connect needs to be installed or updated.</string>
@@ -114,9 +114,8 @@
     <string name="error_lanista">Lanista says: %1$s</string>
 
     <!-- Trainings -->
-    <string name="mode_transferred">Transferred</string>
-    <string name="mode_preview">Preview</string>
-    <string name="empty_trainings">No trainings transferred yet. Start a sync in the overview or look at the preview.</string>
+    <string name="preview">Preview</string>
+    <string name="empty_trainings">No trainings transferred yet. Start a sync in the overview, or look at the preview in the settings.</string>
     <string name="preview_title">What would be transferred?</string>
     <string name="preview_text">The preview reads your entries from the connected services and shows how they would arrive in Health Connect. Nothing is written.</string>
     <string name="preview_loading">Reading your trainings…</string>
@@ -124,9 +123,7 @@
     <string name="preview_reload">Reload</string>
     <string name="preview_load">Load preview</string>
     <string name="preview_discard">Discard</string>
-    <string name="volume_moved">%1$s kg moved</string>
     <string name="exercise_fallback">Exercise %1$s</string>
-    <string name="to_hc">→ Health Connect: %1$s</string>
     <string name="set_n">Set %1$d</string>
     <string name="in_hc_title">As stored in Health Connect</string>
     <string name="session_line">%1$s, %2$s (%3$s)</string>
@@ -236,7 +233,7 @@
     <string name="perms_missing">missing</string>
     <string name="last_report">Last report</string>
     <string name="raw_state">SyncState (raw)</string>
-    <string name="actions_hint">All actions only affect this device. The preview only sends read requests to the services.</string>
+    <string name="actions_hint">All actions only affect this device. The preview only sends read requests to the services. The result is in the settings under “Preview”.</string>
     <string name="action_preview">Run preview (dry run)</string>
     <string name="action_sync">Sync now (incremental)</string>
     <string name="action_force">Force sync (rewrite everything)</string>
@@ -376,4 +373,32 @@
     <string name="duplicate_both">Both</string>
     <string name="duplicate_both_sub">Other apps may count the training twice.</string>
     <string name="duplicate_unavailable">Connect %1$s to be able to choose the other options.</string>
+
+    <!-- Trainings: kinds, filter, values of cardio machines -->
+    <string name="type_mixed">Strength and endurance</string>
+    <string name="type_endurance">Endurance</string>
+    <string name="filter_all">All</string>
+    <string name="filter_strength">Strength</string>
+    <string name="preview_sub">See what a sync would transfer, without writing anything</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
+    <string name="metric_duration">Duration</string>
+    <string name="metric_repetitions">Repetitions</string>
+    <string name="metric_distance">Distance</string>
+    <string name="metric_value">Value</string>
+    <string name="metric_power">Power</string>
+    <string name="metric_heart_rate">Heart rate</string>
+    <string name="metric_cadence">Cadence</string>
+    <string name="metric_speed">Speed</string>
+    <string name="metric_grade">Incline</string>
+    <string name="metric_level">Level</string>
+    <string name="metric_ascent">Ascent</string>
+    <string name="metric_floors">Floors</string>
+    <string name="metric_energy">Calories</string>
+    <string name="metric_moves">MOVEs</string>
+    <string name="metric_max">max. %1$s</string>
+    <plurals name="sessions_count">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
 </resources>

@@ -38,7 +38,7 @@ class OverviewTest {
             }
         }
         assertEquals(0, compose.onAllNodesWithText("From Lanista").fetchSemanticsNodes().size)
-        compose.onNodeWithText("Thu, Dec 17").performScrollTo().performClick()
+        compose.onNodeWithText("Thu, Dec 17", substring = true).performScrollTo().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("From Lanista").assertExists()
         assertEquals(0, openedTrainings)

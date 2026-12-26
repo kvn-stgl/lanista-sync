@@ -59,7 +59,6 @@ import gdn.stieglitz.lanistasync.data.SourceId
 import gdn.stieglitz.lanistasync.ui.OnboardingContent
 import gdn.stieglitz.lanistasync.ui.OverviewActions
 import gdn.stieglitz.lanistasync.ui.OverviewContent
-import gdn.stieglitz.lanistasync.ui.PreviewState
 import gdn.stieglitz.lanistasync.ui.SampleData
 import gdn.stieglitz.lanistasync.ui.SettingsActions
 import gdn.stieglitz.lanistasync.ui.SettingsContent
@@ -165,7 +164,7 @@ class StoreListingTest {
         val day = SampleData.ledger.days.values.maxBy { it.day }
         val screens: List<@Composable () -> Unit> = listOf(
             { OverviewContent(SampleData.overview(), OverviewActions()) },
-            { TrainingsContent(SampleData.ledger, PreviewState.None, debugMode = false, onRunPreview = {}, onClearPreview = {}) },
+            { TrainingsContent(SampleData.ledger, debugMode = false) },
             { DayDetail(day, debugMode = false) },
             { OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, permissionsOk = false, services = mapOf(SourceId.LANISTA to ServiceState.CONNECTED),
                 onConnect = {}, onGrantPermissions = {}, onFinish = {}, initialPage = 3) },

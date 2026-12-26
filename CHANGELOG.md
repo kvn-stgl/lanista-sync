@@ -10,8 +10,13 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 - "Connected services" in the settings: connect, log in again and disconnect each service on its own. When disconnecting you choose whether the trainings already transferred stay in Health Connect or are deleted.
 - Trainings that Lanista and Technogym both have are transferred once, from Technogym. The Lanista entry stays visible as a duplicate, and in the details of the training you can choose Lanista only or both instead.
 
+- Trainings list with a filter for strength and endurance. Each training shows its kind, its service, and for endurance minutes, distance and calories.
+- Training details show everything a cardio machine measured: power, heart rate, cadence, speed, incline, level, ascent, floors and calories, with average and maximum.
+- Overview: minutes and distance of endurance trainings, and with several services the result of the last sync for each.
+
 ### Changed
 
+- The preview moved from the trainings to the settings. How a training is stored in Health Connect, and what did not fit there, opens with a tap in its details.
 - The setup guide goes through the services one by one, each optional, and asks only for the Health Connect permissions they need. The app can be opened without any service.
 - An expired login no longer locks the app: the overview asks for a new login, everything else stays usable.
 - For Technogym, email and password are stored encrypted on the device, after you agree. Lanista still keeps only a login token.

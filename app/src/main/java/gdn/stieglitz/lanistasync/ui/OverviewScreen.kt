@@ -24,10 +24,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,6 +73,11 @@ import gdn.stieglitz.lanistasync.data.LedgerStatus
 import gdn.stieglitz.lanistasync.data.LedgerWeight
 import gdn.stieglitz.lanistasync.data.ServiceState
 import gdn.stieglitz.lanistasync.data.SourceId
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import gdn.stieglitz.lanistasync.data.LedgerDay
+import gdn.stieglitz.lanistasync.data.SourceReport
+import gdn.stieglitz.lanistasync.data.SyncOutcome
 import gdn.stieglitz.lanistasync.data.SyncReport
 import gdn.stieglitz.lanistasync.data.WeightReading
 import gdn.stieglitz.lanistasync.sync.HealthConnectGateway
@@ -97,6 +104,8 @@ data class OverviewUi(
     val nowMs: Long = System.currentTimeMillis(),
 ) {
     val anyConnected get() = ServiceState.CONNECTED in services.values
+    /** Per service, if the last sync read more than one; a single one is what the report says anyway */
+    val serviceReports get() = report?.sources.orEmpty().filter { services[it.source] != ServiceState.NOT_CONNECTED }.takeIf { it.size > 1 }.orEmpty()
     val ready get() = anyConnected && availability == HealthConnectGateway.Availability.AVAILABLE && permissionsOk
 }
 
@@ -187,20 +196,7 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
             val recent = ui.ledger.days.values.filter { it.status == LedgerStatus.SYNCED && it.day >= since }
             SectionTitle(stringResource(R.string.stats_title))
             ActivityStrip(ui.ledger, ui.today)
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                StatTile("${animatedCount(recent.distinctBy { it.day }.size, "days")}", stringResource(R.string.stat_training_days), icon = Icons.Filled.DateRange)
-                StatTile("${animatedCount(recent.sumOf { it.setCount }, "sets")}", stringResource(R.string.stat_sets), icon = Icons.AutoMirrored.Filled.List)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                val tonnes = recent.sumOf { it.volumeKg } / 1000.0
-                // Rounded while counting so the digits do not flicker; the exact value at the end
-                val shownTonnes = animatedAmount(tonnes, "volume")
-                StatTile(
-                    "${Fmt.num(if (shownTonnes == tonnes) tonnes else Math.round(shownTonnes * 10) / 10.0)} t",
-                    stringResource(R.string.stat_volume), icon = Icons.Filled.Star,
-                )
-                WeightStatTile(ui.weight, actions.onReadWeight)
-            }
+            StatTiles(recent, ui.weight, actions.onReadWeight)
         } else if (ui.availability == HealthConnectGateway.Availability.AVAILABLE) {
             // Body weight comes from Health Connect and does not need any transferred training
             Row { WeightStatTile(ui.weight, actions.onReadWeight) }
@@ -215,11 +211,42 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         if (latest.isEmpty()) EmptyState(R.drawable.avd_empty, stringResource(R.string.nothing_transferred))
         // A tap opens the day's details right here; "show all" switches to the trainings tab
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
-        latest.forEach { day -> DayCard(day) { selected = day.id } }
+        latest.forEach { day -> WorkoutCard(day, showDate = true) { selected = day.id } }
         selected?.let { ui.ledger.days[it] }?.let {
             DayDetailSheet(it, ui.debugMode, duplicateUi(it, ui.ledger, ui.duplicateChoices, ui.services.filterValues { s -> s == ServiceState.CONNECTED }.keys), actions.onDuplicateChoice) { selected = null }
         }
         Spacer(Modifier.height(spacing.lg))
+    }
+}
+
+/** Two in a row; strength and endurance only show if there was any. */
+@Composable
+private fun StatTiles(recent: List<LedgerDay>, weight: WeightTile, onReadWeight: () -> Unit) {
+    val spacing = MaterialTheme.spacing
+    val sum = recent.fold(Figures()) { sum, day -> sum + day.figures }
+    val tiles = buildList<@Composable RowScope.() -> Unit> {
+        add { StatTile("${animatedCount(recent.distinctBy { it.day }.size, "days")}", stringResource(R.string.stat_training_days), icon = Icons.Filled.DateRange) }
+        if (sum.sets > 0 || sum.enduranceSeconds == 0L) {
+            add { StatTile("${animatedCount(sum.sets, "sets")}", stringResource(R.string.stat_sets), icon = Icons.AutoMirrored.Filled.List) }
+            add {
+                val tonnes = sum.volumeKg / 1000.0
+                // Rounded while counting so the digits do not flicker; the exact value at the end
+                val shown = animatedAmount(tonnes, "volume")
+                StatTile("${Fmt.num(if (shown == tonnes) tonnes else Math.round(shown * 10) / 10.0)} t",
+                    stringResource(R.string.stat_volume), icon = ImageVector.vectorResource(R.drawable.ic_kind_strength))
+            }
+        }
+        if (sum.enduranceSeconds > 0) add {
+            StatTile("${animatedCount(sum.enduranceMinutes, "endurance")} min", stringResource(R.string.type_endurance), icon = ImageVector.vectorResource(R.drawable.ic_kind_endurance))
+        }
+        if (sum.distanceMeters > 0) add {
+            val km = Math.round(sum.distanceMeters / 100) / 10.0
+            StatTile("${Fmt.num(Math.round(animatedAmount(km, "distance") * 10) / 10.0)} km", stringResource(R.string.metric_distance), icon = Icons.Filled.LocationOn)
+        }
+        add { WeightStatTile(weight, onReadWeight) }
+    }
+    tiles.chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) { pair.forEach { it() } }
     }
 }
 
@@ -245,6 +272,7 @@ private fun StatusHero(ui: OverviewUi, actions: OverviewActions) {
                         report == null -> R.string.status_never
                         ok == true && ServiceState.LOGIN_NEEDED in ui.services.values -> R.string.status_partial
                         ok == true -> R.string.status_ok
+                        ui.serviceReports.any { it.outcome == SyncOutcome.SUCCESS } -> R.string.status_partial
                         else -> R.string.status_failed
                     }
                     // One stable node with a polite live region, so TalkBack announces the new status
@@ -259,7 +287,8 @@ private fun StatusHero(ui: OverviewUi, actions: OverviewActions) {
                     }
                     report?.let {
                         val ago = Fmt.relative(it.finishedAtEpochMs, ui.nowMs).replaceFirstChar(Char::uppercase)
-                        val text = reportText(it)
+                        // Several services have a line each below
+                        val text = if (ui.serviceReports.isEmpty()) reportText(it) else if (it.weightMissing) stringResource(R.string.report_no_weight) else ""
                         Text(
                             if (text.isEmpty()) ago else "$ago: $text",
                             style = MaterialTheme.typography.bodyMedium,
@@ -279,6 +308,7 @@ private fun StatusHero(ui: OverviewUi, actions: OverviewActions) {
                     playKey = report?.finishedAtEpochMs,
                 )
             }
+            ui.serviceReports.forEach { ServiceReportRow(it) }
             AnimatedVisibility(ui.running) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             Button(
                 onClick = actions.onSync,
@@ -303,6 +333,21 @@ private fun StatusHero(ui: OverviewUi, actions: OverviewActions) {
                     color = scheme.onPrimaryContainer.copy(alpha = 0.8f),
                 )
             }
+        }
+    }
+}
+
+/** How the last sync went for one of several services. */
+@Composable
+private fun ServiceReportRow(report: SourceReport) {
+    val color = MaterialTheme.colorScheme.onPrimaryContainer
+    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        // Decorative: the text says whether it worked
+        Icon(if (report.outcome == SyncOutcome.SUCCESS) Icons.Filled.CheckCircle else Icons.Filled.Warning, null, Modifier.size(20.dp), tint = color)
+        Spacer(Modifier.width(MaterialTheme.spacing.md))
+        Column {
+            Text(stringResource(report.source.nameRes), style = MaterialTheme.typography.labelLarge, color = color)
+            Text(sourceReportText(report), style = MaterialTheme.typography.bodySmall, color = color)
         }
     }
 }

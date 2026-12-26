@@ -167,7 +167,7 @@ class ScreenshotTest {
 
     @Test
     fun trainings() = shot("trainings") {
-        TrainingsContent(SampleData.ledger, PreviewState.None, debugMode = false, onRunPreview = {}, onClearPreview = {})
+        TrainingsContent(SampleData.ledger, debugMode = false)
     }
 
     /** A Lanista training that is also in Technogym */
@@ -183,6 +183,45 @@ class ScreenshotTest {
 
     @Test
     fun trainingsEmpty() = shot("trainings_empty", ThemeMode.DARK) {
-        TrainingsContent(gdn.stieglitz.lanistasync.data.Ledger(), PreviewState.None, debugMode = false, onRunPreview = {}, onClearPreview = {})
+        TrainingsContent(gdn.stieglitz.lanistasync.data.Ledger(), debugMode = false)
+    }
+
+    @Test
+    fun trainingsBothServices() = shot("trainings_both") { TrainingsContent(SampleData.bothLedger, debugMode = false) }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun trainingsEndurance() {
+        Locale.setDefault(Locale.GERMAN)
+        shot("trainings_endurance_de_dark", ThemeMode.DARK) { TrainingsContent(SampleData.bothLedger, debugMode = false, initialFilter = WorkoutKind.ENDURANCE) }
+    }
+
+    @Test
+    fun dayTechnogym() = shot("day_technogym") { DayDetail(SampleData.technogym(0, strength = true), debugMode = false) }
+
+    @Test
+    @Config(qualifiers = "+de-h1300dp") // tall enough for the opened Health Connect part
+    fun dayTechnogymStored() {
+        Locale.setDefault(Locale.GERMAN)
+        shot("day_technogym_stored_de_dark", ThemeMode.DARK) { DayDetail(SampleData.technogym(0, strength = true), debugMode = false, showStored = true) }
+    }
+
+    @Test
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    fun preview() = shot("preview") {
+        // On the background of the sheet it is shown in
+        Surface(color = androidx.compose.material3.BottomSheetDefaults.ContainerColor) { PreviewContent(PreviewState.Ready(gdn.stieglitz.lanistasync.data.Ledger(
+            listOf(SampleData.technogym(0, true, LedgerStatus.PREVIEW), SampleData.day(2, LedgerStatus.PREVIEW)).associateBy { it.id }, SampleData.ledger.weights), 7), debugMode = false, onRun = {}, onClear = {}) }
+    }
+
+    @Test
+    fun overviewBothServices() = shot("overview_both") {
+        val counts = SampleData.report.counts
+        OverviewContent(overview().copy(
+            ledger = SampleData.bothLedger, services = SourceId.entries.associateWith { ServiceState.CONNECTED },
+            report = SampleData.report.copy(ok = false, outcome = SyncOutcome.NETWORK_ERROR, sources = listOf(
+                SourceReport(SourceId.LANISTA, SyncOutcome.SUCCESS, counts?.copy(daysDeleted = 1, daysSkipped = 2)),
+                SourceReport(SourceId.TECHNOGYM, SyncOutcome.NETWORK_ERROR, detail = "timeout"))),
+        ), OverviewActions())
     }
 }

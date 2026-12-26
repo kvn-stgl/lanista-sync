@@ -68,7 +68,7 @@
     <string name="weight_not_found">nicht in Health Connect gefunden</string>
     <string name="recent_title">Zuletzt übertragen</string>
     <string name="show_all">Alle anzeigen</string>
-    <string name="nothing_transferred">Noch nichts übertragen. Unter „Trainings“ kannst du dir vorher ansehen, was übertragen würde.</string>
+    <string name="nothing_transferred">Noch nichts übertragen. In den Einstellungen kannst du vorab ansehen, was übertragen würde.</string>
     <string name="hc_setup_title">Health Connect einrichten</string>
     <string name="hc_unavailable">Health Connect ist auf diesem Gerät nicht verfügbar.</string>
     <string name="hc_update_required">Health Connect muss installiert oder aktualisiert werden.</string>
@@ -112,9 +112,8 @@
     <string name="error_lanista">Lanista meldet: %1$s</string>
 
     <!-- Trainings -->
-    <string name="mode_transferred">Übertragen</string>
-    <string name="mode_preview">Vorschau</string>
-    <string name="empty_trainings">Noch keine Trainings übertragen. Starte in der Übersicht einen Sync oder sieh dir die Vorschau an.</string>
+    <string name="preview">Vorschau</string>
+    <string name="empty_trainings">Noch keine Trainings übertragen. Starte in der Übersicht einen Sync oder sieh dir in den Einstellungen die Vorschau an.</string>
     <string name="preview_title">Was würde übertragen?</string>
     <string name="preview_text">Die Vorschau liest deine Einträge aus den verbundenen Diensten und zeigt, wie sie in Health Connect ankommen würden. Es wird nichts geschrieben.</string>
     <string name="preview_loading">Lese deine Trainings …</string>
@@ -122,9 +121,7 @@
     <string name="preview_reload">Neu laden</string>
     <string name="preview_load">Vorschau laden</string>
     <string name="preview_discard">Verwerfen</string>
-    <string name="volume_moved">%1$s kg bewegt</string>
     <string name="exercise_fallback">Übung %1$s</string>
-    <string name="to_hc">→ Health Connect: %1$s</string>
     <string name="set_n">Satz %1$d</string>
     <string name="in_hc_title">So steht es in Health Connect</string>
     <string name="session_line">%1$s, %2$s (%3$s)</string>
@@ -234,7 +231,7 @@
     <string name="perms_missing">fehlen</string>
     <string name="last_report">Letzter Bericht</string>
     <string name="raw_state">SyncState (roh)</string>
-    <string name="actions_hint">Alle Aktionen betreffen nur dieses Gerät. Die Vorschau sendet nur Lese-Anfragen an die Dienste.</string>
+    <string name="actions_hint">Alle Aktionen betreffen nur dieses Gerät. Die Vorschau sendet nur Lese-Anfragen an die Dienste. Das Ergebnis steht in den Einstellungen unter „Vorschau“.</string>
     <string name="action_preview">Vorschau (Dry Run) ausführen</string>
     <string name="action_sync">Sync jetzt (inkrementell)</string>
     <string name="action_force">Sync erzwingen (alles neu schreiben)</string>
@@ -371,4 +368,32 @@
     <string name="duplicate_both">Beide</string>
     <string name="duplicate_both_sub">Andere Apps zählen das Training dann eventuell doppelt.</string>
     <string name="duplicate_unavailable">Verbinde %1$s, um die anderen Möglichkeiten wählen zu können.</string>
+
+    <!-- Trainings: kinds, filter, values of cardio machines -->
+    <string name="type_mixed">Kraft und Ausdauer</string>
+    <string name="type_endurance">Ausdauer</string>
+    <string name="filter_all">Alle</string>
+    <string name="filter_strength">Kraft</string>
+    <string name="preview_sub">Zeigt, was ein Sync übertragen würde, ohne etwas zu schreiben</string>
+    <string name="state_expanded">Ausgeklappt</string>
+    <string name="state_collapsed">Eingeklappt</string>
+    <string name="metric_duration">Dauer</string>
+    <string name="metric_repetitions">Wiederholungen</string>
+    <string name="metric_distance">Distanz</string>
+    <string name="metric_value">Wert</string>
+    <string name="metric_power">Leistung</string>
+    <string name="metric_heart_rate">Herzfrequenz</string>
+    <string name="metric_cadence">Frequenz</string>
+    <string name="metric_speed">Geschwindigkeit</string>
+    <string name="metric_grade">Steigung</string>
+    <string name="metric_level">Stufe</string>
+    <string name="metric_ascent">Höhenmeter</string>
+    <string name="metric_floors">Stockwerke</string>
+    <string name="metric_energy">Kalorien</string>
+    <string name="metric_moves">MOVEs</string>
+    <string name="metric_max">max. %1$s</string>
+    <plurals name="sessions_count">
+        <item quantity="one">%d Einheit</item>
+        <item quantity="other">%d Einheiten</item>
+    </plurals>
 </resources>

@@ -77,8 +77,6 @@ data class LedgerDay(
 
     /** Orders workouts by day, then by start time */
     val sortKey get() = day + (hc?.start ?: "")
-    val setCount get() = exercises.sumOf { it.sets.size }
-    val volumeKg get() = exercises.sumOf { e -> e.sets.filter { it.unit == "kg" }.sumOf { (it.value ?: 0.0) * (it.count ?: 0) } }
 }
 
 @Serializable
@@ -90,7 +88,9 @@ data class LedgerExercise(
     val sets: List<LedgerSet>,
     /** What a cardio machine measured */
     val metrics: List<LedgerMetric> = emptyList(),
-)
+) {
+    val volumeKg get() = sets.filter { it.unit == "kg" }.sumOf { (it.value ?: 0.0) * (it.count ?: 0) }
+}
 
 /** Summary of one measured value over an exercise. */
 @Serializable
