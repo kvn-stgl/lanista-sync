@@ -2,8 +2,19 @@ package gdn.stieglitz.lanistasync.sync
 
 import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.SourceId
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.FloorsClimbedRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.PowerRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SpeedRecord
+import androidx.health.connect.client.records.StepsCadenceRecord
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.reflect.KClass
 
 /**
  * A service the app reads trainings from. Everything that differs between services lives behind
@@ -64,5 +75,29 @@ fun interface RawWorkout {
 
 /** Both sides of a workout: the records for Health Connect and the entry for the ledger. */
 data class MappedWorkout(val records: DayRecords, val entry: LedgerDay)
+
+/**
+ * Record types a workout can bring besides its session and distances. The names are stored in the
+ * sync state to find the records again: never rename or remove one.
+ */
+object ExtraRecords {
+    val types: Map<String, KClass<out Record>> = mapOf(
+        "session" to ExerciseSessionRecord::class,
+        "kcal" to ActiveCaloriesBurnedRecord::class,
+        "heartRate" to HeartRateRecord::class,
+        "power" to PowerRecord::class,
+        "speed" to SpeedRecord::class,
+        "steps" to StepsCadenceRecord::class,
+        "pedaling" to CyclingPedalingCadenceRecord::class,
+        "elevation" to ElevationGainedRecord::class,
+        "floors" to FloorsClimbedRecord::class,
+    )
+
+    fun ref(r: Record): String =
+        types.entries.first { it.value == r::class }.key + ":" + checkNotNull(r.metadata.clientRecordId)
+
+    fun type(ref: String): KClass<out Record> = types.getValue(ref.substringBefore(':'))
+    fun id(ref: String): String = ref.substringAfter(':')
+}
 
 data class SourceWeight(val id: String, val date: LocalDate, val kg: Double?)

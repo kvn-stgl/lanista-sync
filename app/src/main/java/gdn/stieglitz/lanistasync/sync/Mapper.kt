@@ -4,6 +4,7 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.kilocalories
@@ -39,6 +40,8 @@ data class DayRecords(
     val endurance: Boolean,
     /** Skipped or capped values, for the log and the day detail view */
     val warnings: List<Issue> = emptyList(),
+    /** Anything else, see [ExtraRecords]. Types the user did not allow are left out when writing */
+    val extras: List<Record> = emptyList(),
 )
 
 /**

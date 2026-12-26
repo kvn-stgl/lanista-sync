@@ -36,6 +36,8 @@ data class SyncState(
     val calories: Map<String, String> = emptyMap(),
     /** Workout key -> day, only for sources whose key is not the day itself */
     val dates: Map<String, String> = emptyMap(),
+    /** Workout key -> further records, as "type:clientRecordId" (see ExtraRecords) */
+    val extras: Map<String, List<String>> = emptyMap(),
 ) {
     fun dayOf(key: String): String = dates[key] ?: key
 }

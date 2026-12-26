@@ -53,6 +53,8 @@ data class LedgerDay(
     val issues: List<Issue> = emptyList(),
     /** Estimated active calories, only when enabled in settings */
     val calories: LedgerCalories? = null,
+    /** Further sessions, if the source's workout became more than one (each cardio machine is its own session) */
+    val moreSessions: List<LedgerSession> = emptyList(),
     val source: SourceId = SourceId.LANISTA,
     /** Key of the workout within its source; null if that is the day (always so for Lanista) */
     val key: String? = null,
@@ -73,7 +75,27 @@ data class LedgerExercise(
     /** Health Connect segment type (ExerciseSegment.EXERCISE_SEGMENT_TYPE_*), null for endurance */
     val segment: Int? = null,
     val sets: List<LedgerSet>,
+    /** What a cardio machine measured */
+    val metrics: List<LedgerMetric> = emptyList(),
 )
+
+/** Summary of one measured value over an exercise. */
+@Serializable
+data class LedgerMetric(
+    val kind: MetricKind,
+    /** As the source names it, e.g. W, bpm, rpm, spm, % */
+    val unit: String = "",
+    val avg: Double? = null,
+    val max: Double? = null,
+    /** For values that add up, such as ascent */
+    val total: Double? = null,
+    /** Name in the source, only for [MetricKind.OTHER] */
+    val name: String? = null,
+)
+
+/** Stored by name: never rename an entry. */
+@Serializable
+enum class MetricKind { POWER, HEART_RATE, CADENCE, SPEED, GRADE, LEVEL, ASCENT, FLOORS, ENERGY, MOVES, OTHER }
 
 @Serializable
 data class LedgerSet(
@@ -136,6 +158,10 @@ enum class IssueKind {
     DURATION_CAPPED,
     /** [Issue.value]: the distance in km */
     DISTANCE_IMPLAUSIBLE,
+    /** Incline, level and the like have no Health Connect type and go into the notes */
+    MACHINE_VALUES_IN_NOTES,
+    /** Speed does not match distance and duration, so its unit is in doubt; not transferred */
+    SPEED_IMPLAUSIBLE,
 }
 
 /** Estimate: (MET - 1) x body weight x hours. Not a measurement. */

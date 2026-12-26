@@ -7,6 +7,7 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 ### Changed
 
 - Internal groundwork for more than one training source. Lanista works as before, and existing data is kept as it is.
+- Reading Technogym workouts is prepared, including heart rate, power, cadence, speed, ascent and floors of cardio machines. It cannot be used in the app yet.
 
 ## [0.1.1] - 2026-12-18
 

@@ -73,3 +73,30 @@ Deliberately conservative (assumptions, not measurements):
 - Reading in the background needs `READ_HEALTH_DATA_IN_BACKGROUND`. Without it, the background sync uses the weight last read in the foreground.
 - Health Connect only returns data up to 30 days before permission was first granted.
 - If a watch writes its own calories for the same time range, they may be counted twice.
+
+# Mapping Technogym → Health Connect
+
+Implemented in `sync/TechnogymMapper.kt` (pure functions, tested in `TechnogymTest`). Source data model: [API-TECHNOGYM.md](API-TECHNOGYM.md). Not reachable in the app yet: login and permissions are still missing.
+
+One visit becomes one or more sessions in a row. Each cardio machine is its own session, because Health Connect knows the type only per session; strength exercises that follow each other share one.
+
+| Technogym | Health Connect | `clientRecordId` |
+|---|---|---|
+| cardio machine or strength block | `ExerciseSessionRecord` | `technogym-session-<idCr>-<n>` |
+| `HDistance` | `DistanceRecord` | `technogym-dist-<idCr>-<n>` |
+| `Calories` (sum of the session) | `ActiveCaloriesBurnedRecord` | `technogym-kcal-<idCr>-<n>` |
+| heart rate series | `HeartRateRecord` | `technogym-hr-<idCr>-<n>` |
+| power series | `PowerRecord` | `technogym-power-<idCr>-<n>` |
+| speed series, if it matches distance and duration | `SpeedRecord` | `technogym-speed-<idCr>-<n>` |
+| steps per minute (stepper, treadmill, elliptical) | `StepsCadenceRecord` | `technogym-spm-<idCr>-<n>` |
+| revolutions per minute (bike) | `CyclingPedalingCadenceRecord` | `technogym-rpm-<idCr>-<n>` |
+| ascent (`VDistance`) | `ElevationGainedRecord` | `technogym-ascent-<idCr>-<n>` |
+| floors | `FloorsClimbedRecord` | `technogym-floors-<idCr>-<n>` |
+
+- **No Health Connect type:** incline, level, stroke rate of a rower, turns of an elliptical, load per set. Average and maximum go into the session notes and the ledger.
+- **Only an average, no series:** goes into the notes. The app does not invent a series from it.
+- **Exercise type:** from `equipmentType`: treadmill, stair climber, elliptical, stationary bike, rower, else "other workout".
+- **Times:** `doneOn` is the end of an exercise. A cardio machine starts its duration earlier, everything else when the exercise before it ended. A set lasts 45 s (assumption), counted back from the end of the exercise with the recorded rests in between.
+- **Permissions:** every type besides session and distance is optional. Without write permission it is left out.
+- **No calorie estimate:** the machines report their own.
+- **Workouts the server cannot deliver** are skipped and tried again on the next run.

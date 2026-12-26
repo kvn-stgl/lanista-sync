@@ -77,7 +77,7 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 app/src/main/java/gdn/stieglitz/lanistasync/
 ├── data/        LanistaApi (GraphQL via Ktor), AppStore (DataStore + Keystore),
 │                Ledger (what was transferred), DebugLog
-├── sync/        TrainingSource (one per service, so far LanistaSource), Mapper (Lanista ->
+├── sync/        TrainingSource (one per service: LanistaSource; TechnogymSource, not in use yet), Mapper (Lanista ->
 │                Health Connect, pure functions), SyncEngine, SyncWorker (WorkManager),
 │                HealthConnectGateway
 └── ui/          Jetpack Compose, Material 3: Overview, Trainings, Settings, Debug
@@ -141,7 +141,8 @@ Locally, without these environment variables, `./gradlew assembleRelease` produc
 ## Documentation
 
 - [docs/API.md](docs/API.md): the Lanista interface used, data model, open questions.
-- [docs/MAPPING.md](docs/MAPPING.md): how Lanista data is mapped to Health Connect.
+- [docs/API-TECHNOGYM.md](docs/API-TECHNOGYM.md): the Technogym interface, prepared but not in use yet.
+- [docs/MAPPING.md](docs/MAPPING.md): how Lanista and Technogym data is mapped to Health Connect.
 - [AGENTS.md](AGENTS.md): conventions for coding agents and contributors.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
 - [PLAY.md](PLAY.md): Google Play Console setup, kept for later (the app is on GitHub only for now).

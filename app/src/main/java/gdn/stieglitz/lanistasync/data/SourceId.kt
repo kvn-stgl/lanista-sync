@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class SourceId {
     LANISTA,
-    /** Known to storage and engine, not connected yet: there is no TrainingSource for it */
+    /** The source exists (TechnogymSource) but is not wired up yet: login and permissions are still missing in the UI */
     TECHNOGYM;
 
     /** Preference key for data that is kept per source. */

@@ -6,4 +6,5 @@ theme: jekyll-theme-primer
 # Internal docs stay readable on GitHub but are not published as pages
 exclude:
   - API.md
+  - API-TECHNOGYM.md
   - MAPPING.md

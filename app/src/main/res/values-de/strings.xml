@@ -158,6 +158,8 @@
     <string name="issue_duration_assumed">Echte Satzdauer (Lanista speichert keine; %1$s angenommen)</string>
     <string name="issue_duration_capped">Satz %1$s: Dauer auf %2$s begrenzt (Lanista: %3$s)</string>
     <string name="issue_distance_implausible">Satz %1$s: Distanz %2$s km unplausibel, nicht übertragen</string>
+    <string name="issue_machine_values_in_notes">Steigung, Widerstandsstufe und ähnliche Gerätewerte (stehen in den Notizen)</string>
+    <string name="issue_speed_implausible">Geschwindigkeit (passt nicht zu Strecke und Dauer, nicht übertragen)</string>
 
     <!-- Health Connect types -->
     <string name="type_strength">Krafttraining</string>

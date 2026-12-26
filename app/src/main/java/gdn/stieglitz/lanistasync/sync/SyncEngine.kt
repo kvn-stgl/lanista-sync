@@ -27,6 +27,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.reflect.KClass
 
 /** What the engine and the sources need to store and read; replaced by a fake in tests. */
 interface SyncStorage {
@@ -137,14 +138,22 @@ class SyncEngine(
         if (weights.isNotEmpty()) health.delete(WeightRecord::class, weights)
         val keepKcal = kcal.isNotEmpty() && !health.canWrite(ActiveCaloriesBurnedRecord::class)
         if (kcal.isNotEmpty() && !keepKcal) health.delete(ActiveCaloriesBurnedRecord::class, kcal)
-        storage.saveSyncState(source.id, if (keepKcal) SyncState(calories = state.calories, dates = state.dates.filterKeys { it in state.calories }) else SyncState())
+        val (extras, keptExtras) = state.extras.mapValues { (_, refs) -> refs.partition { health.canWrite(ExtraRecords.type(it)) } }
+            .let { split -> split.values.flatMap { it.first } to split.mapValues { it.value.second }.filterValues { it.isNotEmpty() } }
+        deleteExtras(extras)
+        val keptCalories = if (keepKcal) state.calories else emptyMap()
+        storage.saveSyncState(source.id, SyncState(calories = keptCalories, extras = keptExtras,
+            dates = state.dates.filterKeys { it in keptCalories || it in keptExtras }))
         val rest = storage.ledger().without(source.id)
         storage.saveLedger(if (rest.days.isEmpty() && rest.weights.isEmpty()) Ledger() else rest)
-        val n = sessions.size + distances.size + weights.size + if (keepKcal) 0 else kcal.size
+        val n = sessions.size + distances.size + weights.size + extras.size + if (keepKcal) 0 else kcal.size
         debug.log(DebugCategory.HEALTH, "${source.id}: reset, deleted $n own records" +
-            if (keepKcal) ", kept ${kcal.size} calorie records (no write permission)" else "")
+            if (keepKcal || keptExtras.isNotEmpty()) ", kept ${keptCalories.size + keptExtras.values.sumOf { it.size }} (no write permission)" else "")
         return n
     }
+
+    private suspend fun deleteExtras(refs: List<String>) = refs.groupBy(ExtraRecords::type, ExtraRecords::id)
+        .forEach { (type, ids) -> health.delete(type, ids) }
 
     /** null if the user is not logged in to this source. */
     private suspend fun runSource(
@@ -243,6 +252,20 @@ class SyncEngine(
             }
             return entry
         }
+        // Heart rate, power and so on are optional: without permission they are left out, not an error
+        val newExtras = state.extras.toMutableMap()
+        val deleteExtras = mutableListOf<String>()
+        val writable = mutableMapOf<KClass<out Record>, Boolean>()
+        suspend fun canWrite(type: KClass<out Record>) = writable.getOrPut(type) { health.canWrite(type) }
+
+        /** Deletes the workout's extra records except [keep]; those without write permission stay in the state for later. */
+        suspend fun replaceExtras(key: String, keep: List<String> = emptyList()) {
+            val (gone, stuck) = (state.extras[key].orEmpty() - keep.toSet()).partition { canWrite(ExtraRecords.type(it)) }
+            deleteExtras += gone
+            if ((keep + stuck).isEmpty()) newExtras.remove(key) else newExtras[key] = keep + stuck
+        }
+        if (!dryRun) state.extras.keys.filter { it !in state.days && it !in workouts }.forEach { replaceExtras(it) }
+
         var written = 0
         var unchanged = 0
         var skipped = 0
@@ -278,6 +301,7 @@ class SyncEngine(
                 debug.log(DebugCategory.ENGINE, "$key: overview reports training, details are empty")
                 if (key in state.days) deleteSessions += source.sessionId(key)
                 dropCalories(key, "workout empty")
+                replaceExtras(key)
                 deleteDistances += oldDist
                 newDays.remove(key); newDistances.remove(key)
                 ledgerDays[inLedger(key)]?.let { ledgerDays[inLedger(key)] = it.copy(status = LedgerStatus.DELETED, syncedAtMs = now) }
@@ -299,6 +323,9 @@ class SyncEngine(
             if (dryRun) { previewDays[inLedger(key)] = entry; written++; continue }
             upserts += records.session
             upserts += records.distances
+            val extras = records.extras.filter { canWrite(it::class) }
+            upserts += extras
+            replaceExtras(key, keep = extras.map(ExtraRecords::ref))
             val distIds = records.distances.map { it.metadata.clientRecordId!! }
             deleteDistances += oldDist - distIds.toSet()
             newDays[key] = sig
@@ -317,6 +344,7 @@ class SyncEngine(
             debug.log(DebugCategory.ENGINE, "$key: no longer in ${source.id}, deleting")
             deleteSessions += source.sessionId(key)
             dropCalories(key, "deleted in ${source.id}")
+            replaceExtras(key)
             deleteDistances += state.distanceIds[key].orEmpty()
             newDays.remove(key); newDistances.remove(key)
             ledgerDays[inLedger(key)]?.let { ledgerDays[inLedger(key)] = it.copy(status = LedgerStatus.DELETED, syncedAtMs = now) }
@@ -374,11 +402,12 @@ class SyncEngine(
         if (deleteDistances.isNotEmpty()) health.delete(DistanceRecord::class, deleteDistances)
         if (deleteWeights.isNotEmpty()) health.delete(WeightRecord::class, deleteWeights)
         if (deleteCalories.isNotEmpty()) health.delete(ActiveCaloriesBurnedRecord::class, deleteCalories)
-        val allDeletes = deleteSessions + deleteDistances + deleteWeights + deleteCalories
+        deleteExtras(deleteExtras)
+        val allDeletes = deleteSessions + deleteDistances + deleteWeights + deleteCalories + deleteExtras
         if (allDeletes.isNotEmpty()) debug.log(DebugCategory.HEALTH, "deleteRecords: ${allDeletes.size} Records", allDeletes.joinToString("\n"))
-        // A date is needed as long as the workout or its calorie record (kept without write permission) is remembered
-        val dates = newDates.filterKeys { it in newDays || it in newCalories }
-        storage.saveSyncState(source.id, SyncState(newDays, newDistances, newWeights, newCalories, dates))
+        // A date is needed as long as the workout or a record of it (kept without write permission) is remembered
+        val dates = newDates.filterKeys { it in newDays || it in newCalories || it in newExtras }
+        storage.saveSyncState(source.id, SyncState(newDays, newDistances, newWeights, newCalories, dates, newExtras))
         // Another source may still have to rewrite its old entries: leave the version for it then
         val current = oldLedger.version >= Ledger.CURRENT_VERSION || oldLedger.days.values.all { it.source == source.id }
         storage.saveLedger(Ledger(ledgerDays, ledgerWeights, if (current) Ledger.CURRENT_VERSION else oldLedger.version))
