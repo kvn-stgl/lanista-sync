@@ -4,6 +4,8 @@ All notable changes to Gym Sync. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Added
 
 - Training details show a graph of heart rate, power, cadence, speed, incline and level of a cardio machine, with average and maximum. Touch it to see time and value. For trainings already transferred, the next sync adds it within the sync period.
@@ -63,7 +65,8 @@ All notable changes to Gym Sync. The format follows [Keep a Changelog](https://k
 ### Changed
 
 
-[Unreleased]: https://github.com/kvn-stgl/lanista-sync/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kvn-stgl/lanista-sync/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kvn-stgl/lanista-sync/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/kvn-stgl/lanista-sync/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/kvn-stgl/lanista-sync/releases/tag/v0.1.0

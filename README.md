@@ -16,7 +16,7 @@
 
 > Unofficial personal project, not affiliated with Lanista or Technogym. The app uses the same interfaces as their apps, and only for your own accounts. If one of them changes its app, the sync may break without warning.
 
-> Status: v0.2, available as a signed APK on [GitHub Releases](https://github.com/kvn-stgl/lanista-sync/releases/latest). See [CHANGELOG.md](CHANGELOG.md).
+> Status: v0.3, available as a signed APK on [GitHub Releases](https://github.com/kvn-stgl/lanista-sync/releases/latest). See [CHANGELOG.md](CHANGELOG.md).
 
 <p>
   <img src="app/src/test/screenshots/overview_light.png" width="240" alt="Overview with sync status and recent trainings">
