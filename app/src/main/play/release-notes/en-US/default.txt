@@ -1,5 +1,4 @@
-• Lanista Sync is now Gym Sync and installs as a new app. Remove the old app's data from Health Connect first, or trainings will be in there twice (steps in the README)
-• New: Technogym, including what cardio machines measure (not yet tried with a real account)
-• Trainings that both services have arrive only once
-• Filter for strength and endurance, more details per training
-• The preview is now in the settings
+• New: graphs for Technogym cardio machines. The details of a training show the course of heart rate, power, cadence, speed, incline and level, depending on what the machine records
+• Tap or drag on the graph to see time and value
+• Trainings already transferred within the sync period get their graph with the next sync
+• Technogym has not been tried with a real account yet

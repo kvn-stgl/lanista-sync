@@ -102,7 +102,7 @@ class TechnogymSource(private val api: TechnogymApi, private val storage: SyncSt
             return RawWorkout { zone, now ->
                 // Try again for a while, but not for ever if the log of this machine is simply broken
                 val recent = LocalDate.parse(item.day) > Instant.ofEpochMilli(now).atZone(zone).toLocalDate().minusDays(RETRY_LOG_DAYS)
-                TechnogymMapper.map(item, workout, logs, zone, now)?.copy(incomplete = failed && recent)
+                TechnogymMapper.map(item, workout, logs, zone, now)?.copy(incomplete = failed && recent, partial = failed)
             }
         }
 

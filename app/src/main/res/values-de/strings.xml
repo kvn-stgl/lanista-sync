@@ -401,4 +401,12 @@
     <string name="old_app_title">Lanista Sync ist noch installiert</string>
     <string name="old_app_text">Gym Sync ist der Nachfolger und pausiert, bis Lanista Sync weg ist, sonst stehen deine Trainings doppelt in Health Connect. Entferne zuerst die Daten von Lanista Sync aus Health Connect und deinstalliere es dann.</string>
     <string name="old_app_steps">Anleitung öffnen</string>
+
+    <!-- Graph of what a cardio machine measured -->
+    <string name="metric_avg">Ø %1$s</string>
+    <string name="chart_point">%1$s: %2$s</string>
+    <string name="chart_gap">kein Messwert</string>
+    <string name="chart_description">Graph: %1$s über %2$s</string>
+    <string name="chart_highest">höchster Wert %1$s bei %2$s</string>
+    <string name="chart_lowest">niedrigster Wert %1$s</string>
 </resources>

@@ -1,5 +1,4 @@
-• Lanista Sync heißt jetzt Gym Sync und wird als neue App installiert. Entferne vorher die Daten der alten App aus Health Connect, sonst stehen Trainings doppelt drin (Anleitung in der README)
-• Neu: Technogym, auch mit Messwerten der Ausdauergeräte (noch nicht mit einem echten Konto erprobt)
-• Trainings, die beide Dienste haben, kommen nur einmal an
-• Filter für Kraft und Ausdauer, mehr Details je Training
-• Die Vorschau ist jetzt in den Einstellungen
+• Neu: Graphen für Ausdauergeräte von Technogym. In den Details eines Trainings siehst du den Verlauf von Herzfrequenz, Leistung, Frequenz, Geschwindigkeit, Steigung und Stufe, je nachdem, was das Gerät aufzeichnet
+• Tippe oder ziehe über den Graphen, um Zeit und Wert zu sehen
+• Schon übertragene Trainings im eingestellten Zeitraum bekommen ihren Graphen beim nächsten Sync
+• Technogym ist noch nicht mit einem echten Konto erprobt

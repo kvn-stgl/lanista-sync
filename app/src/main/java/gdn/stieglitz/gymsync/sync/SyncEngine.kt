@@ -443,14 +443,27 @@ class SyncEngine(
             fetched++
             done += key
             debug.log(DebugCategory.ENGINE, "$key: ${if (state.days[key] == null) "new" else "changed"} (old=${state.days[key]}, new=$sig)")
+            /** An upgrade forces only this run, so what it could not do must look changed on the next one */
+            fun retryAfterUpgrade() {
+                if (!upgrade) return
+                if (key in newDays) newDays[key] = "$sig (incomplete)"
+                if (key in newHeld) newHeld[key] = "$sig (incomplete)"
+            }
             val raw = session.fetch(item)
             // One broken workout must not block all others: skip it and leave its state untouched
             val mapped = try {
                 raw.map(zone, now)
             } catch (e: IllegalArgumentException) {
+                retryAfterUpgrade()
                 skipped++; debug.log(DebugCategory.ENGINE, "$key: skipped, data cannot be mapped", e.message, error = true); continue
             } catch (e: IllegalStateException) {
+                retryAfterUpgrade()
                 skipped++; debug.log(DebugCategory.ENGINE, "$key: skipped, data cannot be mapped", e.message, error = true); continue
+            }
+            if (upgrade && mapped?.partial == true && key in state.days) {
+                // What is there is more than what would replace it
+                retryAfterUpgrade()
+                skipped++; debug.log(DebugCategory.ENGINE, "$key: not rewritten yet, part of the data could not be read", error = true); continue
             }
             val records = mapped?.records
             records?.warnings?.forEach { debug.log(DebugCategory.ENGINE, "$key: $it", error = true) }

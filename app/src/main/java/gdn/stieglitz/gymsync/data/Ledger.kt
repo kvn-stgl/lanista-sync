@@ -31,8 +31,15 @@ data class Ledger(
     val outdated: Set<SourceId> = emptySet(),
 ) {
     /** As [outdated], also for a file written before the current version. */
-    fun outdatedSources(): Set<SourceId> =
-        if (version < CURRENT_VERSION) days.values.map { it.source }.toSet() else outdated
+    fun outdatedSources(): Set<SourceId> {
+        val present = days.values.map { it.source }.toSet()
+        return when {
+            version < 2 -> present
+            // Version 3 added the curves, which only Technogym has
+            version < 3 -> outdated + (present intersect setOf(SourceId.TECHNOGYM))
+            else -> outdated
+        }
+    }
 
     /** Everything except the entries of one source. */
     fun without(source: SourceId): Ledger =
@@ -40,7 +47,7 @@ data class Ledger(
             version = CURRENT_VERSION, outdated = outdatedSources() - source)
 
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 }
 
@@ -104,6 +111,16 @@ data class LedgerMetric(
     val total: Double? = null,
     /** Name in the source, only for [MetricKind.OTHER] */
     val name: String? = null,
+    /** null if the machine only gave a summary */
+    val curve: LedgerCurve? = null,
+)
+
+/** How a value went over an exercise, reduced to what a graph can show. */
+@Serializable
+data class LedgerCurve(
+    val seconds: Long,
+    /** Averages of equally long parts of the exercise; null where nothing was measured */
+    val values: List<Double?>,
 )
 
 /** Stored by name: never rename an entry. */

@@ -17,6 +17,10 @@ import gdn.stieglitz.gymsync.data.DebugCategory
 import gdn.stieglitz.gymsync.data.DebugSink
 import gdn.stieglitz.gymsync.data.IssueKind
 import gdn.stieglitz.gymsync.data.LanistaApi
+import gdn.stieglitz.gymsync.data.Ledger
+import gdn.stieglitz.gymsync.data.LedgerCurve
+import gdn.stieglitz.gymsync.data.LedgerDay
+import gdn.stieglitz.gymsync.data.LedgerStatus
 import gdn.stieglitz.gymsync.data.MetricKind
 import gdn.stieglitz.gymsync.data.Redact
 import gdn.stieglitz.gymsync.data.SourceId
@@ -372,6 +376,92 @@ class TechnogymTest {
         listOf("me@example.org", "p\\\"w", "p\"w", "tok|a", "tok1", "Secretname").forEach { assertFalse(it, it in log) }
         assertEquals("Bearer REDACTED", Redact.text("Bearer ab|c+d/e=="))
         assertFalse("p\"w" in TechnogymCredentials("me", "p\"w").toString())
+    }
+
+    @Test fun `curves are stored with the metrics and break where the strap lost contact`() = runTest {
+        stepper()
+        engine.run(30)
+        val metrics = storage.ledger.days.getValue("TECHNOGYM/7").exercises.single().metrics.associateBy { it.kind }
+        val power = metrics.getValue(MetricKind.POWER).curve!!
+        assertEquals(600L, power.seconds)
+        assertEquals(List(60) { 100.0 } + List(60) { 200.0 }, power.values)
+        val hr = metrics.getValue(MetricKind.HEART_RATE).curve!!.values
+        assertEquals(110.0, hr.first()!!, 0.0)
+        assertTrue(hr.subList(1, 60).all { it == null })
+        assertTrue(hr.drop(60).all { it == 150.0 })
+        assertNull(metrics.getValue(MetricKind.OTHER).curve)
+        // The curve survives the file
+        val ledger = LanistaApi.json.decodeFromString<Ledger>(LanistaApi.json.encodeToString(storage.ledger))
+        assertEquals(storage.ledger, ledger)
+    }
+
+    @Test fun `a curve keeps the peak and leaves out implausible readings`() {
+        val r = (0 until 1200).map { Reading(it.toDouble(), if (it == 605) 400.0 else if (it in 300..329) 65535.0 else 100.0) }
+        val c = TechnogymMapper.curve(r, 1200, 0.0..3000.0, emptyList())!!.values
+        assertEquals(120, c.size)
+        assertEquals(400.0, c[60]!!, 0.0)
+        assertEquals(listOf(100.0, null, null, null, 100.0), c.subList(29, 34))
+        assertNull("one reading is no course", TechnogymMapper.curve(r.take(1), 1200, null, emptyList()))
+        assertEquals("one point per second at most", 5, TechnogymMapper.curve(r, 5, null, emptyList())!!.values.size)
+    }
+
+    @Test fun `after the update workouts are written once more to get their curves`() = runTest {
+        stepper()
+        engine.run(30)
+        val old = storage.ledger.days.mapValues { (_, d) -> d.copy(exercises = d.exercises.map { e -> e.copy(metrics = e.metrics.map { it.copy(curve = null) }) }) }
+        storage.ledger = Ledger(old, version = 2)
+        assertEquals(1, engine.run(30).total!!.daysWritten)
+        assertNotNull(storage.ledger.days.getValue("TECHNOGYM/7").exercises.single().metrics.first { it.kind == MetricKind.POWER }.curve)
+        assertEquals(0, engine.run(30).total!!.daysWritten)
+    }
+
+    @Test fun `what fails during the update is tried again, and nothing gets lost meanwhile`() = runTest {
+        stepper()
+        for ((path, day) in listOf("GetPerformedWorkoutSessionByIdCr" to 20261215, "CardioLog" to 20261201)) {
+            storage.ledger = Ledger(); storage.states.clear(); server.failing.clear()
+            // Older than the days on which a missing log is tried again anyway
+            server.workouts[7] = FakeTechnogym.Workout(day, "2026-12-15 09:00:00 +01:00", server.workouts.getValue(7).exercises)
+            engine.run(30)
+            val before = storage.ledger.days
+            storage.ledger = Ledger(before, version = 2)
+            server.failing[path] = HttpStatusCode.InternalServerError to ""
+            assertEquals(path, 0, engine.run(30).total!!.daysWritten)
+            assertEquals(path, before, storage.ledger.days)
+            server.failing.clear()
+            assertEquals(path, 1, engine.run(30).total!!.daysWritten)
+            assertEquals(path, 0, engine.run(30).total!!.daysWritten)
+        }
+    }
+
+    @Test fun `the speed curve has the unit of the summary or is left out`() = runTest {
+        server.logs["a1"] = FakeTechnogym.log(listOf("Speed"), listOf(listOf(0, 10), listOf(1800, 10)))
+        suspend fun curve(vararg p: Pair<String, Number>): LedgerCurve? {
+            server.workouts[1] = FakeTechnogym.Workout(20261215, "2026-12-15 09:00:00 +01:00", listOf(
+                FakeTechnogym.cardio("Run", "2026-12-15 10:00:00 +01:00", "a1", "Duration" to 3600, *p)))
+            engine.run(30, force = true)
+            return storage.ledger.days.getValue("TECHNOGYM/1").exercises.single().metrics.single { it.kind == MetricKind.SPEED }.curve
+        }
+        assertEquals(10.0, curve("AvgSpeed" to 10.1)!!.values.first()!!, 0.0)
+        assertEquals("miles", 6.2, curve("AvgSpeed" to 6.2)!!.values.first()!!, 0.0)
+        assertNull("metres per second", curve("AvgSpeed" to 36))
+        assertNotNull(curve("HDistance" to 10_000))
+        assertNull(curve("HDistance" to 2_800))
+        assertNull("nothing to compare with", curve())
+    }
+
+    @Test fun `heart rate from the channel is not cut by the unusable list`() = runTest {
+        stepper()
+        server.logs["a1"] = FakeTechnogym.log(listOf("Hr", "Power"), listOf(listOf(0, 120, 100), listOf(300, 130, 65535)), hr = (0..599 step 5).map { it to -1 })
+        engine.run(30)
+        val metrics = storage.ledger.days.getValue("TECHNOGYM/7").exercises.single().metrics.associateBy { it.kind }
+        assertEquals(List(60) { 120.0 } + List(60) { 130.0 }, metrics.getValue(MetricKind.HEART_RATE).curve!!.values)
+        assertEquals("not the faulty reading", 100.0, metrics.getValue(MetricKind.POWER).max!!, 0.0)
+    }
+
+    @Test fun `Lanista has no curves and is not rewritten for them`() {
+        val days = SourceId.entries.map { LedgerDay("2026-12-15", LedgerStatus.SYNCED, 0, emptyList(), source = it) }.associateBy { it.id }
+        assertEquals(setOf(SourceId.TECHNOGYM), Ledger(days, version = 2).outdatedSources())
+        assertEquals(SourceId.entries.toSet(), Ledger(days, version = 1).outdatedSources())
     }
 
     @Test fun `averages are weighted by time and ignore standstill`() {

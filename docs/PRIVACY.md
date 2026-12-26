@@ -64,7 +64,7 @@ In its private storage, Gym Sync keeps:
 - the encrypted Lanista login token;
 - the encrypted Technogym email address and password, if you connect Technogym;
 - your settings (sync period, appearance, calorie estimate on or off);
-- a record of the transferred trainings (exercises, sets, averages of the machine values and how they were written to Health Connect), to detect changes in the services and to show you what was transferred;
+- a record of the transferred trainings (exercises, sets, averages and the course over time of the machine values, such as heart rate, and how they were written to Health Connect), to detect changes in the services and to show you what was transferred;
 - the last body weight read from Health Connect, for the calorie estimate during the automatic sync;
 - a diagnostic log of at most the last 1,000 events and at most 1 MB (requests to the services and sync decisions), with passwords and tokens removed. You can view it in developer mode.
 

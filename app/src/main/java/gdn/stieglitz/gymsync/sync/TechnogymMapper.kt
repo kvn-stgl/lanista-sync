@@ -20,6 +20,7 @@ import androidx.health.connect.client.units.meters
 import androidx.health.connect.client.units.watts
 import gdn.stieglitz.gymsync.data.Issue
 import gdn.stieglitz.gymsync.data.IssueKind
+import gdn.stieglitz.gymsync.data.LedgerCurve
 import gdn.stieglitz.gymsync.data.LedgerDay
 import gdn.stieglitz.gymsync.data.LedgerExercise
 import gdn.stieglitz.gymsync.data.LedgerMetric
@@ -225,6 +226,60 @@ object TechnogymMapper {
         return METRICS.first { it.kind == kind }.channels.firstNotNullOfOrNull { c -> log.series(c).ifEmpty { null } }.orEmpty().filter { it.t < d.seconds }
     }
 
+    /** What is plausible, in Health Connect and as a curve. Other values count as not measured. */
+    private val RANGES = mapOf(MetricKind.HEART_RATE to 1.0..300.0, MetricKind.POWER to 0.0..3000.0, MetricKind.CADENCE to 0.0..400.0, MetricKind.SPEED to 0.0..150.0)
+
+    private fun curve(d: Done, kind: MetricKind, readings: List<Reading>): LedgerCurve? {
+        // Only the heart rate list knows lost contacts, not the channel used in its place
+        val lost = d.log?.takeIf { kind == MetricKind.HEART_RATE && it.heartRate().isNotEmpty() }?.heartRateLost().orEmpty()
+        return curve(readings, d.seconds, RANGES[kind], lost)
+    }
+
+    /**
+     * The speed channel in the unit of the summary. Its own unit is not documented, so it must agree
+     * with the average shown, as it is or from km/h to miles, or else with distance and duration.
+     * Empty if it does not: a graph with a wrong unit is worse than none.
+     */
+    private fun speedAsShown(d: Done, readings: List<Reading>, shownAvg: Double?, unit: String): List<Reading> {
+        val raw = listOfNotNull(average(readings, d.seconds, zeroCounts = true), average(readings, d.seconds, zeroCounts = false))
+        fun fits(expected: Double, factor: Double, tolerance: Double) = raw.any { abs(it * factor - expected) <= tolerance * expected }
+        if (shownAvg != null) {
+            val factor = listOf(1.0, MILES_PER_KM).firstOrNull { fits(shownAvg, it, 0.15) } ?: return emptyList()
+            return readings.map { it.copy(value = it.value * factor) }
+        }
+        val meters = d.value("HDistance") ?: return emptyList()
+        return if (unit == "km/h" && fits(meters / d.seconds * 3.6, 1.0, 0.3)) readings else emptyList()
+    }
+
+    /**
+     * Time-weighted averages of up to [CURVE_POINTS] equal parts. The highest reading replaces the
+     * average of its part, so the peak of the graph is the maximum. null if there is no course to show.
+     */
+    internal fun curve(readings: List<Reading>, seconds: Long, range: ClosedFloatingPointRange<Double>?, lost: List<Double>): LedgerCurve? {
+        fun plausible(r: Reading) = range == null || r.value in range
+        val known = readings.filter { plausible(it) && it.t < seconds }
+        if (known.size < 2 || seconds < 2) return null
+        val n = minOf(CURVE_POINTS.toLong(), seconds).toInt()
+        val width = seconds.toDouble() / n
+        val sums = DoubleArray(n)
+        val times = DoubleArray(n)
+        // A reading ends with the next one, also with an implausible one or a lost contact
+        val ends = (readings.map { it.t } + lost + seconds.toDouble()).sorted()
+        var e = 0
+        for (r in known) {
+            while (ends[e] <= r.t) e++
+            val end = minOf(ends[e], seconds.toDouble())
+            for (i in (r.t / width).toInt().coerceAtMost(n - 1)..(end / width).toInt().coerceAtMost(n - 1)) {
+                val held = minOf(end, (i + 1) * width) - maxOf(r.t, i * width)
+                if (held > 0) { sums[i] += r.value * held; times[i] += held }
+            }
+        }
+        val values = MutableList(n) { i -> if (times[i] > 0) sums[i] / times[i] else null }
+        val peak = known.maxBy { it.value }
+        values[(peak.t / width).toInt().coerceAtMost(n - 1)] = peak.value
+        return LedgerCurve(seconds, values.map { v -> v?.let { (it * 10).roundToLong() / 10.0 } })
+    }
+
     /** Time-weighted, because a reading holds until the next one. */
     internal fun average(readings: List<Reading>, seconds: Long, zeroCounts: Boolean): Double? {
         var sum = 0.0
@@ -248,8 +303,10 @@ object TechnogymMapper {
             val readings = series(d, m.kind)
             val avg = m.channels.firstNotNullOfOrNull { shown("Avg$it") ?: shown("Average$it") ?: shown(it) }
             val max = m.channels.firstNotNullOfOrNull { shown("Max$it") }
-            val avgValue = avg?.first ?: average(readings, d.seconds, m.kind in ZERO_COUNTS)
-            val maxValue = max?.first ?: readings.maxOfOrNull { it.value }
+            // What is implausible for the curve must not decide the average or the maximum either
+            val plausible = readings.filter { r -> RANGES[m.kind]?.let { r.value in it } != false }
+            val avgValue = avg?.first ?: average(plausible, d.seconds, m.kind in ZERO_COUNTS)
+            val maxValue = max?.first ?: plausible.maxOfOrNull { it.value }
             if (avgValue == null && maxValue == null) return@mapNotNull null
             val unit = when (m.kind) {
                 MetricKind.POWER -> "W"
@@ -259,7 +316,8 @@ object TechnogymMapper {
                 MetricKind.GRADE -> "%"
                 else -> ""
             }
-            LedgerMetric(m.kind, unit, avgValue, maxValue)
+            LedgerMetric(m.kind, unit, avgValue, maxValue,
+                curve = (if (m.kind == MetricKind.SPEED) speedAsShown(d, plausible, avg?.first, unit) else readings).let { curve(d, m.kind, it) })
         }
         val totals = TOTALS.mapNotNull { (name, kind) ->
             val fromLog = d.log?.series(name)?.lastOrNull()?.value
@@ -326,16 +384,16 @@ object TechnogymMapper {
             if (cardio == null) return@buildList
 
             fun at(r: Reading): Instant = cardio.at(r)
-            fun readings(kind: MetricKind, range: ClosedFloatingPointRange<Double>) =
-                series(cardio, kind).filter { it.value in range && at(it) >= start && at(it) < end }
+            fun readings(kind: MetricKind) =
+                series(cardio, kind).filter { it.value in RANGES.getValue(kind) && at(it) >= start && at(it) < end }
 
-            readings(MetricKind.HEART_RATE, 1.0..300.0).ifEmpty { null }?.let { r ->
+            readings(MetricKind.HEART_RATE).ifEmpty { null }?.let { r ->
                 add(HeartRateRecord(start, startOffset, end, endOffset, r.map { HeartRateRecord.Sample(at(it), it.value.roundToLong()) }, meta(recordIds("hr"))))
             }
-            readings(MetricKind.POWER, 0.0..3000.0).ifEmpty { null }?.let { r ->
+            readings(MetricKind.POWER).ifEmpty { null }?.let { r ->
                 add(PowerRecord(start, startOffset, end, endOffset, r.map { PowerRecord.Sample(at(it), it.value.watts) }, meta(recordIds("power"))))
             }
-            readings(MetricKind.CADENCE, 0.0..400.0).ifEmpty { null }?.let { r ->
+            readings(MetricKind.CADENCE).ifEmpty { null }?.let { r ->
                 when (machine) {
                     Machine.BIKE -> add(CyclingPedalingCadenceRecord(start, startOffset, end, endOffset,
                         r.map { CyclingPedalingCadenceRecord.Sample(at(it), it.value) }, meta(recordIds("rpm"))))
@@ -344,7 +402,7 @@ object TechnogymMapper {
                     else -> Unit // strokes of a rower: no Health Connect type
                 }
             }
-            readings(MetricKind.SPEED, 0.0..150.0).ifEmpty { null }?.let { r ->
+            readings(MetricKind.SPEED).ifEmpty { null }?.let { r ->
                 if (speedFits(r, cardio.seconds)) add(SpeedRecord(start, startOffset, end, endOffset,
                     r.map { SpeedRecord.Sample(at(it), it.value.kilometersPerHour) }, meta(recordIds("speed"))))
                 else warnings += Issue(IssueKind.SPEED_IMPLAUSIBLE, cardio.performed.id)
@@ -422,6 +480,9 @@ object TechnogymMapper {
 
     private fun iso(t: Instant, zone: ZoneId) = t.atZone(zone).toOffsetDateTime().toString()
 
+    /** Enough for the width of a phone, and little in the ledger */
+    private const val CURVE_POINTS = 120
+    private const val MILES_PER_KM = 0.621371
     private const val NOTES_MAX = 1000
     private const val MAX_KCAL = 10_000.0
     private const val MAX_ASCENT = 10_000.0
