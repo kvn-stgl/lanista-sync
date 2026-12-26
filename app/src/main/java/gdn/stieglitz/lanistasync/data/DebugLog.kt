@@ -82,7 +82,7 @@ class DebugLog(private val file: File) : DebugSink {
 /** Redacts JWTs, bearer headers and password/token fields in log text. */
 object Redact {
     private val jwt = Regex("""eyJ[\w-]+\.[\w-]+\.[\w-]+""")
-    private val bearer = Regex("""(?i)bearer\s+[\w.-]+""")
+    private val bearer = Regex("""(?i)bearer\s+[^\s"',;]+""") // Technogym tokens contain | + / =
     // Whole JSON string including escapes (\" and \\); otherwise redaction would stop at the first \" in a password
     private val secretField = Regex(""""(password|token)"\s*:\s*"(?:[^"\\]|\\.)*"""")
 

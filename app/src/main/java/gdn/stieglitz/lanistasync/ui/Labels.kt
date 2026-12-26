@@ -65,6 +65,8 @@ fun issueText(issue: Issue): String = when (issue.kind) {
     IssueKind.DURATION_ASSUMED -> stringResource(R.string.issue_duration_assumed, "${Mapper.DEFAULT_SET_SECONDS} s")
     IssueKind.DURATION_CAPPED -> stringResource(R.string.issue_duration_capped, issue.setId.orEmpty(),
         "${Mapper.MAX_SET_SECONDS / 3600} h", issue.value.orEmpty())
+    IssueKind.MACHINE_VALUES_IN_NOTES -> stringResource(R.string.issue_machine_values_in_notes)
+    IssueKind.SPEED_IMPLAUSIBLE -> stringResource(R.string.issue_speed_implausible)
     IssueKind.DISTANCE_IMPLAUSIBLE -> stringResource(R.string.issue_distance_implausible, issue.setId.orEmpty(),
         Fmt.num(issue.value?.toDoubleOrNull()))
 }

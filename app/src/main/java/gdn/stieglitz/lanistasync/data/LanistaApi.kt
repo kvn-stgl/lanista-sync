@@ -143,7 +143,8 @@ class LanistaApi(
 }
 
 open class LanistaException(message: String) : Exception(message)
-class AuthExpiredException(message: String) : LanistaException(message)
+/** A source rejected the login; the stored login is dropped and the user has to log in again. */
+open class AuthExpiredException(message: String) : LanistaException(message)
 
 @Serializable
 data class GqlRequest(val operationName: String, val query: String, val variables: JsonObject)

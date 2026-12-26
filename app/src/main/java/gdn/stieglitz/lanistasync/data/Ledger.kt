@@ -8,23 +8,37 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
 
 /**
- * User-visible record of what went from Lanista to Health Connect.
+ * User-visible record of what went from the training sources to Health Connect.
  * Updated on every sync and shown in the app under "Trainings".
  */
 @Serializable
 data class Ledger(
+    /** By [LedgerDay.id]; the same day can appear once per workout and source */
     val days: Map<String, LedgerDay> = emptyMap(),
+    /** By [LedgerWeight.ledgerId] */
     val weights: Map<String, LedgerWeight> = emptyMap(),
     /**
      * Schema version. Files without it come from 0.1 and hold German display text instead of codes;
      * the engine rewrites the sync window once when it sees an older version.
      */
     val version: Int = 1,
+    /** Sources whose entries still have an older shape, because they have not been synced since the update */
+    val outdated: Set<SourceId> = emptySet(),
 ) {
+    /** As [outdated], also for a file written before the current version. */
+    fun outdatedSources(): Set<SourceId> =
+        if (version < CURRENT_VERSION) days.values.map { it.source }.toSet() else outdated
+
+    /** Everything except the entries of one source. */
+    fun without(source: SourceId): Ledger =
+        copy(days = days.filterValues { it.source != source }, weights = weights.filterValues { it.source != source },
+            version = CURRENT_VERSION, outdated = outdatedSources() - source)
+
     companion object {
         const val CURRENT_VERSION = 2
     }
@@ -33,6 +47,7 @@ data class Ledger(
 @Serializable
 enum class LedgerStatus { SYNCED, DELETED, PREVIEW }
 
+/** One transferred workout. For Lanista this is a whole training day, hence the name. */
 @Serializable
 data class LedgerDay(
     val day: String,
@@ -45,7 +60,17 @@ data class LedgerDay(
     val issues: List<Issue> = emptyList(),
     /** Estimated active calories, only when enabled in settings */
     val calories: LedgerCalories? = null,
+    /** Further sessions, if the source's workout became more than one (each cardio machine is its own session) */
+    val moreSessions: List<LedgerSession> = emptyList(),
+    val source: SourceId = SourceId.LANISTA,
+    /** Key of the workout within its source; null if that is the day (always so for Lanista) */
+    val key: String? = null,
 ) {
+    /** Key in [Ledger.days] */
+    val id get() = source.ledgerKey(key ?: day)
+
+    /** Orders workouts by day, then by start time */
+    val sortKey get() = day + (hc?.start ?: "")
     val setCount get() = exercises.sumOf { it.sets.size }
     val volumeKg get() = exercises.sumOf { e -> e.sets.filter { it.unit == "kg" }.sumOf { (it.value ?: 0.0) * (it.count ?: 0) } }
 }
@@ -57,11 +82,32 @@ data class LedgerExercise(
     /** Health Connect segment type (ExerciseSegment.EXERCISE_SEGMENT_TYPE_*), null for endurance */
     val segment: Int? = null,
     val sets: List<LedgerSet>,
+    /** What a cardio machine measured */
+    val metrics: List<LedgerMetric> = emptyList(),
 )
+
+/** Summary of one measured value over an exercise. */
+@Serializable
+data class LedgerMetric(
+    val kind: MetricKind,
+    /** As the source names it, e.g. W, bpm, rpm, spm, % */
+    val unit: String = "",
+    val avg: Double? = null,
+    val max: Double? = null,
+    /** For values that add up, such as ascent */
+    val total: Double? = null,
+    /** Name in the source, only for [MetricKind.OTHER] */
+    val name: String? = null,
+)
+
+/** Stored by name: never rename an entry. */
+@Serializable
+enum class MetricKind { POWER, HEART_RATE, CADENCE, SPEED, GRADE, LEVEL, ASCENT, FLOORS, ENERGY, MOVES, OTHER }
 
 @Serializable
 data class LedgerSet(
-    val lanistaId: String,
+    /** ID of the set in its source */
+    @SerialName("lanistaId") val id: String,
     /** ISO 8601 with offset, time as written to Health Connect */
     val time: String,
     val count: Int?,
@@ -119,6 +165,10 @@ enum class IssueKind {
     DURATION_CAPPED,
     /** [Issue.value]: the distance in km */
     DISTANCE_IMPLAUSIBLE,
+    /** Incline, level and the like have no Health Connect type and go into the notes */
+    MACHINE_VALUES_IN_NOTES,
+    /** Speed does not match distance and duration, so its unit is in doubt; not transferred */
+    SPEED_IMPLAUSIBLE,
 }
 
 /** Estimate: (MET - 1) x body weight x hours. Not a measurement. */
@@ -143,13 +193,18 @@ data class WeightReading(
 
 @Serializable
 data class LedgerWeight(
-    val lanistaId: String,
+    /** ID of the value in its source */
+    @SerialName("lanistaId") val id: String,
     val date: String,
     val kg: Double,
     val status: LedgerStatus,
     val syncedAtMs: Long,
     val clientRecordId: String,
-)
+    val source: SourceId = SourceId.LANISTA,
+) {
+    /** Key in [Ledger.weights] */
+    val ledgerId get() = source.ledgerKey(id)
+}
 
 /** JSON file in app storage, exposed as a Flow for the UI. */
 class LedgerStore(context: Context) {

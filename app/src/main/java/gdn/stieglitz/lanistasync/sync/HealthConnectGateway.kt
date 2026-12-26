@@ -11,7 +11,12 @@ import java.time.Instant
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SpeedRecord
+import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.WeightRecord
 import kotlin.reflect.KClass
 
@@ -66,7 +71,7 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
     }
 
     override suspend fun upsert(records: List<Record>) {
-        records.chunked(CHUNK).forEach { client.insertRecords(it) }
+        chunks(records).forEach { client.insertRecords(it) }
     }
 
     override suspend fun delete(type: KClass<out Record>, clientRecordIds: List<String>) {
@@ -77,6 +82,31 @@ class HealthConnectGateway(private val context: Context) : HealthWriter {
 
     companion object {
         private const val CHUNK = 500
+        /** A series with one sample per second is far bigger than a plain record */
+        private const val CHUNK_SAMPLES = 5_000
+
+        private fun sampleCount(r: Record): Int = when (r) {
+            is HeartRateRecord -> r.samples.size
+            is PowerRecord -> r.samples.size
+            is SpeedRecord -> r.samples.size
+            is StepsCadenceRecord -> r.samples.size
+            is CyclingPedalingCadenceRecord -> r.samples.size
+            else -> 0
+        }
+
+        /** Splits so that no call holds more than [CHUNK] records or, unless a single record is bigger, [CHUNK_SAMPLES] samples. */
+        internal fun chunks(records: List<Record>): List<List<Record>> {
+            val out = mutableListOf<MutableList<Record>>()
+            var samples = 0
+            for (r in records) {
+                val n = sampleCount(r)
+                if (out.isEmpty() || out.last().size >= CHUNK || samples + n > CHUNK_SAMPLES) { out += mutableListOf<Record>(); samples = 0 }
+                out.last() += r
+                samples += n
+            }
+            return out
+        }
+
         val PERMISSIONS = setOf(
             HealthPermission.getWritePermission(ExerciseSessionRecord::class),
             HealthPermission.getWritePermission(WeightRecord::class),

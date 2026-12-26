@@ -169,7 +169,7 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
             SectionTitle(stringResource(R.string.stats_title))
             ActivityStrip(ui.ledger, ui.today)
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
-                StatTile("${animatedCount(recent.size, "days")}", stringResource(R.string.stat_training_days), icon = Icons.Filled.DateRange)
+                StatTile("${animatedCount(recent.distinctBy { it.day }.size, "days")}", stringResource(R.string.stat_training_days), icon = Icons.Filled.DateRange)
                 StatTile("${animatedCount(recent.sumOf { it.setCount }, "sets")}", stringResource(R.string.stat_sets), icon = Icons.AutoMirrored.Filled.List)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
@@ -188,7 +188,7 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         }
 
         // ---- Latest trainings ----
-        val latest = ui.ledger.days.values.filter { it.status != LedgerStatus.DELETED }.sortedByDescending { it.day }.take(3)
+        val latest = ui.ledger.days.values.filter { it.status != LedgerStatus.DELETED }.sortedByDescending { it.sortKey }.take(3)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.recent_title), Modifier.weight(1f))
             if (ui.ledger.days.isNotEmpty()) TextButton(onClick = actions.onOpenTrainings) { Text(stringResource(R.string.show_all)) }
@@ -196,7 +196,7 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         if (latest.isEmpty()) EmptyState(R.drawable.avd_empty, stringResource(R.string.nothing_transferred))
         // A tap opens the day's details right here; "show all" switches to the trainings tab
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
-        latest.forEach { day -> DayCard(day) { selected = day.day } }
+        latest.forEach { day -> DayCard(day) { selected = day.id } }
         selected?.let { ui.ledger.days[it] }?.let { DayDetailSheet(it, ui.debugMode) { selected = null } }
         Spacer(Modifier.height(spacing.lg))
     }

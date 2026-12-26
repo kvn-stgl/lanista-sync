@@ -160,6 +160,8 @@
     <string name="issue_duration_assumed">Actual set duration (Lanista stores none; %1$s assumed)</string>
     <string name="issue_duration_capped">Set %1$s: duration capped at %2$s (Lanista: %3$s)</string>
     <string name="issue_distance_implausible">Set %1$s: distance %2$s km implausible, not transferred</string>
+    <string name="issue_machine_values_in_notes">Incline, resistance level and similar machine values (written to the notes)</string>
+    <string name="issue_speed_implausible">Speed (does not match distance and duration, not transferred)</string>
 
     <!-- Health Connect types -->
     <string name="type_strength">Strength training</string>
