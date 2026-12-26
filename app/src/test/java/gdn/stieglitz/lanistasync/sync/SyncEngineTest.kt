@@ -89,6 +89,8 @@ class FakeStorage : SyncStorage {
     val token get() = tokens[SourceId.LANISTA]
     val state get() = states[SourceId.LANISTA] ?: SyncState()
     val names get() = allNames[SourceId.LANISTA].orEmpty()
+    val choices = mutableMapOf<String, gdn.stieglitz.lanistasync.data.DuplicateChoice>()
+    override suspend fun duplicateChoices() = choices
     override suspend fun token(source: SourceId) = tokens[source]
     override suspend fun clearToken(source: SourceId) { tokens.remove(source) }
     override suspend fun syncState(source: SourceId) = states[source] ?: SyncState()
@@ -107,16 +109,20 @@ class FakeHealth : HealthWriter {
     var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     /** Completed as soon as upsert waits at the gate */
     val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+    /** Sessions in order: written (true) or deleted (false) */
+    val log = mutableListOf<Pair<String, Boolean>>()
     val upserted = mutableListOf<Record>()
     val deleted = mutableListOf<Pair<KClass<out Record>, String>>()
     override suspend fun upsert(records: List<Record>) {
         gate?.let { entered.complete(Unit); it.await() }
         records.firstOrNull { it::class in denied }?.let { throw SecurityException("kein Schreibrecht: ${it::class.simpleName}") }
         upserted += records
+        records.filterIsInstance<ExerciseSessionRecord>().forEach { log += it.metadata.clientRecordId!! to true }
     }
     override suspend fun delete(type: KClass<out Record>, clientRecordIds: List<String>) {
         if (type in denied) throw SecurityException("kein Schreibrecht: ${type.simpleName}")
         clientRecordIds.forEach { deleted += type to it }
+        if (type == ExerciseSessionRecord::class) clientRecordIds.forEach { log += it to false }
     }
     override suspend fun canWrite(type: KClass<out Record>) = type !in denied
 }

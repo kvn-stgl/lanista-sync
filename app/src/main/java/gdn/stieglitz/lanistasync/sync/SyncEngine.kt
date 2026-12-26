@@ -8,6 +8,8 @@ import androidx.health.connect.client.records.WeightRecord
 import gdn.stieglitz.lanistasync.data.AuthExpiredException
 import gdn.stieglitz.lanistasync.data.DebugCategory
 import gdn.stieglitz.lanistasync.data.DebugSink
+import gdn.stieglitz.lanistasync.data.DuplicateChoice
+import gdn.stieglitz.lanistasync.data.Duplicates
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerCalories
 import gdn.stieglitz.lanistasync.data.LedgerDay
@@ -40,6 +42,8 @@ interface SyncStorage {
     /** One ledger for all sources */
     suspend fun ledger(): Ledger
     suspend fun saveLedger(ledger: Ledger)
+    /** What to do with trainings that two sources have, see [Duplicates] */
+    suspend fun duplicateChoices(): Map<String, DuplicateChoice>
 }
 
 /** How a run went for one source: exactly one of [result] and [error] is set. */
@@ -121,11 +125,62 @@ class SyncEngine(
         /** Limits [force] to these sources; null = all */
         forceOnly: Set<SourceId>? = null,
     ): RunResult = lock.withLock {
-        val runs = sources.mapNotNull {
+        // Preferred sources first, so the others already see which of their workouts are duplicates
+        val runs = sources.sortedByDescending { it.id.rank }.mapNotNull {
             runSource(it, windowDays, dryRun || (force && (forceOnly == null || it.id in forceOnly)), dryRun, calories)
-        }
+        }.sortedBy { run -> sources.indexOfFirst { it.id == run.source } }
         if (runs.isEmpty()) throw NotLoggedInException()
+        if (dryRun) return@withLock RunResult(markDuplicates(runs))
+        holdDuplicates()
         RunResult(runs)
+    }
+
+    /** The preview shows what would not be written because another source has it. */
+    private suspend fun markDuplicates(runs: List<SourceRun>): List<SourceRun> {
+        val held = Duplicates.held(RunResult(runs).total?.preview?.days.orEmpty(), storage.duplicateChoices())
+        return runs.map { run ->
+            val preview = run.result?.preview ?: return@map run
+            run.copy(result = run.result.copy(preview = preview.copy(days = preview.days.mapValues { (id, d) -> if (id in held) d.asDuplicate() else d })))
+        }
+    }
+
+    private fun LedgerDay.asDuplicate() = copy(status = LedgerStatus.DUPLICATE, calories = null)
+
+    /**
+     * Takes workouts out of Health Connect that turned out to be duplicates after they were written:
+     * the other source came later, or the user chose differently. Works on stored data only, so also
+     * for sources that could not be read this time. The way back is in [sync].
+     */
+    private suspend fun holdDuplicates() {
+        val held = Duplicates.held(storage.ledger().days, storage.duplicateChoices())
+        for (source in sources) try {
+            val state = storage.syncState(source.id)
+            val keys = state.days.keys.filter { source.id.ledgerKey(it) in held }
+            if (keys.isEmpty()) continue
+            debug.log(DebugCategory.ENGINE, "${source.id}: ${keys.size} workouts are duplicates, removing them", keys.joinToString("\n"))
+            health.delete(ExerciseSessionRecord::class, keys.map(source::sessionId))
+            keys.flatMap { state.distanceIds[it].orEmpty() }.let { if (it.isNotEmpty()) health.delete(DistanceRecord::class, it) }
+            // As everywhere: without write permission these stay, and stay in the state
+            val kcal = if (health.canWrite(ActiveCaloriesBurnedRecord::class)) keys.filter { it in state.calories } else emptyList()
+            if (kcal.isNotEmpty()) health.delete(ActiveCaloriesBurnedRecord::class, kcal.map(source::calorieId))
+            val (gone, stuck) = keys.flatMap { state.extras[it].orEmpty() }.partition { health.canWrite(ExtraRecords.type(it)) }
+            deleteExtras(gone)
+            storage.saveSyncState(source.id, state.copy(
+                days = state.days - keys,
+                held = state.held + keys.associateWith(state.days::getValue),
+                distanceIds = state.distanceIds - keys,
+                calories = state.calories - kcal,
+                extras = state.extras.mapValues { (key, refs) -> if (key in keys) refs.filter { it in stuck } else refs }.filterValues { it.isNotEmpty() },
+                leftOut = state.leftOut - keys,
+            ))
+            val ids = keys.map(source.id::ledgerKey).toSet()
+            val ledger = storage.ledger()
+            storage.saveLedger(ledger.copy(days = ledger.days.mapValues { (id, d) -> if (id in ids) d.asDuplicate() else d }))
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            // Nothing is lost, the training is there twice until the next run
+            debug.log(DebugCategory.HEALTH, "${source.id}: removing duplicates failed: ${e.javaClass.simpleName}", e.message, error = true)
+        }
     }
 
     /**
@@ -265,6 +320,8 @@ class SyncEngine(
         val upserts = mutableListOf<Record>()
         val newDays = state.days.toMutableMap()
         val newDates = state.dates.toMutableMap()
+        val newHeld = state.held.toMutableMap()
+        val choices = storage.duplicateChoices()
         val newDistances = state.distanceIds.toMutableMap()
         val ledgerDays = oldLedger.days.toMutableMap()
         val previewDays = mutableMapOf<String, LedgerDay>()
@@ -335,6 +392,11 @@ class SyncEngine(
             val sig = item.signature
             // Types that were not allowed last time but are now: fetch again to add them
             val nowAllowed = state.leftOut[key].orEmpty().any { canWrite(ExtraRecords.types.getValue(it)) }
+            // Still a duplicate of what another source has written: nothing to do
+            if (!force && state.held[key] == sig && ledgerDays[inLedger(key)]?.let { Duplicates.isHeld(it, ledgerDays, choices) } == true) {
+                unchanged++
+                continue
+            }
             if (!force && !nowAllowed && state.days[key] == sig) {
                 unchanged++
                 val old = ledgerDays[inLedger(key)]
@@ -368,8 +430,17 @@ class SyncEngine(
                 dropCalories(key, "workout empty")
                 replaceExtras(key)
                 deleteDistances += oldDist
-                newDays.remove(key); newDistances.remove(key)
+                newDays.remove(key); newDistances.remove(key); newHeld.remove(key)
                 ledgerDays[inLedger(key)]?.let { ledgerDays[inLedger(key)] = it.copy(status = LedgerStatus.DELETED, syncedAtMs = now) }
+                continue
+            }
+            // A new duplicate is not written in the first place; one already written is removed after the run (holdDuplicates)
+            val asIs = mapped.entry.copy(status = LedgerStatus.SYNCED, syncedAtMs = now, source = source.id, key = key.takeIf { it != item.day })
+            if (!dryRun && key !in state.days && Duplicates.isHeld(asIs, ledgerDays, choices)) {
+                debug.log(DebugCategory.ENGINE, "$key: duplicate of another service, not written")
+                newHeld[key] = if (mapped.incomplete) "$sig (incomplete)" else sig
+                if (key != item.day) newDates[key] = item.day
+                ledgerDays[inLedger(key)] = asIs.asDuplicate()
                 continue
             }
             val kcal = calorieFor(key, records.session.startTime, records.session.endTime, records.activeSeconds, records.endurance, force = true)
@@ -378,13 +449,7 @@ class SyncEngine(
             if (kcal == null && calories is CalorieMode.On && !dryRun && state.days[key] != sig) {
                 dropCalories(key, "workout changed, no new estimate")
             }
-            val entry = mapped.entry.copy(
-                status = if (dryRun) LedgerStatus.PREVIEW else LedgerStatus.SYNCED,
-                syncedAtMs = now,
-                calories = kcal,
-                source = source.id,
-                key = key.takeIf { it != item.day },
-            )
+            val entry = asIs.copy(status = if (dryRun) LedgerStatus.PREVIEW else LedgerStatus.SYNCED, calories = kcal)
             if (dryRun) { previewDays[inLedger(key)] = entry; written++; continue }
             upserts += records.session
             upserts += records.distances
@@ -397,6 +462,7 @@ class SyncEngine(
             val distIds = records.distances.map { it.metadata.clientRecordId!! }
             deleteDistances += oldDist - distIds.toSet()
             newDays[key] = if (mapped.incomplete) "$sig (incomplete)" else sig // differs, so the next run fetches it again
+            newHeld.remove(key)
             if (key != item.day) newDates[key] = item.day
             if (distIds.isEmpty()) newDistances.remove(key) else newDistances[key] = distIds
             ledgerDays[inLedger(key)] = entry
@@ -417,6 +483,12 @@ class SyncEngine(
             newDays.remove(key); newDistances.remove(key)
             ledgerDays[inLedger(key)]?.let { ledgerDays[inLedger(key)] = it.copy(status = LedgerStatus.DELETED, syncedAtMs = now) }
             deletedDays++
+        }
+
+        for (key in state.held.keys) {
+            val d = LocalDate.parse(state.dayOf(key))
+            if (d < deleteFrom || d > today || key in workouts) continue
+            newHeld.remove(key); ledgerDays.remove(inLedger(key)) // was not in Health Connect
         }
 
         // 3b. Calorie estimate switched off: remove all own calorie records
@@ -476,8 +548,8 @@ class SyncEngine(
         val allDeletes = deleteSessions + deleteDistances + deleteWeights + deleteCalories + deleteExtras
         if (allDeletes.isNotEmpty()) debug.log(DebugCategory.HEALTH, "deleteRecords: ${allDeletes.size} Records", allDeletes.joinToString("\n"))
         // A date is needed as long as the workout or a record of it (kept without write permission) is remembered
-        val dates = newDates.filterKeys { it in newDays || it in newCalories || it in newExtras }
-        storage.saveSyncState(source.id, SyncState(newDays, newDistances, newWeights, newCalories, dates, newExtras, newLeftOut.filterKeys { it in newDays }))
+        val dates = newDates.filterKeys { it in newDays || it in newCalories || it in newExtras || it in newHeld }
+        storage.saveSyncState(source.id, SyncState(newDays, newDistances, newWeights, newCalories, dates, newExtras, newLeftOut.filterKeys { it in newDays }, newHeld))
         // Another source may still have to rewrite its old entries
         storage.saveLedger(Ledger(ledgerDays, ledgerWeights, Ledger.CURRENT_VERSION, if (more) outdated else outdated - source.id))
 

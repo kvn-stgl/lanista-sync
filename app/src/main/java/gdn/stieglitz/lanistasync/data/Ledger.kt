@@ -45,7 +45,13 @@ data class Ledger(
 }
 
 @Serializable
-enum class LedgerStatus { SYNCED, DELETED, PREVIEW }
+enum class LedgerStatus {
+    SYNCED,
+    DELETED,
+    PREVIEW,
+    /** Another service has the same training, so this one is not in Health Connect (see [Duplicates]) */
+    DUPLICATE,
+}
 
 /** One transferred workout. For Lanista this is a whole training day, hence the name. */
 @Serializable

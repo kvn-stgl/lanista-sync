@@ -8,6 +8,7 @@ All notable changes to Lanista Sync. The format follows [Keep a Changelog](https
 
 - Technogym as a second service next to Lanista: workouts with exercises, sets, distances and calories, and from cardio machines heart rate, power, cadence, speed, ascent and floors. Not yet tested with a real account.
 - "Connected services" in the settings: connect, log in again and disconnect each service on its own. When disconnecting you choose whether the trainings already transferred stay in Health Connect or are deleted.
+- Trainings that Lanista and Technogym both have are transferred once, from Technogym. The Lanista entry stays visible as a duplicate, and in the details of the training you can choose Lanista only or both instead.
 
 ### Changed
 

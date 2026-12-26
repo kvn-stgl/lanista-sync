@@ -365,4 +365,15 @@
         <item quantity="one">%d training written</item>
         <item quantity="other">%d trainings written</item>
     </plurals>
+
+    <!-- Same training in two services -->
+    <string name="status_duplicate">Duplicate, not transferred</string>
+    <string name="duplicate_title">Same training twice</string>
+    <string name="duplicate_text">%1$s and %2$s both have this training. What should be in Health Connect?</string>
+    <string name="duplicate_preferred">Only %1$s (recommended)</string>
+    <string name="duplicate_other">Only %1$s</string>
+    <string name="duplicate_other_sub">The whole visit from %1$s is left out, including its cardio machines.</string>
+    <string name="duplicate_both">Both</string>
+    <string name="duplicate_both_sub">Other apps may count the training twice.</string>
+    <string name="duplicate_old">This training is before the sync period. Choose a longer period in the settings to change this.</string>
 </resources>

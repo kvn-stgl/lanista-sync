@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Hand-wired dependencies, deliberately without a DI framework. */
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
     val debugLog = DebugLog(context)
     val ledgerStore = LedgerStore(context)
     val store = AppStore(context, ledgerStore)
@@ -68,6 +68,8 @@ class AppContainer(context: Context) {
         try {
             engine().purge(source, complete = true)
             store.disconnect(source)
+            // What another service has of the same trainings takes their place
+            if (store.connected().isNotEmpty()) SyncScheduler.syncNow(context)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

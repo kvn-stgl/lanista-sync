@@ -59,6 +59,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"  
 - `sync/Mapper.kt` and `sync/TechnogymMapper.kt` are pure: no Android services, no resources, so they stay testable on the JVM.
 - Each service the app reads from is a `TrainingSource` (`sync/TrainingSource.kt`; Lanista: `LanistaSource.kt`, Technogym: `TechnogymSource.kt`). Everything specific to a service stays behind that interface: requests, login, change signature, mapping, record IDs. `sync/SyncEngine.kt` must not know any service.
 - `SyncEngine` talks to services and Health Connect only through the `TrainingSource`, `HealthWriter` and `SyncStorage` interfaces; tests replace them with fakes (`SyncEngineTest.kt` for Lanista, `MultiSourceTest.kt` for several sources).
+- The same training in two sources: `data/Duplicates.kt` decides from the ledger, the engine applies it. Preferred sources (`SourceId.rank`) run first. A workout that is held back is in `SyncState.held`, never in `days`.
 - Which Health Connect permissions a service needs is defined in `sync/SourcePermissions.kt`; only those of connected services are requested, and optional ones never block a sync.
 - A login that a service rejects goes through `clearToken` (the UI asks to log in again), disconnecting by the user through `AppStore.disconnect`.
 - Sources are independent: an error in one never stops another or touches its data.

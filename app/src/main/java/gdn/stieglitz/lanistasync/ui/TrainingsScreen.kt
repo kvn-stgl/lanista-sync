@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -52,16 +53,24 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import gdn.stieglitz.lanistasync.data.DuplicateChoice
+import gdn.stieglitz.lanistasync.data.Duplicates
 import gdn.stieglitz.lanistasync.data.Ledger
 import gdn.stieglitz.lanistasync.data.LedgerDay
 import gdn.stieglitz.lanistasync.data.LedgerStatus
+import gdn.stieglitz.lanistasync.data.SourceId
+import gdn.stieglitz.lanistasync.ui.theme.spacing
+import java.time.LocalDate
 
 @Composable
 fun TrainingsScreen(vm: MainViewModel) {
     val ledger by vm.ledger.collectAsStateWithLifecycle()
     val preview by vm.preview.collectAsStateWithLifecycle()
     val debugMode by vm.debugMode.collectAsStateWithLifecycle()
-    TrainingsContent(ledger, preview, debugMode, onRunPreview = vm::runPreview, onClearPreview = vm::clearPreview)
+    val choices by vm.duplicateChoices.collectAsStateWithLifecycle()
+    val windowDays by vm.windowDays.collectAsStateWithLifecycle()
+    TrainingsContent(ledger, preview, debugMode, onRunPreview = vm::runPreview, onClearPreview = vm::clearPreview,
+        duplicateOf = { duplicateUi(it, ledger, choices, windowDays) }, onDuplicateChoice = vm::setDuplicateChoice)
 }
 
 /** [initialMode] 0 shows what was transferred, 1 the preview straight from the services. */
@@ -74,6 +83,8 @@ fun TrainingsContent(
     onRunPreview: () -> Unit,
     onClearPreview: () -> Unit,
     initialMode: Int = 0,
+    duplicateOf: (LedgerDay) -> DuplicateUi? = { null },
+    onDuplicateChoice: (id: String, DuplicateChoice) -> Unit = { _, _ -> },
 ) {
     var mode by rememberSaveable { mutableIntStateOf(initialMode) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -125,15 +136,42 @@ fun TrainingsContent(
         }
     }
 
-    selected?.let { shownLedger.days[it] }?.let { DayDetailSheet(it, debugMode) { selected = null } }
+    selected?.let { shownLedger.days[it] }?.let {
+        // The preview only shows what would happen
+        DayDetailSheet(it, debugMode, if (mode == 0) duplicateOf(it) else null, onDuplicateChoice) { selected = null }
+    }
+}
+
+/** For a training that two services have. */
+data class DuplicateUi(
+    /** The workout that yields by default; the choice is stored for it */
+    val id: String,
+    val preferred: SourceId,
+    val other: SourceId,
+    val choice: DuplicateChoice,
+    /** Days before the sync period are not written any more */
+    val inPeriod: Boolean = true,
+)
+
+fun duplicateUi(
+    day: LedgerDay, ledger: Ledger, choices: Map<String, DuplicateChoice>, windowDays: Int, today: LocalDate = LocalDate.now(),
+): DuplicateUi? = Duplicates.pair(day, ledger.days)?.let { (yielding, better) ->
+    DuplicateUi(yielding.id, better.first().source, yielding.source, Duplicates.choice(yielding, choices),
+        inPeriod = (better + yielding).all { it.day > today.minusDays(windowDays.toLong()).toString() })
 }
 
 /** The details of one training day in a bottom sheet; shared by the trainings list and the overview. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DayDetailSheet(day: LedgerDay, debugMode: Boolean, onDismiss: () -> Unit) {
+fun DayDetailSheet(
+    day: LedgerDay,
+    debugMode: Boolean,
+    duplicate: DuplicateUi? = null,
+    onDuplicateChoice: (id: String, DuplicateChoice) -> Unit = { _, _ -> },
+    onDismiss: () -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-        DayDetail(day, debugMode)
+        DayDetail(day, debugMode, duplicate, onDuplicateChoice)
     }
 }
 
@@ -179,7 +217,12 @@ private fun PreviewHeader(preview: PreviewState, onRun: () -> Unit, onClear: () 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
+internal fun DayDetail(
+    day: LedgerDay,
+    debugMode: Boolean,
+    duplicate: DuplicateUi? = null,
+    onDuplicateChoice: (id: String, DuplicateChoice) -> Unit = { _, _ -> },
+) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -196,6 +239,8 @@ internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
             }
             StatusPill(day.status)
         }
+
+        duplicate?.let { DuplicateCard(it) { choice -> onDuplicateChoice(it.id, choice) } }
 
         // ---- What the service has ----
         SectionTitle(stringResource(R.string.from_service, stringResource(day.source.nameRes)))
@@ -231,7 +276,7 @@ internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
         }
 
         // ---- Health Connect side ----
-        day.hc?.let { hc ->
+        day.hc?.takeIf { day.status != LedgerStatus.DUPLICATE }?.let { hc ->
             SectionTitle(stringResource(R.string.in_hc_title))
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
                 Column(Modifier.padding(14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -289,7 +334,7 @@ internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
         }
 
         // ---- Not transferable ----
-        if (day.issues.isNotEmpty()) {
+        if (day.issues.isNotEmpty() && day.status != LedgerStatus.DUPLICATE) {
             SectionTitle(stringResource(R.string.not_representable))
             day.issues.forEach {
                 Row { Text("•  ", color = MaterialTheme.colorScheme.onSurfaceVariant); Text(issueText(it), style = MaterialTheme.typography.bodyMedium) }
@@ -300,5 +345,26 @@ internal fun DayDetail(day: LedgerDay, debugMode: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Which of the two entries of the same training goes to Health Connect. */
+@Composable
+private fun DuplicateCard(ui: DuplicateUi, onChoice: (DuplicateChoice) -> Unit) {
+    val preferred = stringResource(ui.preferred.nameRes)
+    val other = stringResource(ui.other.nameRes)
+    SectionTitle(stringResource(R.string.duplicate_title))
+    SectionCard {
+        Column(Modifier.padding(MaterialTheme.spacing.lg)) {
+            Text(stringResource(R.string.duplicate_text, other, preferred), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.selectableGroup()) {
+                RadioRow(stringResource(R.string.duplicate_preferred, preferred), ui.choice == DuplicateChoice.PREFERRED, enabled = ui.inPeriod) { onChoice(DuplicateChoice.PREFERRED) }
+                RadioRow(stringResource(R.string.duplicate_other, other), ui.choice == DuplicateChoice.OTHER,
+                    sub = stringResource(R.string.duplicate_other_sub, preferred), enabled = ui.inPeriod) { onChoice(DuplicateChoice.OTHER) }
+                RadioRow(stringResource(R.string.duplicate_both), ui.choice == DuplicateChoice.BOTH,
+                    sub = stringResource(R.string.duplicate_both_sub), enabled = ui.inPeriod) { onChoice(DuplicateChoice.BOTH) }
+            }
+            if (!ui.inPeriod) Text(stringResource(R.string.duplicate_old), style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
