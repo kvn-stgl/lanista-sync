@@ -79,6 +79,8 @@ data class MappedWorkout(
     val entry: LedgerDay,
     /** Part of the data could not be read this time: written as it is and fetched again on the next run */
     val incomplete: Boolean = false,
+    /** Part of the data could not be read, even if it is not worth trying again and again */
+    val partial: Boolean = incomplete,
 )
 
 /**

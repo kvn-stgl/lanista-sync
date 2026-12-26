@@ -81,7 +81,7 @@ fun MetricCharts(metrics: List<LedgerMetric>) {
 private fun MetricChart(metric: LedgerMetric, curve: LedgerCurve) {
     val scheme = MaterialTheme.colorScheme
     val values = curve.values
-    val axis = remember(curve) { ChartAxis.of(values.filterNotNull(), fromZero = metric.kind != MetricKind.HEART_RATE) }
+    val axis = remember(curve) { ChartAxis.of(values.filterNotNull(), fromZero = metric.kind != MetricKind.HEART_RATE, minStep = minStep(metric.kind)) }
     val top = remember(curve) { values.indices.filter { values[it] != null }.maxBy { checkNotNull(values[it]) } }
     val low = remember(curve) { values.filterNotNull().min() }
     fun time(i: Int) = elapsed(((i + 0.5) / values.size * curve.seconds).toLong())
@@ -89,7 +89,9 @@ private fun MetricChart(metric: LedgerMetric, curve: LedgerCurve) {
     var picked by remember(curve) { mutableStateOf<Int?>(null) }
 
     val average = metric.avg?.let { stringResource(R.string.metric_avg, metricText(metric, it)) }
-    val highest = stringResource(R.string.metric_max, metricText(metric, checkNotNull(values[top])))
+    // As in the list of values: the machine may have caught a higher one than its log
+    val max = metricText(metric, metric.max ?: checkNotNull(values[top]))
+    val highest = stringResource(R.string.metric_max, max)
     Text(
         picked?.let { i -> stringResource(R.string.chart_point, time(i), values[i]?.let { metricText(metric, it) } ?: stringResource(R.string.chart_gap)) }
             ?: listOfNotNull(average, highest).joinToString(" · "),
@@ -99,7 +101,7 @@ private fun MetricChart(metric: LedgerMetric, curve: LedgerCurve) {
     val description = listOfNotNull(
         stringResource(R.string.chart_description, stringResource(checkNotNull(metricLabel(metric.kind))), elapsed(curve.seconds)),
         average,
-        stringResource(R.string.chart_highest, metricText(metric, checkNotNull(values[top])), time(top)),
+        stringResource(R.string.chart_highest, max, time(top)),
         stringResource(R.string.chart_lowest, metricText(metric, low)),
     ).joinToString(", ")
     val reveal = remember(curve) { Animatable(0f) }
@@ -198,18 +200,24 @@ internal fun timeTicks(seconds: Long): List<Long> {
     return (0..seconds step step).toList()
 }
 
+/** What [metricNumber] can tell apart. */
+private fun minStep(kind: MetricKind) = when (kind) {
+    MetricKind.SPEED, MetricKind.GRADE, MetricKind.LEVEL -> 0.1
+    else -> 1.0
+}
+
 /** Vertical axis with round numbers. */
 internal class ChartAxis(val min: Double, val max: Double, private val step: Double) {
     val ticks: List<Double> get() = (0..Math.round((max - min) / step).toInt()).map { min + it * step }
 
     companion object {
-        /** [fromZero]: heights can be compared. Heart rate has no meaningful zero. */
-        fun of(values: List<Double>, fromZero: Boolean): ChartAxis {
+        /** [fromZero]: heights can be compared. Heart rate has no meaningful zero. [minStep] keeps rounded labels apart. */
+        fun of(values: List<Double>, fromZero: Boolean, minStep: Double): ChartAxis {
             val high = if (fromZero) maxOf(0.0, values.max()) else values.max()
             val low = if (fromZero) minOf(0.0, values.min()) else values.min()
-            val raw = (high - low).takeIf { it > 0 }?.div(4) ?: 1.0
+            val raw = (high - low).takeIf { it > 0 }?.div(4) ?: minStep
             val unit = 10.0.pow(floor(log10(raw)))
-            val step = listOf(1.0, 2.0, 5.0, 10.0).first { it * unit >= raw * 0.999 } * unit
+            val step = listOf(1.0, 2.0, 5.0, 10.0).first { it * unit >= raw * 0.999 }.times(unit).coerceAtLeast(minStep)
             val min = floor(low / step) * step
             return ChartAxis(min, maxOf(ceil(high / step) * step, min + step), step)
         }

@@ -229,8 +229,27 @@ object TechnogymMapper {
     /** What is plausible, in Health Connect and as a curve. Other values count as not measured. */
     private val RANGES = mapOf(MetricKind.HEART_RATE to 1.0..300.0, MetricKind.POWER to 0.0..3000.0, MetricKind.CADENCE to 0.0..400.0, MetricKind.SPEED to 0.0..150.0)
 
-    private fun curve(d: Done, kind: MetricKind, readings: List<Reading>): LedgerCurve? =
-        curve(readings, d.seconds, RANGES[kind], if (kind == MetricKind.HEART_RATE) d.log?.heartRateLost().orEmpty() else emptyList())
+    private fun curve(d: Done, kind: MetricKind, readings: List<Reading>): LedgerCurve? {
+        // Only the heart rate list knows lost contacts, not the channel used in its place
+        val lost = d.log?.takeIf { kind == MetricKind.HEART_RATE && it.heartRate().isNotEmpty() }?.heartRateLost().orEmpty()
+        return curve(readings, d.seconds, RANGES[kind], lost)
+    }
+
+    /**
+     * The speed channel in the unit of the summary. Its own unit is not documented, so it must agree
+     * with the average shown, as it is or from km/h to miles, or else with distance and duration.
+     * Empty if it does not: a graph with a wrong unit is worse than none.
+     */
+    private fun speedAsShown(d: Done, readings: List<Reading>, shownAvg: Double?, unit: String): List<Reading> {
+        val raw = listOfNotNull(average(readings, d.seconds, zeroCounts = true), average(readings, d.seconds, zeroCounts = false))
+        fun fits(expected: Double, factor: Double, tolerance: Double) = raw.any { abs(it * factor - expected) <= tolerance * expected }
+        if (shownAvg != null) {
+            val factor = listOf(1.0, MILES_PER_KM).firstOrNull { fits(shownAvg, it, 0.15) } ?: return emptyList()
+            return readings.map { it.copy(value = it.value * factor) }
+        }
+        val meters = d.value("HDistance") ?: return emptyList()
+        return if (unit == "km/h" && fits(meters / d.seconds * 3.6, 1.0, 0.3)) readings else emptyList()
+    }
 
     /**
      * Time-weighted averages of up to [CURVE_POINTS] equal parts. The highest reading replaces the
@@ -284,8 +303,10 @@ object TechnogymMapper {
             val readings = series(d, m.kind)
             val avg = m.channels.firstNotNullOfOrNull { shown("Avg$it") ?: shown("Average$it") ?: shown(it) }
             val max = m.channels.firstNotNullOfOrNull { shown("Max$it") }
-            val avgValue = avg?.first ?: average(readings, d.seconds, m.kind in ZERO_COUNTS)
-            val maxValue = max?.first ?: readings.maxOfOrNull { it.value }
+            // What is implausible for the curve must not decide the average or the maximum either
+            val plausible = readings.filter { r -> RANGES[m.kind]?.let { r.value in it } != false }
+            val avgValue = avg?.first ?: average(plausible, d.seconds, m.kind in ZERO_COUNTS)
+            val maxValue = max?.first ?: plausible.maxOfOrNull { it.value }
             if (avgValue == null && maxValue == null) return@mapNotNull null
             val unit = when (m.kind) {
                 MetricKind.POWER -> "W"
@@ -295,7 +316,8 @@ object TechnogymMapper {
                 MetricKind.GRADE -> "%"
                 else -> ""
             }
-            LedgerMetric(m.kind, unit, avgValue, maxValue, curve = curve(d, m.kind, readings))
+            LedgerMetric(m.kind, unit, avgValue, maxValue,
+                curve = (if (m.kind == MetricKind.SPEED) speedAsShown(d, plausible, avg?.first, unit) else readings).let { curve(d, m.kind, it) })
         }
         val totals = TOTALS.mapNotNull { (name, kind) ->
             val fromLog = d.log?.series(name)?.lastOrNull()?.value
@@ -460,6 +482,7 @@ object TechnogymMapper {
 
     /** Enough for the width of a phone, and little in the ledger */
     private const val CURVE_POINTS = 120
+    private const val MILES_PER_KM = 0.621371
     private const val NOTES_MAX = 1000
     private const val MAX_KCAL = 10_000.0
     private const val MAX_ASCENT = 10_000.0

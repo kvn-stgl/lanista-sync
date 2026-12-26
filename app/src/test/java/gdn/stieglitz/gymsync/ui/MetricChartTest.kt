@@ -63,10 +63,11 @@ class MetricChartTest {
 
     @Test
     fun `axes use round numbers`() {
-        assertEquals(listOf(100.0, 120.0, 140.0, 160.0, 180.0), ChartAxis.of(listOf(101.0, 161.0), fromZero = false).ticks)
-        assertEquals(listOf(0.0, 100.0, 200.0, 300.0), ChartAxis.of(listOf(90.0, 210.0), fromZero = true).ticks)
-        assertEquals(listOf(-2.0, 0.0, 2.0, 4.0), ChartAxis.of(listOf(-1.0, 4.0), fromZero = true).ticks)
-        assertEquals(listOf(120.0, 121.0), ChartAxis.of(listOf(120.0), fromZero = false).ticks)
+        assertEquals(listOf(100.0, 120.0, 140.0, 160.0, 180.0), ChartAxis.of(listOf(101.0, 161.0), fromZero = false, 1.0).ticks)
+        assertEquals(listOf(0.0, 100.0, 200.0, 300.0), ChartAxis.of(listOf(90.0, 210.0), fromZero = true, 1.0).ticks)
+        assertEquals(listOf(-2.0, 0.0, 2.0, 4.0), ChartAxis.of(listOf(-1.0, 4.0), fromZero = true, 1.0).ticks)
+        assertEquals(listOf(120.0, 121.0), ChartAxis.of(listOf(120.0), fromZero = false, 1.0).ticks)
+        assertEquals("steps below 1 would repeat labels", listOf(120.0, 121.0, 122.0), ChartAxis.of(listOf(120.0, 122.0), fromZero = false, 1.0).ticks)
         assertEquals(listOf(0L, 600L, 1200L), timeTicks(1500))
         assertEquals(listOf(0..1, 3..3), runs(listOf(1.0, 2.0, null, 3.0)))
     }
