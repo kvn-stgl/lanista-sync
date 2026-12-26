@@ -66,5 +66,7 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- The app before its rename: it would write the same trainings (see OldApp.kt) -->
+        <package android:name="gdn.stieglitz.lanistasync" />
     </queries>
 </manifest>

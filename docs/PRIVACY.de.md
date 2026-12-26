@@ -50,6 +50,8 @@ Die App fragt nur nach dem, was die verbundenen Dienste brauchen. Freiwillige Da
 | `READ_WEIGHT` | Anzeige deines letzten Körpergewichts; Grundlage der optionalen Kalorienschätzung | Nein |
 | `READ_HEALTH_DATA_IN_BACKGROUND` | Lesen des Körpergewichts beim automatischen Sync, nur für die Kalorienschätzung | Nein |
 
+Gym Sync prüft außerdem auf dem Gerät, ob der Vorgänger Lanista Sync noch installiert ist, um doppelte Trainings zu vermeiden. Das Ergebnis wird weder gespeichert noch verschickt.
+
 Andere Daten liest Gym Sync nicht aus Health Connect. Alle Berechtigungen kannst du jederzeit in den Einstellungen von Health Connect widerrufen.
 
 ### Eingeschränkte Nutzung

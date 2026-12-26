@@ -42,6 +42,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
         c.debugLog.log(DebugCategory.WORKER, "Worker started: force=$force, id=$id")
 
+        // The app before its rename would write the same trainings; the overview says so
+        if (oldAppInstalled(applicationContext)) {
+            c.debugLog.log(DebugCategory.WORKER, "Skipped: $OLD_PACKAGE is still installed")
+            return Result.success()
+        }
         // Not a failure, and no report: the last one may say why a service was logged out
         if (c.store.connected().isEmpty()) return Result.success()
         if (c.health.availability() != HealthConnectGateway.Availability.AVAILABLE) {

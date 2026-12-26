@@ -401,4 +401,9 @@
         <item quantity="one">%d session</item>
         <item quantity="other">%d sessions</item>
     </plurals>
+
+    <!-- The app before its rename is still installed -->
+    <string name="old_app_title">Lanista Sync is still installed</string>
+    <string name="old_app_text">Gym Sync is its successor and pauses until Lanista Sync is gone, otherwise your trainings are in Health Connect twice. First remove the data of Lanista Sync from Health Connect, then uninstall it.</string>
+    <string name="old_app_steps">Show the steps</string>
 </resources>

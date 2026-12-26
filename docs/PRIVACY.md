@@ -49,6 +49,8 @@ The app asks only for what the connected services need. The optional types are l
 | `READ_WEIGHT` | Showing your latest body weight; the basis of the optional calorie estimate | No |
 | `READ_HEALTH_DATA_IN_BACKGROUND` | Reading the body weight during the automatic sync, only for the calorie estimate | No |
 
+Gym Sync also checks on the device whether its predecessor Lanista Sync is still installed, to avoid duplicate trainings. The result is neither stored nor sent.
+
 Gym Sync reads no other data from Health Connect. All permissions can be revoked at any time in the Health Connect settings.
 
 ### Limited use

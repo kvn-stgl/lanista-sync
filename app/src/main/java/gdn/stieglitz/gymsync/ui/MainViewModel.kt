@@ -17,6 +17,7 @@ import gdn.stieglitz.gymsync.data.WeightReading
 import gdn.stieglitz.gymsync.sync.CalorieMode
 import gdn.stieglitz.gymsync.sync.HealthConnectGateway
 import gdn.stieglitz.gymsync.sync.SourcePermissions
+import gdn.stieglitz.gymsync.sync.oldAppInstalled
 import gdn.stieglitz.gymsync.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -69,6 +70,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _availability = MutableStateFlow(c.health.availability())
     val availability = _availability.asStateFlow()
+    private val _oldApp = MutableStateFlow(false)
+    /** Lanista Sync, the app before its rename, is still installed */
+    val oldApp = _oldApp.asStateFlow()
     private val granted = MutableStateFlow<Set<String>>(emptySet())
     /** What no service can do without */
     val permissionsOk = granted.map { it.containsAll(SourcePermissions.required) }
@@ -99,6 +103,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Reads the permissions again; [thenSync] starts a sync if they are sufficient. */
     fun refreshHealth(thenSync: Boolean = false) {
         _availability.value = c.health.availability()
+        _oldApp.value = oldAppInstalled(getApplication())
         if (_availability.value == HealthConnectGateway.Availability.AVAILABLE) {
             viewModelScope.launch {
                 val granted = runCatching { c.health.granted() }.getOrDefault(emptySet())

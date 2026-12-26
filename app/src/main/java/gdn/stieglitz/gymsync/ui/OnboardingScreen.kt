@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 fun OnboardingScreen(vm: MainViewModel) {
     val availability by vm.availability.collectAsStateWithLifecycle()
     val permissionsOk by vm.permissionsOk.collectAsStateWithLifecycle()
+    val oldApp by vm.oldApp.collectAsStateWithLifecycle()
     val services = vm.services.collectAsStateWithLifecycle().value.orEmpty()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshHealth() }
     val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { vm.refreshHealth() }
@@ -71,6 +72,7 @@ fun OnboardingScreen(vm: MainViewModel) {
         onConnect = rememberServiceLogin(vm, askPermissions = false),
         onGrantPermissions = { launcher.launch(SourcePermissions.requested(services.connected())) },
         onFinish = vm::finishOnboarding,
+        oldApp = oldApp,
     )
 }
 
@@ -94,12 +96,14 @@ fun OnboardingContent(
     initialPage: Int = 0,
     /** Some of the optional data types are not allowed */
     permissionsMissing: Boolean = false,
+    /** Lanista Sync is still installed: the guide ends with a warning instead of the first sync */
+    oldApp: Boolean = false,
 ) {
     val spacing = MaterialTheme.spacing
     val pager = rememberPagerState(initialPage) { pages.size }
     val scope = rememberCoroutineScope()
     val connected = services.filterValues { it == ServiceState.CONNECTED }.keys
-    val ready = availability == HealthConnectGateway.Availability.AVAILABLE && permissionsOk && connected.isNotEmpty()
+    val ready = availability == HealthConnectGateway.Availability.AVAILABLE && permissionsOk && connected.isNotEmpty() && !oldApp
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(spacing.xl)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -130,7 +134,9 @@ fun OnboardingContent(
                     art = { Art(R.drawable.avd_health, active, loop = true) }) {
                     HealthConnectStep(availability, permissionsOk, permissionsMissing, onGrantPermissions)
                 }
-                Page.Ready -> if (connected.isEmpty()) GuidePage(stringResource(R.string.no_service_title),
+                Page.Ready -> if (oldApp) GuidePage(stringResource(R.string.old_app_title), stringResource(R.string.old_app_text),
+                    art = { Art(R.drawable.avd_error, active, loop = false) }) { OldAppStepsButton() }
+                else if (connected.isEmpty()) GuidePage(stringResource(R.string.no_service_title),
                     stringResource(R.string.onboarding_no_service_text), art = { Art(R.drawable.avd_empty, active, loop = true) })
                 else GuidePage(stringResource(R.string.onboarding_ready_title), stringResource(R.string.onboarding_ready_text),
                     art = { Art(R.drawable.avd_success, active, loop = false) }) {

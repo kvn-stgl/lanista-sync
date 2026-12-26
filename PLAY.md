@@ -43,6 +43,7 @@ Facts for the form:
 - **Lanista login:** email and password go to Lanista (`mobile.lanista-training.com`) over HTTPS, only to log in. The password is not stored. The app keeps Lanista's login token, encrypted with a key in the Android Keystore.
 - **Technogym login:** email and password go to Technogym (`core.mywellness.com`, `services.mywellness.com`) over HTTPS, only to log in. Because that login lasts one hour, both are stored on the device after explicit consent, encrypted with a key in the Android Keystore.
 - **Training data** comes from the user's own accounts at these services and is written to Health Connect on the device. It does not leave the device by any other way.
+- **Installed apps:** the app only checks whether its predecessor (`gdn.stieglitz.lanistasync`) is installed, to avoid duplicate trainings. The result is neither stored nor sent.
 - **Encryption in transit:** yes (HTTPS only).
 - **Deletion:** disconnecting a service removes its login and, if the user chooses so, the records written for it; uninstalling removes all app data. Data written to Health Connect can be deleted there (or for the app's own records, from the app).
 - **Backups:** off (`android:allowBackup="false"`), so token and password never end up in a cloud backup.

@@ -73,9 +73,13 @@ Android Studio creates `local.properties` with `sdk.dir=...`. Without Android St
 
 Since 0.2 the app has a new package name (`gdn.stieglitz.gymsync`), so Android installs it next to Lanista Sync instead of updating it. Gym Sync cannot change what Lanista Sync wrote to Health Connect: without the first step, trainings are in there twice.
 
-1. In Lanista Sync 0.1.1, tap the version in the settings seven times, open the "Debug" tab, then "Actions", and tap "Remove own data from Health Connect and reset". Trainings from other apps stay.
-2. Uninstall Lanista Sync right away, before its next automatic sync writes the trainings again.
-3. Install Gym Sync, connect your services and choose the period in the settings. It reaches back up to 1 year; older trainings are not transferred again.
+1. In Health Connect, check that Lanista Sync still has all its write permissions. Without them it cannot delete its records.
+2. In Lanista Sync 0.1.1, tap the version in the settings seven times, open the "Debug" tab, then "Actions", and tap "Remove own data from Health Connect and reset". Trainings from other apps stay.
+3. The app shows no result there, so look at "Log" in the same tab: it must say "Reset: deleted ... own records", without "kept ... calorie records". If it says "Reset failed", allow the missing permission and repeat step 2.
+4. Uninstall Lanista Sync right away, before its next automatic sync writes the trainings again.
+5. Install Gym Sync, connect your services and choose the period in the settings. It reaches back up to 1 year; older trainings are not transferred again.
+
+If Gym Sync is already installed, that is fine: it does not sync until Lanista Sync is gone. Still remove the data first.
 
 If Lanista Sync is already uninstalled, delete its data in Health Connect under the app's entry.
 

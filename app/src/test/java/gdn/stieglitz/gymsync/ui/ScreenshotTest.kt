@@ -224,4 +224,18 @@ class ScreenshotTest {
                 SourceReport(SourceId.TECHNOGYM, SyncOutcome.NETWORK_ERROR, detail = "timeout"))),
         ), OverviewActions())
     }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun overviewOldApp() {
+        Locale.setDefault(Locale.GERMAN)
+        shot("overview_old_app_de") { OverviewContent(overview().copy(oldApp = true), OverviewActions()) }
+    }
+
+    @Test
+    fun onboardingOldApp() = shot("onboarding_5_old_app", ThemeMode.DARK) {
+        OnboardingContent(HealthConnectGateway.Availability.AVAILABLE, permissionsOk = true,
+            services = SourceId.entries.associateWith { ServiceState.CONNECTED },
+            onConnect = {}, onGrantPermissions = {}, onFinish = {}, initialPage = 4, oldApp = true)
+    }
 }

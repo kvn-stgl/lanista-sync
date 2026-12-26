@@ -99,6 +99,8 @@ data class OverviewUi(
     val debugMode: Boolean = false,
     val services: Map<SourceId, ServiceState> = mapOf(SourceId.LANISTA to ServiceState.CONNECTED),
     val duplicateChoices: Map<String, DuplicateChoice> = emptyMap(),
+    /** Lanista Sync is still installed, so nothing is synced */
+    val oldApp: Boolean = false,
     val today: LocalDate = LocalDate.now(),
     /** Reference for "5 minutes ago"; fixed in screenshot tests */
     val nowMs: Long = System.currentTimeMillis(),
@@ -144,6 +146,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
 
     val services = vm.services.collectAsStateWithLifecycle().value.orEmpty()
     val choices by vm.duplicateChoices.collectAsStateWithLifecycle()
+    val oldApp by vm.oldApp.collectAsStateWithLifecycle()
     val login = rememberServiceLogin(vm, askPermissions = true)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshHealth() }
@@ -163,7 +166,7 @@ fun OverviewScreen(vm: MainViewModel, openTrainings: () -> Unit) {
 
     OverviewContent(
         OverviewUi(availability, permissionsOk, report, running, next, ledger, windowDays, tile, debugMode = debugMode,
-            services = services.mapValues { it.value.state }, duplicateChoices = choices),
+            services = services.mapValues { it.value.state }, duplicateChoices = choices, oldApp = oldApp),
         OverviewActions(
             onSync = { vm.syncNow() },
             onOpenTrainings = openTrainings,
@@ -182,7 +185,7 @@ fun OverviewContent(ui: OverviewUi, actions: OverviewActions, modifier: Modifier
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
-        StatusHero(ui, actions)
+        if (ui.oldApp) OldAppCard() else StatusHero(ui, actions)
         AnimatedVisibility(!ui.anyConnected || ServiceState.LOGIN_NEEDED in ui.services.values) {
             ServicesCard(ui.services, actions.onLogin)
         }

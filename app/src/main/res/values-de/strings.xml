@@ -396,4 +396,9 @@
         <item quantity="one">%d Einheit</item>
         <item quantity="other">%d Einheiten</item>
     </plurals>
+
+    <!-- The app before its rename is still installed -->
+    <string name="old_app_title">Lanista Sync ist noch installiert</string>
+    <string name="old_app_text">Gym Sync ist der Nachfolger und pausiert, bis Lanista Sync weg ist, sonst stehen deine Trainings doppelt in Health Connect. Entferne zuerst die Daten von Lanista Sync aus Health Connect und deinstalliere es dann.</string>
+    <string name="old_app_steps">Anleitung öffnen</string>
 </resources>
